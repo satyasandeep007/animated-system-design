@@ -1,0 +1,212 @@
+// The animated stage. Give it boxes, wires and flows, and it draws the diagram,
+// moves a labelled dot along the wires and keeps the step list in time with it.
+// Nothing here knows about any one case study. See ../CONTRIBUTING.md for the data format.
+{
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const COLOUR = { ok: '#6ff2be', bad: '#ff8266', wait: '#ffd3a3' };
+
+  // Outline of a box, centred on 0,0
+  const outline = (kind, w, h) => {
+    const x = -w / 2, y = -h / 2;
+    if (kind === 'store' || kind === 'cache') {
+      const r = 7;
+      return `<path class="shape" d="M${x} ${y + r}A${w / 2} ${r} 0 0 1 ${-x} ${y + r}V${-y - r}A${w / 2} ${r} 0 0 1 ${x} ${-y - r}Z"/><path class="rim" d="M${x} ${y + r}A${w / 2} ${r} 0 0 0 ${-x} ${y + r}"/>`;
+    }
+    return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${{ queue: h / 2, state: h / 2, client: 15 }[kind] || 10}"/>`;
+  };
+
+  class Stage {
+    constructor(host, spec) {
+      Object.assign(this, { host, spec, flow: 0, i: 0, speed: 1, token: 0, playing: false });
+      host.classList.add('stage');
+      host.innerHTML = `
+        <div class="picks" role="group" aria-label="Choose what to watch">${spec.flows.map((f, n) => `<button type="button" data-flow="${n}">${esc(f.name)}</button>`).join('')}</div>
+        <div class="stage-row">
+          <div class="board"><svg role="group" aria-label="${esc(spec.label)}"></svg>
+            <div class="bar"><button type="button" data-do="back" aria-label="Previous step">Back</button><button type="button" class="go" data-do="play">Play</button><button type="button" data-do="next" aria-label="Next step">Next</button><i></i><button type="button" data-do="speed" aria-label="Playback speed">1x</button></div>
+          </div>
+          <div><div class="about" hidden></div><ol class="steps"></ol></div>
+        </div>
+        <div class="code" hidden></div>`;
+      this.svg = host.querySelector('svg');
+      this.list = host.querySelector('.steps');
+      this.info = host.querySelector('.about');
+      host.addEventListener('click', e => this.click(e));
+      this.svg.addEventListener('keydown', e => {
+        const n = e.target.closest('[data-node]');
+        if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.explain(n.dataset.node); }
+      });
+      this.draw();
+      this.pick(0);
+      this.watch = new ResizeObserver(() => { if (host.clientWidth && this.tall !== this.isTall()) { this.draw(); this.stop(); this.settle(); } });
+      this.watch.observe(host);
+    }
+
+    get steps() { return this.spec.flows[this.flow].steps; }
+    isTall() { return this.host.clientWidth < 720; }
+    place(id) {
+      const n = this.spec.nodes[id], [x, y] = this.tall ? n.tall : n.at;
+      const [w, h] = n.size ? n.size[this.tall ? 1 : 0] : this.tall ? [108, 42] : [126, 48];
+      return { x, y, w, h };
+    }
+    wire(a, b) { return this.spec.edges.find(e => (e.a === a && e.b === b) || (e.a === b && e.b === a)); }
+
+    // The line between two boxes, always drawn from a to b
+    route(a, b, e = {}) {
+      const p = this.place(a), q = { ...this.place(b) }, lane = this.tall ? e.laneTall : e.lane, port = this.tall ? e.portTall : e.port;
+      if (lane != null) {
+        const s = Math.sign(q.x - p.x), up = lane < p.y ? 1 : -1, r = 14;
+        return `M${p.x} ${p.y - up * p.h / 2}V${lane + up * r}Q${p.x} ${lane} ${p.x + s * r} ${lane}H${q.x - s * r}Q${q.x} ${lane} ${q.x} ${lane + up * r}V${q.y - up * q.h / 2}`;
+      }
+      const dx = q.x - p.x, dy = q.y - p.y;
+      const across = this.tall ? Math.abs(dy) < (p.h + q.h) / 2 + 8 : Math.abs(dx) > (p.w + q.w) / 2 + 8;
+      if (across) {
+        const s = Math.sign(dx), x1 = p.x + s * p.w / 2, x2 = q.x - s * q.w / 2, y2 = q.y + (port || 0), m = (x1 + x2) / 2;
+        return `M${x1} ${p.y}C${m} ${p.y} ${m} ${y2} ${x2} ${y2}`;
+      }
+      const s = Math.sign(dy), y1 = p.y + s * p.h / 2, y2 = q.y - s * q.h / 2, x2 = q.x + (port || 0), m = (y1 + y2) / 2;
+      return `M${p.x} ${y1}C${p.x} ${m} ${x2} ${m} ${x2} ${y2}`;
+    }
+
+    draw() {
+      this.tall = this.isTall();
+      const { nodes, edges, size } = this.spec, [W, H] = size[this.tall ? 1 : 0];
+      this.W = W;
+      this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      this.svg.innerHTML =
+        edges.map((e, n) => `<path class="edge" data-edge="${n}" d="${this.route(e.a, e.b, e)}"${e.quiet || (this.tall && e.quietTall) ? ' visibility="hidden"' : ''}/>`).join('') +
+        Object.keys(nodes).map(id => {
+          const n = nodes[id], p = this.place(id);
+          const act = n.about ? 'tabindex="0" role="button"' : '';
+          return `<g data-node="${id}" ${act} aria-label="${esc(n.name)}" transform="translate(${p.x} ${p.y})"></g>`;
+        }).join('') + '<g class="moves"></g>';
+      this.layer = this.svg.querySelector('.moves');
+    }
+
+    // Everything that has changed by the end of step n
+    after(n) {
+      const all = {};
+      this.steps.slice(0, n + 1).forEach(s => Object.entries(s.set || {}).forEach(([id, v]) => { all[id] = { ...all[id], ...v }; }));
+      return all;
+    }
+    paint(state, lit = []) {
+      for (const g of this.svg.querySelectorAll('[data-node]')) {
+        const id = g.dataset.node, n = this.spec.nodes[id], s = state[id] || {}, { w, h } = this.place(id), size = this.tall ? 12.5 : 14.5;
+        g.setAttribute('class', `node ${n.kind || ''} ${s.tone || ''} ${lit.includes(id) ? 'on' : ''} ${n.about ? '' : 'fixed'}`);
+        if (n.draw) { g.innerHTML = n.draw({ ...n.start, ...s }, this.tall); continue; }
+        const nw = s.note ? s.note.length * 6.5 + 18 : 0, shift = s.note ? Math.max(nw / 2 + 4 - this.place(id).x, Math.min(0, this.W - 4 - nw / 2 - this.place(id).x)) : 0;
+        g.innerHTML = outline(n.kind, w, h) + `<text y="${n.kind === 'store' || n.kind === 'cache' ? 8 : 5}" font-size="${size}">${esc(n.name)}</text>` +
+          (s.note ? `<g class="note" transform="translate(${shift > 0 ? shift : Math.min(0, shift)} ${h / 2 + 8})"><rect x="${-nw / 2}" y="-10" width="${nw}" height="20" rx="10"/><text y="4" font-size="12">${esc(s.note)}</text></g>` : '');
+      }
+    }
+    light(pairs) {
+      this.svg.querySelectorAll('.edge').forEach((el, n) => {
+        const e = this.spec.edges[n], on = pairs.some(([a, b]) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+        el.classList.toggle('on', on);
+        if (e.quiet || (this.tall && e.quietTall)) el.setAttribute('visibility', on ? 'visible' : 'hidden');
+      });
+    }
+
+    moves(step) { return step.moves || (step.path ? [step] : []); }
+    // Show the end of the current step with nothing moving
+    settle() {
+      const m = this.moves(this.steps[this.i]);
+      this.layer.innerHTML = '';
+      this.paint(this.after(this.i), m.map(x => x.path[x.path.length - 1]));
+      this.light(m.flatMap(x => x.path.slice(1).map((b, k) => [x.path[k], b])));
+    }
+
+    go(i) {
+      const mine = ++this.token, step = this.steps[i], moves = this.moves(step);
+      clearTimeout(this.timer);
+      this.i = i;
+      [...this.list.querySelectorAll('button')].forEach((b, n) => { n === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
+      this.host.querySelector('.bar i').style.setProperty('--done', (i + 1) / this.steps.length);
+      const end = () => {
+        this.settle();
+        if (!this.playing) return;
+        this.timer = setTimeout(() => { if (mine === this.token) i + 1 < this.steps.length ? this.go(i + 1) : this.stop(); }, (900 + step.say.length * 34) / this.speed);
+      };
+      if (calm.matches || !moves.length) return end();
+
+      this.layer.innerHTML = '';
+      const runs = moves.map(m => {
+        const legs = m.path.slice(1).map((b, k) => {
+          const a = m.path[k], e = this.wire(a, b), back = e && e.a === b;
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', back ? this.route(b, a, e) : this.route(a, b, e));
+          return { p, back, len: p.getTotalLength() };
+        });
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), c = COLOUR[m.tone] || COLOUR.ok, w = m.label ? m.label.length * 7.4 + 22 : 0;
+        g.setAttribute('class', 'move');
+        g.setAttribute('transform', 'translate(-200 -200)');
+        g.innerHTML = `<circle r="13" fill="${c}" opacity=".28"/><circle r="6.5" fill="${c}"/>` + (w ? `<g><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="${m.tone === 'bad' ? c : '#ffd3a3'}"/><text y="4.6" font-size="13">${esc(m.label)}</text></g>` : '');
+        this.layer.append(g);
+        return { m, legs, g, w };
+      });
+      const before = this.after(i - 1);
+      this.paint(before);
+      const longest = Math.max(...runs.map(r => r.legs.length)), time = (longest * 950 + 250) / this.speed, t0 = performance.now();
+      let shown = -1;
+      const frame = now => {
+        if (mine !== this.token) return;
+        const t = Math.max(0, Math.min(1, (now - t0) / time)); // the first frame can start before t0
+        const leg0 = Math.min(longest - 1, Math.floor(t * longest));
+        if (leg0 !== shown) {
+          shown = leg0;
+          const here = runs.map(r => { const k = Math.min(r.legs.length - 1, leg0); return [r.m.path[k], r.m.path[k + 1]]; });
+          this.paint(before, here.map(x => x[0]));
+          this.light(here);
+        }
+        for (const { legs, g, w } of runs) {
+          const at = t * legs.length, k = Math.min(legs.length - 1, Math.floor(at)), u = at - k, ease = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
+          const { p, back, len } = legs[k], q = p.getPointAtLength(len * (back ? 1 - ease : ease));
+          g.setAttribute('transform', `translate(${q.x} ${q.y})`);
+          if (w) g.lastChild.setAttribute('transform', `translate(${Math.max(w / 2 + 4 - q.x, Math.min(0, this.W - w / 2 - 4 - q.x))} ${q.y < 44 ? 27 : -27})`);
+        }
+        t < 1 ? requestAnimationFrame(frame) : end();
+      };
+      requestAnimationFrame(frame);
+    }
+
+    pick(n) {
+      this.flow = n;
+      this.info.hidden = true;
+      this.host.querySelectorAll('[data-flow]').forEach((b, k) => b.setAttribute('aria-pressed', k === n));
+      this.list.innerHTML = this.steps.map((s, k) => `<li><button type="button" data-step="${k}" class="${s.tone === 'bad' ? 'bad' : ''}"><strong>${esc(s.title)}</strong><span>${esc(s.say)}</span></button></li>`).join('');
+      const { code } = this.spec.flows[n], box = this.host.querySelector('.stage > .code, .code');
+      box.hidden = !code;
+      if (code) box.innerHTML = `<div><h3>${esc(code.title)}</h3><button type="button" class="copy">Copy</button></div><pre>${esc(code.text)}</pre>`;
+      this.go(0);
+    }
+    start() { this.playing = true; this.button(); this.go(this.i >= this.steps.length - 1 ? 0 : this.i); }
+    stop() { this.playing = false; clearTimeout(this.timer); this.button(); }
+    button() { this.host.querySelector('.go').textContent = this.playing ? 'Pause' : this.i >= this.steps.length - 1 ? 'Replay' : 'Play'; }
+    explain(id) {
+      const n = this.spec.nodes[id];
+      if (!n.about) return;
+      this.stop();
+      this.info.hidden = false;
+      this.info.innerHTML = `<h3>${esc(n.name)}</h3><p>${esc(n.about)}</p><button type="button" data-do="close">Back to the steps</button>`;
+    }
+    click(e) {
+      const t = e.target.closest('[data-flow],[data-step],[data-do],[data-node]');
+      if (!t) return;
+      const d = t.dataset;
+      if (d.node) return this.explain(d.node);
+      if (d.flow) { this.playing = !calm.matches; this.pick(+d.flow); this.button(); }
+      if (d.step) { this.stop(); this.go(+d.step); this.button(); }
+      if (d.do === 'play') this.playing ? this.stop() : this.start();
+      if (d.do === 'back') { this.stop(); this.go(Math.max(0, this.i - 1)); this.button(); }
+      if (d.do === 'next') { this.stop(); this.go(Math.min(this.steps.length - 1, this.i + 1)); this.button(); }
+      if (d.do === 'speed') { this.speed = { 1: 1.5, 1.5: 2, 2: 0.5, 0.5: 1 }[this.speed]; t.textContent = this.speed + 'x'; }
+      if (d.do === 'close') this.info.hidden = true;
+    }
+    // Called when its tab opens and closes
+    show() { if (!calm.matches && !this.seen) { this.seen = true; this.start(); } }
+    hide() { this.stop(); }
+  }
+  window.Stage = Stage;
+  window.esc = esc;
+}
