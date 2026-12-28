@@ -1,0 +1,16 @@
+lesson({
+  id: 'choosing-a-database', title: 'Choosing a database', line: 'Start from the questions you will ask it',
+  idea: 'Take SQL unless something clear speaks against it. Then add a special store for the one thing SQL is bad at.',
+  blocks: [
+    { type: 'table', title: 'What do you need?', head: ['You need', 'Look at', 'Because'], rows: [['Rules, relations, money, unknown future questions', 'Postgres, MySQL', 'Transactions, joins and constraints'], ['Very many writes, always read by a known key', 'Cassandra, ScyllaDB, DynamoDB', 'Spreads over machines by key'], ['Answers in a millisecond, may be lost', 'Redis, Memcached', 'Lives in memory'], ['Search in text, ranking, many filters', 'Elasticsearch, OpenSearch', 'An index by word'], ['Sums over billions of rows', 'ClickHouse, BigQuery, Snowflake', 'Stores columns together'], ['Nested records read as a whole', 'MongoDB, Firestore', 'One read gets it all'], ['Paths between things', 'Neo4j', 'Friends of friends without many joins'], ['Similar meaning', 'pgvector, or a vector database', 'Finds the nearest vectors'], ['Photos, video, backups', 'S3 and others', 'Cheap and endless'], ['SQL that must grow in many regions', 'Spanner, CockroachDB', 'Transactions across machines, with slower writes']], pick: 0 },
+    { type: 'cards', title: 'Five questions before you decide', items: [['1', 'What are the three most frequent queries?', 'Write them down. They decide more than any list of features.'], ['2', 'What must be true together?', 'If two records must change together, keep them where one transaction covers both.'], ['3', 'How much, and how fast does it grow?', 'Under a few TB and a few thousand writes a second, one SQL server is fine.'], ['4', 'May it be lost or late?', 'A session may. A payment may not.'], ['5', 'Who will run it?', 'A database that nobody in the team knows is a risk of its own.']] },
+    { type: 'lists', title: 'A common mix', items: [['One source of truth', ['Postgres holds the facts', 'Everything else is a copy that can be rebuilt', 'Changes flow out through an outbox or change log'], 'good'], ['Traps', ['Writing to two stores from the code and hoping both work', 'A new database for each new feature', 'Choosing for a size you will never reach'], 'careful']] },
+    { type: 'pitch', title: 'Say it in an interview', text: 'Orders and payments go to Postgres, because they need transactions. The product search needs text and filters, so I copy products to Elasticsearch through an outbox. Sessions are in Redis. If I lose Redis or the search index, I can rebuild both from Postgres.' },
+  ],
+  questions: [
+    ['Would you use Postgres as a queue?', 'For a modest number of jobs, yes: SELECT ... FOR UPDATE SKIP LOCKED works well and saves you one more system. For a very high rate or many readers, use a real queue.'],
+    ['When does a single Postgres stop being enough?', 'When writes, the size of the busy part of the data, or maintenance get too much for one machine. First try better indexes, partitions, read copies and moving old data away.'],
+    ['Why not store everything in MongoDB?', 'You can. But relations and rules between records then live in your code, and new questions are harder to answer.'],
+  ],
+  more: ['sql-vs-nosql', 'indexing', 'sharding', 'search-index', 'outbox'],
+});
