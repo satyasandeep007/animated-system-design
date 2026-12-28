@@ -1,0 +1,77 @@
+lesson({
+  id: 'snake-ladders', title: 'Snake and ladder', line: 'Snakes and ladders are the same thing: a jump',
+  idea: 'Look for the simplest model. Both only move you from one cell to another, so one map covers them.',
+  stage: sketch({
+    label: 'Two players, a dice and jumps on a board',
+    map: ['asha game dice', 'ben jumps board'],
+    boxes: { asha: 'client:Asha', ben: 'client:Ben', game: ['service:Game', 'Knows the turn order and the rules.'], dice: ['state:Dice', 'Passed in, so a test can decide what it shows.'], jumps: ['cells:Jumps = 3>22 17>4', '3 to 22 is a ladder, 17 to 4 is a snake.'], board: ['cells:Positions = A:0 B:0', 'Where everybody is.'] },
+    wires: 'asha-game ben-game game-dice game-jumps game-board',
+    flows: [{ name: 'Play', steps: [
+      ['Asha rolls 3', 'From 0 to 3.', 'asha>game>dice=roll', 'dice ok 3; board = *A:3 B:0'],
+      ['Is there a jump at 3?', 'Yes, to 22. It is a ladder, but the code does not need to know that.', 'game>jumps=3?', 'jumps = *3>22 17>4; board = *A:22 B:0'],
+      ['Ben rolls 5', 'No jump at 5.', 'ben>game>dice=roll', 'dice ok 5; jumps = 3>22 17>4; board = A:22 *B:5'],
+      ['Much later, Asha is at 97', 'She needs exactly 3 to finish on 100.', '', 'board = A:97 B:60; dice -'],
+      ['She rolls 5', 'Too much, so she stays. Ask about this rule before you code it.', '~asha>game>dice=roll', 'dice wait 5; board = ~A:97 B:60'],
+      ['Later she rolls 3', '100. She wins.', 'asha>game>dice=roll', 'dice ok 3; board = *A:100 B:60; asha ok winner'],
+    ] }],
+  }),
+  needs: ['A board of 100 cells with snakes and ladders', 'Two or more players take turns', 'The first to reach exactly 100 wins', 'The setup is checked before the game starts'],
+  ask: ['Must the last roll be exact?', 'Does a six give another turn?', 'Can two players share a cell?', 'One dice or two?'],
+  classes: [
+    ['Board', 'class', ['size', 'jumps: Map<from, to>'], ['land(cell)'], 'Checks at creation that no jump starts at the end or where another one ends.'],
+    ['Dice', 'type', [], ['() => number'], 'A function. The real one is random, the one in a test is not.'],
+    ['Game', 'class', ['board', 'dice', 'positions', 'turn'], ['playTurn()'], ''],
+  ],
+  why: [
+    ['One Jump, not two classes', 'A Snake class and a Ladder class would have the same field and the same behaviour.'],
+    ['Dice from outside', 'Random things are hard to test. Injected, a whole game can be played in a test with known rolls.'],
+    ['The board checks itself', 'A wrong setup fails at the start with a clear message, not in the middle of a game.'],
+  ],
+  code: { text: `class Board {
+  constructor(readonly size: number, private jumps: Map<number, number>) {
+    for (const [from, to] of jumps) {
+      if (from <= 0 || from >= size || to <= 0 || to > size) throw new Error('Jump outside the board');
+      if (jumps.has(to)) throw new Error('Jump ' + from + ' ends where another starts');
+    }
+  }
+  land(cell: number) { return this.jumps.get(cell) ?? cell; }
+}
+
+type Dice = () => number;
+
+class Game {
+  private at: Map<string, number>;
+  private turn = 0;
+  winner?: string;
+
+  constructor(private board: Board, private players: string[], private dice: Dice) {
+    this.at = new Map(players.map(p => [p, 0]));
+  }
+  playTurn() {
+    if (this.winner) throw new Error('The game is over');
+    const player = this.players[this.turn], from = this.at.get(player)!, roll = this.dice();
+    const target = from + roll;
+    const to = target > this.board.size ? from : this.board.land(target); // too far: stay
+    this.at.set(player, to);
+    if (to === this.board.size) this.winner = player;
+    this.turn = (this.turn + 1) % this.players.length;
+    return player + ' rolls ' + roll + ': ' + from + ' to ' + to;
+  }
+}
+
+const rolls = [3, 5, 6, 1, 2];
+const board = new Board(30, new Map([[3, 22], [17, 4], [11, 26]]));
+const game = new Game(board, ['Asha', 'Ben'], () => rolls.shift()!);
+while (!game.winner && rolls.length) console.log(game.playTurn());
+console.log('winner:', game.winner ?? 'nobody yet');`, out: `Asha rolls 3: 0 to 22
+Ben rolls 5: 0 to 5
+Asha rolls 6: 22 to 28
+Ben rolls 1: 5 to 6
+Asha rolls 2: 28 to 30
+winner: Asha` },
+  questions: [
+    ['How do you add "a six gives another turn"?', 'The rule for who is next becomes its own small function. If you expect many such rules, make it a strategy.'],
+    ['Can the board loop for ever?', 'Not here. A jump may not end where another one starts, so there is at most one jump per turn.'],
+  ],
+  more: ['tic-tac-toe', 'dependency-inversion', 'lld-interview'],
+});
