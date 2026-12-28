@@ -6,6 +6,17 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const COLOUR = { ok: '#6ff2be', bad: '#ff8266', wait: '#ffd3a3' };
 
+  // Points along a curve and along a line with corners, to test what they touch
+  const curve = (a, b, c, d) => Array.from({ length: 41 }, (_, i) => { const t = i / 40, u = 1 - t; return [0, 1].map(k => u ** 3 * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t ** 3 * d[k]); });
+  const line = way => way.slice(1).flatMap((b, i) => { const a = way[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); return Array.from({ length: n + 1 }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+  const rounded = way => way.map((c, i) => {
+    if (!i) return `M${c[0]} ${c[1]}`;
+    if (i === way.length - 1) return `L${c[0]} ${c[1]}`;
+    const near = o => { const d = Math.hypot(o[0] - c[0], o[1] - c[1]), r = Math.min(12, d / 2); return d ? [c[0] + (o[0] - c[0]) / d * r, c[1] + (o[1] - c[1]) / d * r] : c; };
+    const [x1, y1] = near(way[i - 1]), [x2, y2] = near(way[i + 1]);
+    return `L${x1} ${y1}Q${c[0]} ${c[1]} ${x2} ${y2}`;
+  }).join('');
+
   // Outline of a box, centred on 0,0
   const outline = (kind, w, h) => {
     const x = -w / 2, y = -h / 2;
@@ -77,10 +88,35 @@
       const across = this.tall ? Math.abs(dy) < (p.h + q.h) / 2 + 8 : Math.abs(dx) > (p.w + q.w) / 2 + 8;
       if (across) {
         const s = Math.sign(dx), x1 = p.x + s * p.w / 2, x2 = q.x - s * q.w / 2, y2 = q.y + (port || 0), m = (x1 + x2) / 2;
+        if (this.spec.grid && !this.clear(a, b, curve([x1, p.y], [m, p.y], [m, y2], [x2, y2]))) return this.around(a, b, p, q);
         return `M${x1} ${p.y}C${m} ${p.y} ${m} ${y2} ${x2} ${y2}`;
       }
       const s = Math.sign(dy), y1 = p.y + s * p.h / 2, y2 = q.y - s * q.h / 2, x2 = q.x + (port || 0), m = (y1 + y2) / 2;
+      if (this.spec.grid && !this.clear(a, b, curve([p.x, y1], [p.x, m], [x2, m], [x2, y2]))) return this.around(a, b, p, q);
       return `M${p.x} ${y1}C${p.x} ${m} ${x2} ${m} ${x2} ${y2}`;
+    }
+
+    // Does a line miss every other box?
+    clear(a, b, points) {
+      const others = Object.keys(this.spec.nodes).filter(id => id !== a && id !== b).map(id => this.place(id));
+      return points.every(([x, y]) => !others.some(o => Math.abs(x - o.x) < o.w / 2 + 1 && Math.abs(y - o.y) < o.h / 2 + 1));
+    }
+    // The shortest way from p to q through the gaps between rows and columns
+    around(a, b, p, q) {
+      const all = Object.keys(this.spec.nodes).map(id => this.place(id)), [W, H] = this.spec.size[this.tall ? 1 : 0];
+      const gaps = (k, half, end) => { const at = [...new Set(all.map(n => n[k]))].sort((x, y) => x - y); return [Math.max(4, at[0] - half), ...at.slice(1).map((v, i) => (v + at[i]) / 2), Math.min(end - 4, at[at.length - 1] + half)]; };
+      const xs = gaps('x', this.tall ? 60 : 78, W), ys = gaps('y', this.tall ? 40 : 48, H), ways = [];
+      const side = (n, x) => [n.x + Math.sign(x - n.x) * n.w / 2, n.y], end = (n, y) => [n.x, n.y + Math.sign(y - n.y) * n.h / 2];
+      for (const y of ys) ways.push([end(p, y), [p.x, y], [q.x, y], end(q, y)]);
+      for (const x of xs) ways.push([side(p, x), [x, p.y], [x, q.y], side(q, x)]);
+      for (const x of xs) for (const y of ys) {
+        ways.push([end(p, y), [p.x, y], [x, y], [x, q.y], side(q, x)], [side(p, x), [x, p.y], [x, y], [q.x, y], end(q, y)]);
+        for (const x2 of xs) ways.push([side(p, x), [x, p.y], [x, y], [x2, y], [x2, q.y], side(q, x2)]);
+      }
+      const length = w => w.slice(1).reduce((sum, c, i) => sum + Math.abs(c[0] - w[i][0]) + Math.abs(c[1] - w[i][1]), w.length * 12);
+      const inside = (n, [x, y]) => Math.abs(x - n.x) < n.w / 2 - 1 && Math.abs(y - n.y) < n.h / 2 - 1;
+      const good = ways.filter(w => { const pts = line(w); return this.clear(a, b, pts) && !pts.some(c => inside(p, c) || inside(q, c)); }).sort((v, w) => length(v) - length(w))[0];
+      return good ? rounded(good) : `M${p.x} ${p.y}L${q.x} ${q.y}`;
     }
 
     draw() {

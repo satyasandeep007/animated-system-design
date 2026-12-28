@@ -48,7 +48,7 @@
       return { title, say, moves: m, set: changes(set), tone: m.some(x => x.tone === 'bad') ? 'bad' : undefined };
     }) });
     const list = flows.map(read), broken = faults.map(read);
-    return { label, nodes, edges, flows: list, faults: broken, size: [[Math.round(wide.cols * cw), wide.rows * 100 + 20], [390, slim.rows * 86 + 8]] };
+    return { label, grid: true, nodes, edges, flows: list, faults: broken, size: [[Math.round(wide.cols * cw), wide.rows * 100 + 20], [390, slim.rows * 86 + 8]] };
   };
 
   W.lesson = L => { W.LESSON = L; };
