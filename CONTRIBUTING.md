@@ -1,52 +1,72 @@
-# Add or fix a case study
+# Add or improve a lesson
 
-Plain HTML, CSS and JavaScript. No libraries and no build step.
+Every lesson is one file in `content/<track>/`. There is nothing to install. You need Node 24 or newer.
 
-```
-index.html       the home page
-shared/
-  player.js      the animated diagram: boxes, wires, moving dots, steps
-  page.js        tabs and every kind of block, built from the case data
-  style.css
-airbnb/
-  index.html     loads the files, nothing else
-  case.js        all the content
-  hero.svg       the opening picture
-check.mjs        finds broken diagrams before they are published
-```
+| Track | Folder | What a lesson has |
+| --- | --- | --- |
+| Guides | `content/guides` | Any blocks you like |
+| HLD concepts | `content/concepts` | Diagram, what to know, when to use it, what to say, questions |
+| HLD problems | `content/design` | Scope, size, architecture, hard part, APIs, data, failures, interview |
+| LLD concepts | `content/lld` | The same as a concept, plus code that runs |
+| LLD problems | `content/code` | Requirements, classes, a full solution, follow-up questions |
 
 ## Steps
 
-1. Copy `airbnb/` to a new folder. Change the title, descriptions and links in `index.html`.
-2. In `case.js`, start with the hard part. Finish this sentence first: "The one thing this system must never get wrong is ...".
-3. Describe the diagram. `at` is the position on a wide screen and `tall` is the position on a phone.
+1. Copy a lesson from the same track that is close to yours.
+2. Add its name to `course.mjs`, in the place where it should appear.
+3. Write it, then run:
 
-   ```js
-   nodes: {
-     search: { name: 'Search', kind: 'service', at: [425, 232], tall: [330, 212], about: 'What it does and why.' },
-   },
-   edges: [{ a: 'gateway', b: 'search' }],
+   ```bash
+   node check.mjs
+   node build.mjs
    ```
 
-   `kind` is one of `client`, `edgebox`, `service`, `store`, `cache`, `queue`, `state`.
-4. Write the flows. Each step moves a dot along `path`, and `set` changes boxes when it arrives.
+4. Look at it in a browser:
 
-   ```js
-   { title: 'Try the cache first', say: 'One or two short sentences.',
-     path: ['search', 'redis'], label: 'same search?',
-     set: { redis: { note: 'not found' } } }
+   ```bash
+   python3 -m http.server
    ```
 
-   `tone` can be `ok`, `wait`, `bad` or `down`. Use `moves` instead of `path` when several dots move together.
-5. Fill the other tabs. The block types are listed at the top of `shared/page.js`.
-6. Draw a `hero.svg` that tells the hard part as a small story without needing words.
-7. Add a card for it on the home page and a row in the README table.
+5. Commit your lesson together with the pages that `build.mjs` made. Keep commits small: one lesson or one fix each.
+
+To fix a typo, edit the file in `content/`, run `node build.mjs` and commit. Do not edit the `index.html` files, `content/catalog.js` or `content/questions.js`.
+
+## How to describe a diagram
+
+```js
+stage: sketch({
+  label: 'What the picture shows, for people who cannot see it',
+  // Where each box goes. A dot is an empty place.
+  map: ['user app cache', '. . db'],
+  // For phones, at most 3 boxes next to each other. Leave it out and the map is turned by itself.
+  tall: ['user . .', 'app . cache', '. db .'],
+  // kind:Name, or [kind:Name, text shown when someone presses the box]
+  boxes: { user: 'client:User', app: 'service:App', cache: 'cache:Redis', db: ['store:Database', 'The truth.'] },
+  // Lines that are always visible. Start with ? for one that only shows when used.
+  wires: 'user-app app-cache app-db',
+  flows: [
+    { name: 'A miss', steps: [
+      // title, explanation, what moves, what changes
+      ['Look in the cache', 'It is not there yet.', 'user>app>cache=product 7?', 'cache wait not found'],
+      ['Ask the database', 'This is the slow trip.', 'app>db>app=20 ms', 'db ok found; cache -'],
+    ] },
+  ],
+})
+```
+
+- **Kinds:** `client`, `edge`, `service`, `store`, `cache`, `queue`, `state`, `cells`.
+- **What moves:** `a>b>c=label`. Use `|` for several at once, `!` in front for something wrong and `~` for something slow.
+- **What changes:** `box ok a note`. The moods are `ok`, `wait`, `bad`, `down` and `-` for normal.
+- **Tiles:** a `cells` box shows a row of values: `'cells:Queue = 1 2 3'`. Change them with `queue = 2 3`. In front of a value, `*` is lit, `!` is wrong, `~` is waiting and `_` is empty.
+
+## Code samples
+
+If a sample has an `out`, the checker runs it and compares what it prints. Please add one whenever the code can run by itself.
 
 ## Before you open a pull request
 
-- Run `node check.mjs`. It also runs on every pull request.
-- Play every flow to the end on a wide screen and on a phone-sized one.
-- Turn on "reduce motion" in your system settings. Every step must still make sense.
+- `node check.mjs` and `node build.mjs --check` pass. They also run on every pull request.
+- Play every flow on a wide screen and on a phone-sized one.
 - Say which numbers are assumptions. Do not present them as a company's real figures.
-- Do not use company logos.
-- Keep the words plain and the sentences short.
+- Do not use company logos or copy text from books and paid courses.
+- Use plain words and short sentences, and no long dashes.
