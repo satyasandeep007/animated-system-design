@@ -4,6 +4,7 @@ lesson({
   stage: sketch({
     label: 'A builder collecting parts and producing a request',
     map: ['code builder request'],
+    tall: ['code .', 'builder request'],
     boxes: { code: 'client:Your code', builder: ['cells:RequestBuilder =', 'Collects the parts. Each method returns the builder, so calls can be chained.'], request: ['service:Request', 'The finished object. It cannot be changed any more.'] },
     wires: 'code-builder builder-request',
     flows: [
