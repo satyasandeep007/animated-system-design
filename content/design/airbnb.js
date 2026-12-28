@@ -1,4 +1,4 @@
-// Everything on the Airbnb page. The player and the layout live in ../shared.
+// The one lesson with a hand-made layout: its own hero picture and custom drawn boxes.
 {
   // ---------- The system, used by the Architecture and Failures tabs ----------
   const system = {
@@ -213,13 +213,13 @@ COMMIT;` } },
   const short = n => n >= 1e12 ? +(n / 1e12).toFixed(1) + ' trillion' : n >= 1e9 ? +(n / 1e9).toFixed(1) + ' billion' : n >= 1e6 ? +(n / 1e6).toFixed(1) + ' million' : n >= 1e4 ? Math.round(n / 1e3) + ',000' : n >= 10 ? Math.round(n).toLocaleString('en-US') : String(+n.toFixed(1));
   const size = b => b >= 1e15 ? +(b / 1e15).toFixed(1) + ' PB' : b >= 1e12 ? +(b / 1e12).toFixed(1) + ' TB' : Math.round(b / 1e9) + ' GB';
 
-  window.CASE = {
-    title: 'Airbnb system design', name: 'Airbnb', home: '../index.html', source: 'https://github.com/satyasandeep007/animated-system-design',
+  lesson({
+    id: 'airbnb', title: 'Airbnb', line: 'Two guests, one home, the same nights. Only one booking may win.',
     idea: 'Search may be a few seconds old. A booking must be right the first time.',
     foot: 'A study design with example numbers. Not affiliated with Airbnb, and not a description of its real systems.',
     tabs: [
       { id: 'overview', name: 'Overview', blocks: [
-        { type: 'hero', src: 'hero.svg', alt: 'Two travellers want the same home for the same three nights. One gets the nights and walks in. The other is offered the home next door.' },
+        { type: 'hero', src: '../../content/design/airbnb.svg', alt: 'Two travellers want the same home for the same three nights. One gets the nights and walks in. The other is offered the home next door.' },
         { type: 'facts', items: [['Never twice', 'Two guests must not get the same night'], ['Two speeds', 'Search reads fast copies, booking reads the truth'], ['About 320 to 1', 'Searches for every booking, with the example numbers'], ['10 minutes', 'How long nights are held while the guest pays']] },
         { type: 'contents', title: 'What is in each tab' },
       ] },
@@ -432,5 +432,5 @@ Idempotency-Key: 19aa-7730
         ] },
       ] },
     ],
-  };
+  });
 }
