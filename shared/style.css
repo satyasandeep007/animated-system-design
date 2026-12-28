@@ -54,7 +54,7 @@ a.card:hover { border-color: var(--mint); }
 header.home { padding-block: clamp(24px, 4vw, 48px) 28px; gap: 28px; align-items: end; }
 header.home > div { display: grid; gap: 14px; }
 @media (min-width: 900px) { header.home { grid-template-columns: minmax(0, 1fr) 400px; } }
-header.home h1 { font-size: clamp(38px, 5.4vw, 66px); }
+header.home h1 { font-size: clamp(38px, 4.6vw, 58px); }
 .find span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .find input { width: 100%; max-width: 520px; min-height: 52px; padding: 10px 18px; border-radius: 14px; border: 1px solid var(--edge); background: var(--raised); font-size: 17px; }
 .find input::placeholder { color: var(--mute); }
@@ -79,6 +79,8 @@ header.top a.resume { width: auto; font-size: 17px; gap: 10px; }
 .syllabus h2 a:hover { color: var(--mint); }
 .syllabus p, .paths p { color: var(--mute); margin-top: 6px; }
 .groups { display: grid; gap: 22px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+.t-guides .groups { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .t-guides .groups > div { columns: 2; } .t-guides .groups h3 { column-span: all; } }
 .groups h3 { font-size: 15px; color: var(--gold); margin-bottom: 4px; }
 .groups a, .paths a { display: block; padding: 5px 0; color: var(--ink); text-decoration: none; }
 .groups a:hover, .paths a:hover { color: var(--mint); text-decoration: underline; text-underline-offset: 4px; }
@@ -98,7 +100,8 @@ header.top a.resume { width: auto; font-size: 17px; gap: 10px; }
 /* Lesson pages */
 .site { border-bottom: 1px solid var(--line); }
 .site .wrap { display: flex; align-items: center; gap: 18px; min-height: 58px; }
-.site a { color: var(--mute); text-decoration: none; }
+.site a { color: var(--mute); text-decoration: none; white-space: nowrap; }
+@media (max-width: 480px) { .site .wrap { gap: 12px; font-size: 14px; } #done { padding-inline: 12px; } }
 .site a:hover { color: var(--mint); }
 .site b { color: var(--ink); font-weight: 650; }
 #done { margin-left: auto; min-height: 42px; padding: 6px 16px; border-radius: 99px; border: 1px solid var(--edge); background: none; white-space: nowrap; }
@@ -141,12 +144,15 @@ header.top a.resume { width: auto; font-size: 17px; gap: 10px; }
 .steps [aria-current] strong { color: var(--mint); font-weight: 650; }
 .steps [aria-current].bad strong { color: var(--coral); }
 .steps [aria-current] span { display: block; }
-/* Narrow screens: only the current step, above the picture, so it can be read while the dots move */
+/* Narrow screens: only the current step, above the picture, so it can be read while the dots move.
+   All steps share one cell, so the picture stays in place when a longer one comes. */
 @media (max-width: 1079px) {
-  .stage-row > div:last-child { order: -1; min-height: 100px; }
-  .steps li:not(:has([aria-current])) { display: none; }
+  .stage-row > div:last-child { order: -1; }
+  .steps li { grid-area: 1 / 1; }
+  .steps li:not(:has([aria-current])) { visibility: hidden; }
+  .steps span { display: block; }
+  .about:not([hidden]) + .steps { display: none; }
 }
-@media (max-width: 560px) { .stage-row > div:last-child { min-height: 172px; } }
 .about { background: var(--raised); border: 1px solid var(--edge); border-radius: 14px; padding: 14px 16px; }
 .about p { color: var(--mute); }
 .about button { margin-top: 8px; border: 0; background: none; color: var(--mint); padding: 6px 0; min-height: 36px; }
