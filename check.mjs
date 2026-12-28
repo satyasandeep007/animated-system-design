@@ -1,54 +1,92 @@
-// Finds mistakes that would break a case study: unknown boxes, missing wires, boxes outside
-// the picture, missing files. Run with: node check.mjs
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+// Finds mistakes before readers do: broken diagrams, text that will not fit, missing lessons,
+// dead links between lessons, and code samples that do not print what the page says.
+// Run: node check.mjs            One track or lesson: node check.mjs code/parking-lot
+import { readdirSync, readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
+import { all, load, stagesOf } from './build.mjs';
+import { paths, tracks } from './course.mjs';
 
-const KINDS = ['client', 'edgebox', 'service', 'store', 'cache', 'queue', 'state'], TONES = ['', 'ok', 'wait', 'bad', 'down'];
-const problems = [];
-let steps = 0;
-const cases = readdirSync('.', { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(`${d.name}/case.js`)).map(d => d.name);
+const only = process.argv[2] || '';
+const KINDS = ['client', 'edgebox', 'service', 'store', 'cache', 'queue', 'state', 'cells'], TONES = ['', 'ok', 'wait', 'bad', 'down'];
+const NEED = {
+  concepts: ['stage', 'points', 'use', 'avoid', 'say', 'questions'], lld: ['stage', 'points', 'use', 'avoid', 'say', 'code', 'questions'], guides: ['blocks'],
+  code: ['stage', 'needs', 'ask', 'classes', 'why', 'code', 'questions'],
+  design: ['problem', 'facts', 'needs', 'targets', 'size', 'system', 'ideas', 'hard', 'options', 'apis', 'tables', 'stores', 'pitch', 'tradeoffs', 'questions'],
+};
+const problems = [], known = new Set(all.map(x => x.id));
+let steps = 0, ran = 0;
 
 function checkStage(where, s) {
   const bad = text => problems.push(`${where}: ${text}`);
   const ids = Object.keys(s.nodes), wired = (a, b) => s.edges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+  if (!s.label) bad('the diagram needs a label');
   for (const e of s.edges) for (const id of [e.a, e.b]) if (!ids.includes(id)) bad(`a wire uses the unknown box "${id}"`);
   for (const [id, n] of Object.entries(s.nodes)) {
     if (!n.draw && !KINDS.includes(n.kind)) bad(`box "${id}" has the unknown kind "${n.kind}"`);
+    if (!n.draw && (!n.size || n.kind === 'cells') && n.name.length > 15) bad(`the name "${n.name}" is too long for its box (15 letters at most)`);
     [n.at, n.tall].forEach((p, k) => {
       const [W, H] = s.size[k], [w, h] = n.size?.[k] || [[126, 48], [108, 42]][k];
-      if (!p) return bad(`box "${id}" has no ${k ? 'phone' : 'wide'} position`);
+      if (!p || p.some(Number.isNaN)) return bad(`box "${id}" has no ${k ? 'phone' : 'wide'} position`);
       if (p[0] - w / 2 < 0 || p[0] + w / 2 > W || p[1] - h / 2 < 0 || p[1] + h / 2 > H) bad(`box "${id}" is outside the ${k ? 'phone' : 'wide'} picture`);
     });
   }
+  const tiles = (id, text) => { if (text.split(/\s+/).filter(Boolean).length > 8) bad(`"${id}" shows more than 8 tiles`); };
+  for (const [id, n] of Object.entries(s.nodes)) if (n.start?.cells) tiles(id, n.start.cells);
   for (const f of s.flows) f.steps.forEach((step, i) => {
     steps++;
-    const at = `"${f.name}" step ${i + 1}`;
+    const at = `"${f.name || 'flow'}" step ${i + 1}`;
     if (!step.title || !step.say) bad(`${at} needs a title and a say`);
+    if (s.flows.length > 1 && !f.name) bad(`${at} belongs to a flow with no name`);
     if (!TONES.includes(step.tone || '')) bad(`${at} has the unknown tone "${step.tone}"`);
     for (const m of step.moves || (step.path ? [step] : [])) {
       if (m.path.length < 2) bad(`${at} has a path with fewer than two boxes`);
+      if (m.label?.length > 28) bad(`${at} has a label over 28 letters: "${m.label}"`);
       m.path.forEach((id, k) => {
         if (!ids.includes(id)) bad(`${at} moves through the unknown box "${id}"`);
         else if (k && !wired(m.path[k - 1], id)) bad(`${at} moves from "${m.path[k - 1]}" to "${id}" but there is no wire`);
       });
     }
     for (const [id, v] of Object.entries(step.set || {})) {
-      if (!ids.includes(id)) bad(`${at} changes the unknown box "${id}"`);
+      if (!ids.includes(id)) { bad(`${at} changes the unknown box "${id}"`); continue; }
       if (!TONES.includes(v.tone || '')) bad(`${at} gives "${id}" the unknown tone "${v.tone}"`);
+      if (v.cells != null) tiles(id, v.cells);
+      if (!s.nodes[id].draw && v.note?.length > 19) bad(`${at} has a note over 19 letters: "${v.note}"`);
+      if (s.nodes[id].kind === 'cells' && v.note) bad(`${at} gives a note to "${id}", but tiles cannot show one`);
     }
   });
 }
-
-for (const name of cases) {
-  const window = {};
-  runInNewContext(readFileSync(`${name}/case.js`, 'utf8'), { window });
-  const C = window.CASE;
-  for (const file of ['index.html', 'hero.svg']) if (!existsSync(`${name}/${file}`)) problems.push(`${name}: ${file} is missing`);
-  for (const file of ['index.html', 'README.md']) if (!readFileSync(file, 'utf8').includes(`${name}/`)) problems.push(`${name}: ${file} does not link to it`);
-  const ids = C.tabs.map(t => t.id);
-  if (new Set(ids).size !== ids.length) problems.push(`${name}: two tabs share an id`);
-  for (const t of C.tabs) for (const b of t.blocks) if (b.type === 'stage') checkStage(`${name}, ${t.name} tab`, b);
+async function runCode(where, c) {
+  if (c?.out == null) return;
+  const lines = [];
+  try {
+    const js = stripTypeScriptTypes(c.text, { mode: 'transform' });
+    runInNewContext(js, { console: { log: (...a) => lines.push(a.map(x => typeof x === 'object' ? JSON.stringify(x) : String(x)).join(' ')) }, setTimeout }, { timeout: 2000 });
+    if (/\bawait\b/.test(c.text)) await new Promise(r => setTimeout(r, 120));
+  } catch (e) { return problems.push(`${where}: the code does not run: ${e.message}`); }
+  ran++;
+  if (lines.join('\n') !== c.out.trim()) problems.push(`${where}: the code prints\n${lines.join('\n')}\nbut the page says\n${c.out.trim()}`);
 }
 
+process.removeAllListeners('warning').on('warning', () => {});
+for (const { track, id } of all) {
+  const where = `${track}/${id}`;
+  if (!where.startsWith(only)) continue;
+  let L;
+  try { L = load(track, id); } catch (e) { problems.push(`${where}: ${e.message}`); continue; }
+  if (L.id !== id) problems.push(`${where}: its id says "${L.id}"`);
+  for (const k of ['title', 'line', 'idea', ...(L.tabs ? [] : NEED[track])]) if (!L[k]) problems.push(`${where}: "${k}" is missing`);
+  if (L.line?.length > 90) problems.push(`${where}: "line" is over 90 letters`);
+  for (const m of [...(L.more || []), ...(L.blocks || []).flatMap(b => b.ids || [])]) if (!known.has(m)) problems.push(`${where}: links to the unknown lesson "${m}"`);
+  stagesOf(L).forEach(s => checkStage(where, s));
+  await runCode(where, L.code);
+  const text = readFileSync(`content/${track}/${id}.js`, 'utf8');
+  if (/[—–]/.test(text)) problems.push(`${where}: has a long dash. Use a comma or a new sentence`);
+}
+if (!only) {
+  if (known.size !== all.length) problems.push('course.mjs lists a lesson twice');
+  for (const track of Object.keys(tracks)) for (const f of readdirSync(`content/${track}`)) if (f.endsWith('.js') && !known.has(f.slice(0, -3))) problems.push(`content/${track}/${f} is not listed in course.mjs`);
+  for (const p of paths) for (const id of p.ids) if (!known.has(id)) problems.push(`the path "${p.name}" uses the unknown lesson "${id}"`);
+}
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-console.log(`${cases.length} case ${cases.length === 1 ? 'study' : 'studies'}, ${steps} steps, no problems.`);
+console.log(`${only || all.length + ' lessons'}: ${steps} animation steps and ${ran} code samples, no problems.`);
