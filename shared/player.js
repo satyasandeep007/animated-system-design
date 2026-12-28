@@ -16,12 +16,26 @@
     return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${{ queue: h / 2, state: h / 2, client: 15 }[kind] || 10}"/>`;
   };
 
+  // A box with a row of small tiles in it: a queue, a list, a set of bits. *a is lit, !a is wrong, ~a is waiting, _ is empty.
+  const TILE = { '*': ['#6ff2be', '#06100d'], '!': ['#ff8266', '#06100d'], '~': ['#ffd3a3', '#06100d'], _: ['none', '#06100d'], '': ['#24493c', '#f3f5ee'] };
+  const cells = (name, text, w, h) => {
+    const list = text.split(/\s+/).filter(Boolean), gap = 3, cw = Math.min(38, (w - 16 + gap) / Math.max(1, list.length) - gap), x0 = -(list.length * (cw + gap) - gap) / 2;
+    return `<rect class="shape" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12"/><text y="${-h / 2 + 18}" font-size="13">${esc(name)}</text>` + list.map((t, i) => {
+      const mark = '*!~_'.includes(t[0]) ? t[0] : '', word = mark ? t.slice(1) : t, [fill, ink] = TILE[mark], x = x0 + i * (cw + gap);
+      return `<rect x="${x}" y="${h / 2 - 35}" width="${cw}" height="26" rx="5" fill="${fill}"${mark === '_' ? ' stroke="#2f5f4e" stroke-dasharray="3 3"' : ''}/><text x="${x + cw / 2}" y="${h / 2 - 17.5}" font-size="${Math.min(13, cw / Math.max(1, word.length) * 1.55)}" style="fill:${ink}">${esc(word)}</text>`;
+    }).join('');
+  };
+
+  // Colours for comments, strings and common words in the code samples
+  const WORDS = /\b(class|interface|type|const|let|new|return|if|else|for|of|in|while|throw|implements|extends|static|private|readonly|async|await|import|from|export|this|super|abstract|function|try|catch|finally|null|true|false|SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|BEGIN|COMMIT|ROLLBACK|CREATE|TABLE|INDEX|PRIMARY|KEY|ON|AND|OR|NOT|NULL|ORDER|BY|LIMIT|JOIN|UNIQUE|CONFLICT|DO|NOTHING|RETURNING|FOR|GET|POST|PUT|DELETE)\b/g;
+  const paint = text => text.split(/(\/\/.*|--(?= ).*|'[^'\n]*'|`[^`]*`|"[^"\n]*")/).map((t, i) => i % 2 ? `<span class="${/^(\/\/|--)/.test(t) ? 'cm' : 'st'}">${esc(t)}</span>` : esc(t).replace(WORDS, '<span class="kw">$1</span>')).join('');
+
   class Stage {
     constructor(host, spec) {
       Object.assign(this, { host, spec, flow: 0, i: 0, speed: 1, token: 0, playing: false });
       host.classList.add('stage');
       host.innerHTML = `
-        <div class="picks" role="group" aria-label="Choose what to watch">${spec.flows.map((f, n) => `<button type="button" data-flow="${n}">${esc(f.name)}</button>`).join('')}</div>
+        <div class="picks" role="group" aria-label="Choose what to watch"${spec.flows.length < 2 ? ' hidden' : ''}>${spec.flows.map((f, n) => `<button type="button" data-flow="${n}">${esc(f.name)}</button>`).join('')}</div>
         <div class="stage-row">
           <div class="board"><svg role="group" aria-label="${esc(spec.label)}"></svg>
             <div class="bar"><button type="button" data-do="back" aria-label="Previous step">Back</button><button type="button" class="go" data-do="play">Play</button><button type="button" data-do="next" aria-label="Next step">Next</button><i></i><button type="button" data-do="speed" aria-label="Playback speed">1x</button></div>
@@ -94,6 +108,7 @@
       for (const g of this.svg.querySelectorAll('[data-node]')) {
         const id = g.dataset.node, n = this.spec.nodes[id], s = state[id] || {}, { w, h } = this.place(id), size = this.tall ? 12.5 : 14.5;
         g.setAttribute('class', `node ${n.kind || ''} ${s.tone || ''} ${lit.includes(id) ? 'on' : ''} ${n.about ? '' : 'fixed'}`);
+        if (n.kind === 'cells') { g.innerHTML = cells(n.name, { ...n.start, ...s }.cells, w, h); continue; }
         if (n.draw) { g.innerHTML = n.draw({ ...n.start, ...s }, this.tall); continue; }
         const nw = s.note ? s.note.length * 6.5 + 18 : 0, shift = s.note ? Math.max(nw / 2 + 4 - this.place(id).x, Math.min(0, this.W - 4 - nw / 2 - this.place(id).x)) : 0;
         g.innerHTML = outline(n.kind, w, h) + `<text y="${n.kind === 'store' || n.kind === 'cache' ? 8 : 5}" font-size="${size}">${esc(n.name)}</text>` +
@@ -177,7 +192,7 @@
       this.list.innerHTML = this.steps.map((s, k) => `<li><button type="button" data-step="${k}" class="${s.tone === 'bad' ? 'bad' : ''}"><strong>${esc(s.title)}</strong><span>${esc(s.say)}</span></button></li>`).join('');
       const { code } = this.spec.flows[n], box = this.host.querySelector('.stage > .code, .code');
       box.hidden = !code;
-      if (code) box.innerHTML = `<div><h3>${esc(code.title)}</h3><button type="button" class="copy">Copy</button></div><pre>${esc(code.text)}</pre>`;
+      if (code) box.innerHTML = `<div><h3>${esc(code.title)}</h3><button type="button" class="copy">Copy</button></div><pre>${paint(code.text)}</pre>`;
       this.go(0);
     }
     start() { this.playing = true; this.button(); this.go(this.i >= this.steps.length - 1 ? 0 : this.i); }
@@ -209,4 +224,5 @@
   }
   window.Stage = Stage;
   window.esc = esc;
+  window.paint = paint;
 }
