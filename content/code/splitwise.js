@@ -1,0 +1,89 @@
+lesson({
+  id: 'splitwise', title: 'Splitwise', line: 'Who owes whom, with as few payments as possible',
+  idea: 'Keep one number per person: what they paid minus what they used. The numbers always add up to zero, and settling up is matching minus with plus.',
+  stage: sketch({
+    label: 'Three friends, their expenses and their balances',
+    map: ['asha app ledger', 'ben . balance', 'chen . settle'],
+    tall: ['asha ben chen', '. app .', 'ledger balance settle'],
+    boxes: { asha: 'client:Asha', ben: 'client:Ben', chen: 'client:Chen', app: 'service:Expenses', ledger: ['cells:Paid =', 'Every expense is kept. Balances can always be worked out again from this.'], balance: ['cells:A, B, C = 0 0 0', 'Plus means others owe you. The sum is always zero.'], settle: ['cells:Payments =', 'Who should pay whom.'] },
+    wires: 'asha-app ben-app chen-app app-ledger app-balance ?balance-settle',
+    flows: [{ name: 'A weekend trip', steps: [
+      ['Asha pays 90 for dinner', 'Split equally: 30 each. She paid 90 and used 30, so she is at +60.', 'asha>app>ledger=dinner 90', 'ledger = A:90; balance = *60 -30 -30'],
+      ['Ben pays 60 for a taxi', '20 each. Ben goes up by 40.', 'ben>app>ledger=taxi 60', 'ledger = A:90 B:60; balance = 40 *10 -50'],
+      ['The sum is zero', '40 + 10 - 50. If it is not, there is a bug.', '', 'app ok adds up'],
+      ['Settle up', 'Take the one who owes most and the one who is owed most.', 'balance>settle=match', 'settle = C>A:40; balance = *0 10 -10'],
+      ['And again', 'Until everybody is at zero.', 'balance>settle=match', 'settle = C>A:40 C>B:10; balance = *0 *0 *0'],
+      ['Two payments', 'Not one for each expense.', '', 'chen ok pays 40 + 10; asha ok; ben ok'],
+    ] }],
+  }),
+  needs: ['Add an expense with a payer and the people who share it', 'Split equally, by exact amounts or by percent', 'Show what everybody owes', 'Suggest a short list of payments'],
+  ask: ['Are there groups?', 'More than one currency?', 'What happens to the last cent when 100 is split by 3?', 'Can an expense be edited later?'],
+  classes: [
+    ['Expense', 'type', ['paidBy', 'amount (cents)', 'parts: Map<person, cents>'], [], 'The parts always add up to the amount.'],
+    ['Split', 'type', [], ['(amount) => parts'], 'Equal, exact, percent. A strategy.'],
+    ['Group', 'class', ['expenses'], ['add(expense)', 'balances()', 'settle()'], 'Balances are worked out from the expenses.'],
+  ],
+  why: [
+    ['Whole cents', 'Decimals such as 0.1 + 0.2 are not exact in a computer. Count in cents and round only while splitting.'],
+    ['Balances from expenses', 'The list of expenses is the truth, so an edit or a delete can never leave a wrong balance.'],
+    ['Split as a strategy', 'New ways to split do not touch the group.'],
+  ],
+  code: { text: `type Parts = Map<string, number>;          // person to cents
+type Split = (amount: number) => Parts;
+
+const equally = (people: string[]): Split => amount => {
+  const base = Math.floor(amount / people.length), extra = amount % people.length;
+  return new Map(people.map((p, i) => [p, base + (i < extra ? 1 : 0)])); // the first few take the spare cents
+};
+const exactly = (parts: Record<string, number>): Split => amount => {
+  const sum = Object.values(parts).reduce((a, b) => a + b, 0);
+  if (sum !== amount) throw new Error('Parts add up to ' + sum + ', not ' + amount);
+  return new Map(Object.entries(parts));
+};
+
+class Group {
+  private expenses: { paidBy: string; amount: number; parts: Parts }[] = [];
+
+  add(paidBy: string, amount: number, split: Split) { this.expenses.push({ paidBy, amount, parts: split(amount) }); }
+
+  balances() {
+    const b = new Map<string, number>();
+    const change = (p: string, by: number) => b.set(p, (b.get(p) ?? 0) + by);
+    for (const e of this.expenses) {
+      change(e.paidBy, e.amount);
+      for (const [person, part] of e.parts) change(person, -part);
+    }
+    return b;
+  }
+  settle() {
+    const left = [...this.balances()].filter(([, v]) => v !== 0), out: string[] = [];
+    while (left.length) {
+      left.sort((a, b) => a[1] - b[1]);                 // owes most first, is owed most last
+      const from = left[0], to = left[left.length - 1];
+      const pay = Math.min(-from[1], to[1]);
+      from[1] += pay; to[1] -= pay;
+      out.push(from[0] + ' pays ' + to[0] + ' ' + pay);
+      for (let i = left.length - 1; i >= 0; i--) if (left[i][1] === 0) left.splice(i, 1);
+    }
+    return out;
+  }
+}
+
+const trip = new Group(), all = ['Asha', 'Ben', 'Chen'];
+trip.add('Asha', 9000, equally(all));
+trip.add('Ben', 6000, equally(all));
+console.log([...trip.balances()].map(([p, v]) => p + ' ' + v).join(', '));
+trip.settle().forEach(s => console.log(s));
+console.log([...equally(all)(10000).values()].join(' + '));
+try { trip.add('Chen', 500, exactly({ Asha: 100, Ben: 300 })); } catch (e) { console.log((e as Error).message); }`, out: `Asha 4000, Ben 1000, Chen -5000
+Chen pays Asha 4000
+Chen pays Ben 1000
+3334 + 3333 + 3333
+Parts add up to 400, not 500` },
+  questions: [
+    ['Is this the smallest number of payments?', 'Not always. The greedy way needs at most N - 1 payments. Finding the true minimum is NP-hard, because you must find groups that add up to zero. For a few friends, greedy is fine.'],
+    ['How do you add currencies?', 'Keep one balance per currency. Convert only when settling, and save the rate that was used.'],
+    ['Two people add an expense at the same time?', 'Each is a new row, so nothing is overwritten. For edits, check a version number.'],
+  ],
+  more: ['strategy', 'cqrs', 'payments'],
+});
