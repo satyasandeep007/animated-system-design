@@ -1,4 +1,4 @@
-name: Check case studies
+name: Check the course
 on:
   push:
     branches: [main]
@@ -14,3 +14,4 @@ jobs:
         with:
           node-version: 24
       - run: node check.mjs
+      - run: node build.mjs --check
