@@ -1,0 +1,140 @@
+lesson({
+  id: 'whatsapp', title: 'WhatsApp', line: 'The phone was offline for a day. Every message still arrives, once',
+  idea: 'Save the message first, then deliver it. The phone confirms what it has, and the server keeps the rest.',
+  problem: 'Every message arrives once and in order',
+  facts: [['3 ticks', 'sent, delivered, read. Each is a small message going back'], ['Per chat', 'is where order matters, not across all chats'], ['Only the phones', 'can read the text. The server sees a locked box']],
+  needs: [['Must have', 'One to one chat', 'Text that arrives in a moment.'], ['Must have', 'Groups', 'Up to about a thousand people.'], ['Must have', 'Offline', 'Messages wait until the phone is back.'], ['Must have', 'Ticks', 'Sent, delivered and read.'], ['Later', 'Photos and calls', 'Files go another way than messages.'], ['Not now', 'Search on the server', 'It cannot read the messages.']],
+  targets: [['Speed', 'Under 200 ms when both are online', 'It should feel like talking'], ['Safety', 'No message is lost once it has one tick', 'That tick is a promise'], ['Order', 'The same for everybody in a chat', 'Answers must come after questions'], ['Privacy', 'End to end encrypted', 'The server stores what it cannot read']],
+  size: { users: 200, writes: 40, reads: 2, size: 200, unit: 'bytes', write: 'Messages sent', read: 'Deliveries', writeSays: 'Many small writes, always by chat. A wide column store fits.', readSays: 'More with large groups.' },
+  system: sketch({
+    label: 'Architecture of a chat app. Press a box to read what it does.',
+    map: ['asha g1 chat msgs', '. sessions queue push', 'ben g2 group media'],
+    tall: ['asha . ben', 'g1 sessions g2', 'chat queue group', 'msgs push media'],
+    boxes: {
+      asha: ['client:Asha', 'Encrypts on the phone.'], ben: ['client:Ben', 'Decrypts on the phone.'], g1: ['edge:Connection 1', 'Holds open WebSockets for many thousands of phones.'], g2: 'edge:Connection 2',
+      sessions: ['cache:Who is where', 'User to connection server. Without it we would not know where Ben is.'], chat: ['service:Chat', 'Gives the message its number, saves it and sends it on.'], msgs: ['store:Messages', 'Split by chat, sorted by number.'],
+      queue: ['queue:To deliver', 'Messages on their way to people.'], push: ['service:Push', 'Wakes up a sleeping phone through Apple or Google.'], group: ['service:Groups', 'Who is in which group.'], media: ['store:Files', 'Encrypted photos in object storage. The message holds only the link and the key.'],
+    },
+    wires: 'asha-g1 ben-g2 g1-chat chat-msgs chat-queue queue-g2 queue-push ?push-ben g1-sessions g2-sessions chat-group ?asha-media ?ben-media ?chat-sessions ?ben-g1',
+    flows: [
+      { name: 'Both online', steps: [
+        ['Asha writes "hi"', 'Her phone encrypts it and gives it its own id, m-71.', 'asha>g1>chat=m-71', 'chat wait number?'],
+        ['Number it and save it', 'It is message 58 in this chat.', 'chat>msgs=58', 'msgs ok 58 saved'],
+        ['One tick', 'Only now. From here on we are responsible.', 'chat>g1>asha=sent', 'asha ok 1 tick'],
+        ['Where is Ben?', 'On connection server 2.', 'chat>queue>g2>ben=58', 'ben ok hi'],
+        ['Two ticks', 'His phone confirms that it has 58. That travels back like a message.', 'ben>g2>queue>chat>g1>asha=has 58', 'asha ok 2 ticks'],
+      ] },
+      { name: 'Ben is offline', steps: [
+        ['Asha sends three messages', 'Saved as 58, 59 and 60.', 'asha>g1>chat>msgs=3 messages', 'msgs ok 58 to 60; ben down offline'],
+        ['Wake him up', 'A push without the text, because we cannot read it.', 'chat>queue>push>ben=new message', 'push ok sent; ben wait asleep'],
+        ['Ben comes back', 'His phone says: the last one I have is 57.', 'ben>g2>queue>chat=I have 57', 'ben wait loading'],
+        ['Send everything after 57', 'In order, with no gap.', 'msgs>chat>queue>g2>ben=58, 59, 60', 'ben ok all 3; asha ok 2 ticks'],
+      ] },
+      { name: 'A group', steps: [
+        ['One message to 200 people', 'It is saved once, under the group.', 'asha>g1>chat>msgs=group, 12', 'msgs ok saved once'],
+        ['Who is in the group?', 'The list is cached, because it rarely changes.', 'chat>group>chat=200 people', 'group ok 200'],
+        ['Send a note to each', 'Online phones get it now, the others when they return.', 'chat>queue>g2>ben=12 | chat>queue>push=80 asleep', 'ben ok 12; push ok 80'],
+      ] },
+      { name: 'A photo', steps: [
+        ['Encrypt and upload', 'Straight to storage with a signed link. The chat servers never carry it.', 'asha>media=2 MB', 'media ok stored'],
+        ['Send the link and the key', 'Inside a normal encrypted message.', 'asha>g1>chat>queue>g2>ben=link + key', 'ben wait small preview'],
+        ['Ben opens it', 'He downloads the file and unlocks it on his phone.', 'media>ben=2 MB', 'ben ok photo'],
+      ] },
+    ],
+    faults: [
+      { name: 'Connection server dies', steps: [
+        ['Server 2 is gone', 'All its phones lose their line.', '!ben>g2=lost', 'g2 down; ben bad no line'],
+        ['They reconnect elsewhere', 'Each after a short random wait, so they do not all come at once.', 'ben>g1>sessions=I am here now', 'ben ok on server 1; sessions ok updated'],
+        ['And ask what they missed', 'No message lived only in the dead server.', 'ben>g1>chat>msgs=I have 60', 'msgs ok nothing lost'],
+      ] },
+      { name: 'The reply is lost', steps: [
+        ['Asha sends m-71', 'It is saved, but the tick never reaches her.', 'asha>g1>chat>msgs=m-71', 'msgs ok 58 saved'],
+        ['Her phone sends it again', 'With the same id.', '~asha>g1>chat=m-71 again', 'asha wait clock icon'],
+        ['Already saved', 'm-71 is unique in this chat, so we answer with number 58 and do not save a copy.', 'chat>g1>asha=sent', 'asha ok 1 tick; chat ok known id'],
+      ] },
+      { name: 'Message store is slow', steps: [
+        ['Saving takes too long', 'No save, no tick.', '!asha>g1>chat>msgs=timeout', 'msgs bad slow; asha wait clock icon'],
+        ['The phone keeps it and tries again', 'The user sees a clock, which is honest.', '~asha>g1>chat>msgs=again', 'msgs ok saved; asha ok 1 tick'],
+      ] },
+    ],
+  }),
+  ideas: [['Save, then tick', 'The first tick means "we have it on disk". Deliver only after that.'], ['A number per chat', 'It gives the order and shows gaps. "I have up to 57" is enough to catch up.'], ['The phone names the message', 'Its own id makes a retry harmless.'], ['Connections are separate', 'The servers with open lines do nothing else, so chat logic can be released without cutting anyone off.']],
+  hard: sketch({
+    label: 'Messages reaching a phone in three ways',
+    map: ['asha server ben', '. log screen'],
+    tall: ['asha . ben', '. server .', 'log . screen'],
+    boxes: { asha: 'client:Asha', ben: 'client:Ben', server: 'service:Chat server', log: ['cells:Saved =', 'The chat, in the order the server gave.'], screen: ['cells:Ben sees =', 'What is on his screen.'] },
+    wires: 'asha-server server-ben server-log ?ben-screen',
+    flows: [
+      { name: 'Send and hope', steps: [
+        ['Message 1 arrives', 'Good.', 'asha>server>ben=1', 'screen = 1; ben ok'],
+        ['Ben enters a tunnel', 'Message 2 is sent into the void.', '!asha>server>ben=2', 'ben down; screen = 1'],
+        ['Message 3 arrives', 'Nobody knows that 2 is missing.', 'asha>server>ben=3', 'ben ok; screen = 1 !_ 3'],
+      ] },
+      { name: 'Retry', steps: [
+        ['Send until it is confirmed', 'Message 2 is received, but the confirmation is lost.', 'asha>server>ben=2 | !ben>server=lost', 'screen = 1 2; server wait no answer'],
+        ['Send it again', 'Now nothing is lost, but it comes twice.', '~server>ben=2 again', 'screen = 1 2 !2'],
+        ['And 3 may overtake 2', 'Retries break the order.', '~server>ben=3, then 2', 'screen = 1 !3 !2'],
+      ] },
+      { name: 'Number and confirm', steps: [
+        ['Save with a number', 'One place per chat hands out 1, 2, 3.', 'asha>server>log=1, 2, 3', 'log = 1 2 3; asha ok 1 tick'],
+        ['Ben gets 1 and 3', '2 was lost on the way.', 'server>ben=1, 3', 'screen = *1 _ ~3'],
+        ['His phone sees the gap', 'It holds 3 back and asks.', '~ben>server=2 please', 'ben wait 2 is missing'],
+        ['The gap is filled', 'A message that comes twice has a number he already knows, so it is ignored.', 'log>server>ben=2', 'screen = *1 *2 *3; ben ok has 3'],
+        ['Confirm once for all', '"I have up to 3."', 'ben>server=up to 3', 'server ok 2 ticks'],
+      ] },
+    ],
+  }),
+  options: [['Send and hope', 'Fast and simple', 'Loses messages', 'Typing signs and "last seen"'], ['Retry only', 'Nothing is lost', 'Copies and wrong order', 'Jobs where neither matters'], ['Number and confirm', 'Nothing lost, no copies, right order', 'One place per chat must give out the numbers', 'Messages']],
+  pick: 2,
+  apis: [
+    { verb: 'WS', path: '/v1/connect', title: 'Open the line', why: 'Nearly everything happens over this one connection.', via: ['Connection server', 'Who is where'], ask: `{
+  "type": "hello",
+  "device": "d-9",
+  "have": { "chat_7": 57, "chat_12": 310 }
+}`, get: `{
+  "type": "messages",
+  "chat": "chat_7",
+  "items": [{ "seq": 58, "from": "asha", "body": "<encrypted>" }]
+}`, rules: ['"have" is all the server needs to find what was missed.', 'A small ping every 30 seconds or so shows that the line is alive.'] },
+    { verb: 'WS', path: 'send', title: 'Send a message', why: 'The phone gives the id, the server gives the number.', via: ['Connection server', 'Chat', 'Messages'], ask: `{
+  "type": "send",
+  "id": "m-71",
+  "chat": "chat_7",
+  "body": "<encrypted>"
+}`, get: `{
+  "type": "sent",
+  "id": "m-71",
+  "seq": 58
+}`, rules: ['The same id is saved only once.', 'The answer comes after the save, never before it.'] },
+    { verb: 'WS', path: 'have', title: 'Confirm', why: 'Makes the second and third tick.', via: ['Connection server', 'Chat'], ask: `{
+  "type": "have",
+  "chat": "chat_7",
+  "delivered": 58,
+  "read": 57
+}`, get: `// Asha receives
+{ "type": "ticks", "chat": "chat_7", "delivered": 58, "read": 57 }`, rules: ['One number covers everything before it.', 'People can switch "read" off.'] },
+    { verb: 'POST', path: '/v1/uploads', title: 'Upload a file', why: 'Files do not go through the chat servers.', via: ['Gateway', 'Files'], ask: '{ "size": 2100000 }', get: `201 Created
+{
+  "upload_url": "https://files.example/...",
+  "file_id": "f_88"
+}`, rules: ['The file is encrypted on the phone first.', 'Deleted from the server after some weeks, or when everyone has it.'] },
+  ],
+  tables: [
+    { name: 'messages', cols: [['chat_id', 'bigint', 'chats'], ['seq', 'bigint'], ['message_id', 'text'], ['sender_id', 'bigint'], ['body', 'bytes'], ['sent_at', 'timestamp']], note: 'Key is (chat_id, seq). All messages of a chat sit together, in order.' },
+    { name: 'chats', cols: [['id', 'bigint', 'PK'], ['is_group', 'bool'], ['last_seq', 'bigint']] },
+    { name: 'members', cols: [['chat_id', 'bigint', 'chats'], ['user_id', 'bigint'], ['delivered_seq', 'bigint'], ['read_seq', 'bigint']], note: 'Two numbers per person replace a row for each tick.' },
+    { name: 'devices', cols: [['id', 'text', 'PK'], ['user_id', 'bigint'], ['push_token', 'text'], ['public_key', 'bytes']], note: 'Each device has its own key.' },
+  ],
+  stores: [['Cassandra or ScyllaDB', 'Messages', 'Very many writes, always read by chat and number'], ['Redis', 'Which server a user is on', 'Changes all the time and can be rebuilt'], ['Postgres', 'Users, groups, members', 'Small, connected, and must be right'], ['Object storage', 'Encrypted files', 'Large and cheap']],
+  pitch: 'Phones keep a WebSocket open to a connection server, and a map tells us who is where. A message is saved under its chat with the next number before the sender gets a tick. Then we deliver it, or send a push if the phone is asleep. On reconnect the phone says the last number it has and gets the rest. The message id from the phone makes retries safe.',
+  tradeoffs: [['Order per chat', 'Order across all chats', 'Two chats may show messages in a different order of arrival'], ['Save, then tick', 'Tick at once', 'A few milliseconds more'], ['End to end encryption', 'Search and backup on the server', 'The phones must do that work'], ['Saved once per group', 'A copy for each member', 'Reading needs the group list']],
+  questions: [
+    ['Who gives out the numbers?', 'All messages of one chat go to the same partition, and one owner there counts up. Another way is a conditional write: save as 58 only if 58 does not exist.'],
+    ['How do you show "online" and "typing"?', 'These may be lost. Send them straight to people who have the chat open, never save them, and let them end by themselves after a few seconds.'],
+    ['How do several devices of one person work?', 'Each device has its own key and its own "I have up to" number. The sender encrypts for every device.'],
+    ['What about a group with a million people?', 'That is a channel, not a chat. Do not send to everyone. Save once and let each phone read when it opens the channel.'],
+    ['How many connections can one server hold?', 'Hundreds of thousands, because most are quiet. The limits are memory, open files, and how many reconnect at once after a crash.'],
+  ],
+  more: ['realtime', 'queues', 'idempotency', 'notifications'],
+});
