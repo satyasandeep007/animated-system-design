@@ -34,6 +34,43 @@ lesson({
   use: ['Several systems react to the same event', 'You want to replay history', 'A steady, very high flow of events'],
   avoid: ['One key for everything. All messages would go to one partition', 'Using events to ask a question and wait for the answer', 'Changing the shape of an event without thinking of old readers'],
   say: 'The order service publishes "order placed" to a topic, keyed by order id, so events of one order stay in order. Email, search and analytics are separate consumer groups. I can add a new one next year and replay the past into it.',
+  story: [
+    ['📻', 'A radio station', 'It sends the news once. It has no list of who is listening.'],
+    ['🚗🏠', 'Many listeners', 'Someone hears it in the car, someone else at home. They do not know each other.'],
+    ['📼', 'Recorded', 'The show is recorded, so you can start later or listen again from yesterday.'],
+  ],
+  link: 'The station is a publisher, the channel is a topic and listeners are subscribers. The recording is what Kafka does: it keeps the messages.',
+  why: 'When an order is placed, five parts of the company want to know: mail, stock, statistics, fraud check, delivery. If the order service calls all five, it knows too much and breaks when one of them breaks. With pub/sub it says once "order 7 was placed", and whoever cares listens.',
+  how: [
+    ['Publish a fact', 'Something that has happened, in the past tense: OrderPlaced, with the id and the important data.'],
+    ['A topic holds the messages', 'In Kafka a topic is a set of logs. New messages are added at the end and stay for some days.'],
+    ['Partitions share the load', 'The key decides the partition. Everything about order 7 goes into the same one, so it stays in order. Across partitions there is no order.'],
+    ['Groups read separately', 'Every group gets all messages. Inside a group each partition is read by one member. So 6 partitions can feed up to 6 members.'],
+    ['Offsets are bookmarks', 'Each group remembers how far it has read. Go back to an older offset and it reads again.'],
+  ],
+  example: ['How many partitions?', ['Peak: 60,000 messages a second, 1 KB each: 60 MB a second.', 'One consumer handles 5,000 a second.', '60,000 / 5,000 = 12 consumers, so at least 12 partitions.', 'Take 24 to have room to grow.', 'Adding some later is possible, but then keys go to other partitions and their old order is lost.']],
+  real: [
+    ['Kafka, Pulsar', 'Logs that keep messages and can be read again.'],
+    ['SNS with SQS', 'One message is copied into a queue for each subscriber.'],
+    ['Redis pub/sub', 'Very fast, but whoever is not listening misses it.'],
+  ],
+  words: [
+    ['Topic', 'A named channel for one kind of message.'],
+    ['Partition', 'One ordered part of a topic.'],
+    ['Consumer group', 'Members who share the work of reading a topic.'],
+    ['Offset', 'The number of the next message to read.'],
+  ],
+  oops: [
+    ['"Kafka keeps everything in order"', 'Only inside a partition. Choose the key so that things that belong together share one.'],
+    ['More consumers than partitions', 'The extra ones have nothing to do.'],
+    ['Sending commands as events', '"SendEmail" tells someone what to do. "OrderPlaced" says what happened, and listeners decide.'],
+  ],
+  quiz: [
+    ['Mail and statistics both need every order event. How do you set it up?', ['Two consumer groups', 'One group with two members', 'Two topics that the order service writes to'], 'In one group they would share the messages, and each would see only half.'],
+    ['Events of one account must stay in order. What do you do?', ['Use the account id as the key', 'Use one partition per server', 'Sort them by hand later'], 'The same key always goes to the same partition.'],
+    ['A bug counted yesterday wrongly. How does a log help?', ['Set the offset back and read again', 'Ask the sender to send all again', 'It does not help'], 'The messages are still there, because reading does not delete them.'],
+  ],
+  remember: ['Say what happened, not who should act.', 'Order holds only inside a partition.', 'One group shares work, different groups each get everything.'],
   questions: [
     ['How is pub/sub different from a queue?', 'In a queue one worker takes the message. In pub/sub every group gets its own copy.'],
     ['What is consumer lag?', 'How far a group is behind the newest message. If it keeps growing, add copies up to the number of partitions, or make each message cheaper.'],
