@@ -53,6 +53,33 @@ lesson({
       ] },
     ],
   }),
+  board: {
+    load: 'About 700,000 requests a second at the busiest time. Most must end in the browser or at the CDN.',
+    map: [
+      'user cdn suggest index index',
+      'note1 app suggest hot note2',
+      'enter gate log stream block',
+      'note3 files count build versions',
+      'people clean totals test note4',
+    ],
+    zones: { 'Answer in 50 ms': ['blue', 'suggest index hot note2'], 'Learn at night': ['violet', 'files count build versions clean totals test note4'] },
+    boxes: {
+      user: ['client:Search box', 'Waits 50 ms after a key', 'Asks only when you stop for a moment'], app: ['client:Browser memory', 'Last 100 beginnings', 'Going back a letter asks nobody'], cdn: ['edge:CDN', '5 minutes', '"c" and "ca" are the same for all'],
+      suggest: ['service:Suggest', 'Many copies, no state', 'Looks up the beginning, mixes in what is hot, removes blocked words. If anything is slow, it answers with what it has.'], index: ['cache:Index', 'In memory, split by first letters, 3 copies', 'Each beginning already has its 10 best answers. One key press is one lookup.'], hot: ['cache:Hot now', 'Redis, last 10 minutes', 'Searched far more than usual'],
+      enter: ['client:Finished search', 'Enter or a click', 'Only these are counted'], gate: ['edge:Collector', 'Removes names', 'Fast, may lose a few'], log: ['queue:Searches', 'Kafka', 'No person, only words and place'], stream: ['service:Trend finder', 'Windows of a minute', 'Now against last week'], block: ['store:Block list', 'PostgreSQL', 'Works within a minute'],
+      files: ['store:Search logs', 'Object storage', 'The last weeks'], count: ['service:Counter', 'Every night', 'New searches count more'], build: ['service:Builder', 'Top 10 for each start', 'Saves work for every key press'], versions: ['store:Index files', 'Version 41, 42, 43', 'Going back takes a minute'],
+      clean: ['service:Filter', 'Rare and private', 'Drops what fewer than 50 people searched'], totals: ['store:Totals', 'Words and counts', 'Some hundred million rows'], test: ['service:Test', 'Before switching', '1,000 known beginnings must look right'], people: ['client:Editors', 'People', 'Block a word by hand'],
+    },
+    notes: { note1: ['100 ms', 'After that the next letter is typed. Every step has a budget.'], note2: ['Why not search?', 'Reading all words with "ca" and sorting them is slow. Do that once, at night.'], note3: ['Two speeds', 'The big list is a day old. Only news needs minutes.'], note4: ['A bad list?', 'Keep the old one next to it and switch back.'] },
+    lines: ['~user>app=c, ca', '~user>cdn=GET ?q=ca', '~cdn>suggest=rare ones', '~suggest>index=one lookup', '~suggest>hot=hot?', 'enter>gate=search', '.gate>log=words', '.log>stream=read', '.stream>hot=storm', '.log>files=save', '.files>count=weeks', '.count>totals=save', '.totals>build', '.build>versions=new', '.versions>index=switch', '.files>clean=rare ones', '.clean>totals', '.build>test=try it', '~block>suggest=never these', 'people>block=add'],
+    draw: [
+      ['One key press', 'Most requests end in the browser or at the CDN. The rest is one lookup in memory.', 'user app cdn suggest index note1'],
+      ['Collect', 'Only finished searches count. Names are removed before anything is saved.', 'enter gate log files'],
+      ['Build at night', 'I count the last weeks, work out the top ten for every beginning, test the new list and switch over.', 'count clean totals build test versions note2 note4'],
+      ['Breaking news', 'A small second path finds what suddenly grows and mixes it in within minutes.', 'stream hot note3'],
+      ['What must not appear', 'A block list, kept by people, is checked last. It works within a minute.', 'block people'],
+    ],
+  },
   ideas: [['Do the work before the question', 'Sorting millions of texts takes too long for a key press. Reading a ready list takes a millisecond.'], ['Two speeds', 'The large index is built at night. A small list of hot things is updated every minute.'], ['Cache in the browser as well', 'Someone who types "ca", deletes and types "ca" again should not cause a second request.'], ['Never suggest what only few people searched', 'It could be a name or an address. A minimum number protects people.']],
   hard: sketch({
     label: 'Finding the best endings for "ca" in three ways',

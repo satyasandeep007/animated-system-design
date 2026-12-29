@@ -5,7 +5,7 @@ lesson({
   facts: [['1 billion', 'pages a month, which is about 400 a second'], ['1 per second', 'for each site at most, or we are an attack'], ['50 links', 'on an average page, and most of them are already known']],
   needs: [['Must have', 'Follow links', 'Start with some pages and find the rest.'], ['Must have', 'Be polite', 'Obey robots.txt and wait between two requests.'], ['Must have', 'No page twice', 'The same address and the same content only once.'], ['Must have', 'Come back', 'News every hour, old pages once a month.'], ['Later', 'Pages made by scripts', 'They need a real browser, which costs far more.'], ['Not now', 'The search itself', 'It gets the pages from us.']],
   targets: [['Amount', '400 pages a second on average', 'That gives a billion a month'], ['Politeness', 'Never more than 1 a second per site', 'We are guests'], ['Robust', 'A strange page must not stop anything', 'The web is full of them'], ['Can stop and go on', 'Nothing is lost after a crash', 'A full run takes weeks']],
-  size: { users: 1, writes: 35, reads: 1750, size: 100, unit: 'KB', write: 'Pages loaded (counted as one million users)', read: 'Links to check', writeSays: 'The network and storage carry this load.', readSays: '50 links for each page. So the check "seen before?" must be very cheap.' },
+  size: { users: 1, writes: 35, reads: 50, size: 100, unit: 'KB', write: 'Pages loaded (counted as one million users)', read: 'Links to check', writeSays: 'The network and storage carry this load.', readSays: '50 links for each page. So the check "seen before?" must be very cheap.' },
   system: sketch({
     label: 'Architecture of a web crawler. Press a box to read what it does.',
     map: ['seeds front fetch web', 'seen links parse pages', 'plan rules dup .'],
@@ -54,6 +54,33 @@ lesson({
       ] },
     ],
   }),
+  board: {
+    load: '400 pages a second and 20,000 link checks a second on average. New pages take 1.3 PB a year.',
+    map: [
+      'seeds front front plan sitedb',
+      'note1 picker picker rules dns',
+      'web fetch raw note2 note3',
+      'web fetch parse dup pages',
+      'watch seen links note4 index',
+    ],
+    zones: { 'What next?': ['rose', 'front plan'], 'Politeness': ['green', 'picker rules dns'], 'Read it': ['blue', 'parse dup'] },
+    boxes: {
+      seeds: ['client:First pages', 'Some thousand', 'Good places to start'], front: ['queue:Frontier', 'One line for each site, important ones first', 'Billions of addresses. The front of each line is in memory, the rest is on disk.'], plan: ['service:Planner', 'When to come back', 'News in minutes, old pages in months'], sitedb: ['store:Addresses, sites', 'RocksDB or Cassandra', 'Last visit, changes, errors'],
+      picker: ['service:Site picker', 'One request a second for each site', 'Takes the next address only from a site whose waiting time is over. One fetcher owns a site.'], rules: ['cache:Site rules', 'robots.txt, one day', 'What we may load, and how fast'], dns: ['cache:Names', 'Own DNS copy', 'Asking each time would be too slow'],
+      web: ['client:The web', 'Slow, broken, endless', 'Some pages never end, some sites make new links for ever, some are down.'], fetch: ['service:Fetchers', '20 machines', '1,000 open lines each. Stops after 10 seconds or 5 MB. If one dies, its sites go to others.'], raw: ['queue:Loaded pages', 'Kafka', 'Loading and reading can go at their own speed'],
+      parse: ['service:Parser', 'Text and links', 'Broken HTML is normal'], dup: ['service:Same text?', 'Fingerprint, SimHash', 'Finds copies under other names'], pages: ['store:Pages', 'Object storage, packed', '100 TB a month before packing'], links: ['service:Link filter', 'One form for each link', 'Drops strange, long and forbidden ones'],
+      seen: ['cache:Seen before?', 'Bloom filter, in memory', '10 billion addresses in 12 GB'], index: ['client:Search index', 'Reads the pages', 'Not part of this design'], watch: ['service:Reports', 'Pages a second, errors', 'Alarm if one site gets too much'],
+    },
+    notes: { note1: ['The numbers', '1 billion pages a month is 400 a second. 50 links each: 20,000 checks a second.'], note2: ['Be polite', 'Our limit is not our speed. It is what each site can take.'], note3: ['Endless calendars', 'At most some thousand pages for each site, and a limit for depth.'], note4: ['Small mistakes', 'The filter may say "seen" by accident. Then we miss one page in a hundred.'] },
+    lines: ['seeds>front=start', 'front>picker=next site', '~picker>rules=allowed?', '~rules>dns=address', 'picker>fetch=shop.example', '~fetch>web=GET page', 'fetch>raw=page', 'raw>parse=read', 'parse>dup=text', 'dup>pages=if new', 'parse>links=50 links', '~links>seen=seen?', 'seen>front=3 new', '.dup>plan=changed?', '.plan>front=visit again', '.plan>sitedb=save', '.pages>index=use', '.fetch>watch=speed'],
+    draw: [
+      ['The loop', 'Take an address, load the page, find new addresses. A first list starts it.', 'seeds front fetch web raw note1'],
+      ['Be polite', 'One line for each site and one request a second. The picker decides whose turn it is.', 'picker rules dns note2'],
+      ['Read and save', 'The parser takes out text and links. A fingerprint finds copies, so I save each text once.', 'parse dup pages index'],
+      ['Seen before?', '20,000 checks a second. A Bloom filter in memory answers them, and may be wrong now and then.', 'links seen note4'],
+      ['Come back, and stay safe', 'The planner decides when to visit again. Limits stop endless sites.', 'plan sitedb watch note3'],
+    ],
+  },
   ideas: [['It is a walk through a graph', 'Pages are points and links are arrows. The frontier is the list of what comes next.'], ['Politeness decides the design', 'One line per site and one fetcher per line. So the limit holds without any locks.'], ['Cheap checks first', 'Filter, then Bloom filter, then fingerprint. Loading a page is the most expensive step.'], ['Most of the time is waiting', 'A site answers in half a second. So one machine keeps hundreds of connections open at once.']],
   hard: sketch({
     label: 'Choosing the next address to load from three sites',

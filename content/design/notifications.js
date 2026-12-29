@@ -51,6 +51,33 @@ lesson({
       ] },
     ],
   }),
+  board: {
+    load: 'About 3,000 messages a second on average, 9,000 at the busiest time. Campaigns come in waves.',
+    map: [
+      'orders api saved note1 night',
+      'login api rules prefs prefs',
+      'sale parts rules limits note2',
+      'urgent normal bulk retry dead',
+      'sms push mail log watch',
+    ],
+    zones: { 'Who sends': ['green', 'orders login sale'], 'Decide': ['blue', 'rules prefs limits note2'], 'Three lanes': ['rose', 'urgent normal bulk'] },
+    boxes: {
+      orders: ['client:Orders', 'Says what happened', '"Order 7 has shipped"'], login: ['client:Login', 'Needs it now', 'A code, good for 5 minutes'], sale: ['client:Campaigns', 'Two million people', 'Planned for tomorrow at 10'],
+      api: ['service:Notify API', 'Answers 202 at once', 'Checks the request. The same key again gives the same answer, not a second message.'], saved: ['store:Requests', 'PostgreSQL', 'Saved before we answer'], night: ['service:Quiet hours', 'By local time', 'Holds it until 9 am, except urgent'],
+      rules: ['service:Rules', 'Who, how, which language', 'Turns "shipped" into one message for each channel. Leaves out people who said no.'], prefs: ['store:Choices and devices', 'PostgreSQL, with a cache in front', 'What each person wants, addresses, and the tokens of their phones.'], limits: ['cache:Limits', 'Redis, by person', 'At most 3 offers a week'], parts: ['service:Splitter', '1,000 people at a time', 'Makes small jobs out of a big one'],
+      urgent: ['queue:Urgent', 'Own workers', 'Login codes. Empty most of the time'], normal: ['queue:Normal', 'Within a minute', 'Orders and messages'], bulk: ['queue:Bulk', 'Slow on purpose', 'Offers and news'], retry: ['queue:Try again', '1, 5, 30 minutes', 'With a random extra time'], dead: ['queue:Gave up', 'People look at it', 'After 5 tries'],
+      sms: ['service:SMS sender', 'Two companies', 'If one fails, use the other'], push: ['service:Push sender', 'Apple and Google', 'Deletes dead tokens'], mail: ['service:Email sender', 'Warm addresses', 'Watches complaints'], log: ['store:Send log', 'Cassandra, by person', 'One row for each message, person, channel'], watch: ['service:Reports', 'Sent, arrived, opened', 'Alarm when codes are late'],
+    },
+    notes: { note1: ['Why lanes?', 'A sale to 2 million people must never stand in front of a login code.'], note2: ['Sent twice?', 'Before each send, add a row to the send log. If it exists, stop.'] },
+    lines: ['orders>api=shipped', 'login>api=code', 'sale>parts=offer', 'parts>rules=1,000 each', 'api>saved=save', 'api>rules=who?', '~rules>prefs=wants?', '~rules>limits=too many?', '.rules>night=too late?', 'rules>urgent=code', 'rules>normal=shipped', 'rules>bulk=offer', 'urgent>sms=code', 'normal>push=shipped', 'bulk>mail=offer', '.mail>log=sent', '.bulk>retry=failed', '.retry>dead=5 times', '.log>watch=numbers'],
+    draw: [
+      ['Say what happened', 'Other teams say what happened, not how to send it. We save it and answer at once.', 'orders login sale api saved'],
+      ['Decide', 'Rules look at choices, language, quiet hours and limits. Many messages end here, and that is good.', 'rules prefs limits night parts'],
+      ['Three lanes', 'Urgent, normal and bulk each have their own workers, so a sale never delays a login code.', 'urgent normal bulk note1'],
+      ['Send', 'Each channel has its own sender. Before sending, a row in the send log makes sure that it happens only once.', 'sms push mail log note2'],
+      ['When it fails', 'Try again later and later, then give up and show it to a person.', 'retry dead watch'],
+    ],
+  },
   ideas: [['Services say what, not how', '"Order shipped" goes in. Channel, language and time are decided in one place.'], ['Lanes', 'Separate queues and separate workers. One shared queue with priorities still blocks when all workers are busy.'], ['A key for each event', 'order-7-shipped. A retry of the order service cannot make a second message.'], ['Check the choice last', 'Someone may switch it off between the request and the send. Look again right before sending.']],
   hard: sketch({
     label: 'A worker sending one message through an outside company',

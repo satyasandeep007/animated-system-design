@@ -54,6 +54,32 @@ lesson({
       ] },
     ],
   }),
+  board: {
+    load: 'About 700 photos posted and 70,000 viewed a second at the busiest time. 15 PB of new photos a year.',
+    map: [
+      'phone cdn files files worker',
+      'note1 gate post postdb worker',
+      'note2 feed feeds fan events',
+      'follow feed rank fan events',
+      'likeapi likes counter counts note3',
+    ],
+    zones: { 'Photos': ['green', 'cdn files'], 'Posts': ['blue', 'post postdb'], 'Feed': ['rose', 'feed feeds rank'], 'Likes': ['amber', 'likeapi likes counter counts'] },
+    boxes: {
+      phone: ['client:Phone', 'Makes the photo smaller', 'Posts, scrolls, likes'], cdn: ['edge:CDN', '95 of 100 photos', 'Close to the viewer. The name never changes.'], files: ['store:Photo storage', 'Object storage', 'The original and 4 sizes'], worker: ['service:Photo workers', 'As many as needed', '4 sizes, no location data, a check for bad content. Can run twice without harm.'],
+      gate: ['edge:API gateway', 'Login, limits', 'Sends each call to its service'], post: ['service:Post service', 'Gives the upload link', 'Visible only when the photo is ready'], postdb: ['store:Post data', 'PostgreSQL, by author', 'Caption, state, time'],
+      feed: ['service:Feed service', 'Ids, details, ranking', 'Takes the ready list, adds the few authors with millions of followers, fills in the details and sorts.'], feeds: ['cache:Ready feeds', 'Redis, 500 ids', 'Only for active people'], rank: ['service:Ranking', 'A quick score', 'If it fails, newest first'], fan: ['service:Fan-out', 'Copies one id', 'Puts the new post id into the feeds of all followers. Skips authors with millions of followers.'],
+      events: ['queue:Events', 'Kafka, by post', 'posted, liked, followed. Many can listen, and nobody has to wait.'], follow: ['store:Follows', 'Both directions', 'Who follows whom'],
+      likeapi: ['service:Like service', 'Same like twice is one', 'Answers at once'], likes: ['store:Likes', 'Cassandra, by post', 'One row for each person and post'], counter: ['service:Counter', 'Adds up in memory', 'One write a second'], counts: ['cache:Like counts', 'Redis', 'A few seconds behind'],
+    },
+    notes: { note1: ['Heavy and light', 'Photos are heavy and never change. Likes are tiny and never stop.'], note2: ['Two ways to a feed', 'Few followers: copy when posting. Millions: read when opening.'], note3: ['The hot row', '10,000 likes a second on one number. Do not lock it, add them up first.'] },
+    lines: ['phone>gate=new post', 'gate>post=caption', 'post>postdb=save', 'phone>files=upload directly', '.files>worker=new photo', '~phone>cdn=GET photo', '~cdn>files=if missing', '.worker>postdb=ready', '.postdb>events=posted', '.events>fan=posted', '.fan>feeds=+ post id', '~gate>feed=my feed', '~feed>feeds=500 ids', '~feed>rank=sort', '~fan>follow=followers', 'gate>likeapi=like', 'likeapi>likes=one row', '.likes>counter=+1', '.counter>counts=+4,812'],
+    draw: [
+      ['Post a photo', 'The app asks for a link and uploads straight to storage. Workers make four sizes. Only then the post is visible.', 'phone gate post postdb files worker note1'],
+      ['Show photos', 'Nearly all bytes come from the CDN. Our servers never touch them.', 'cdn'],
+      ['Build the feed', 'When someone posts, the id is copied into the feeds of the followers. Opening the app is then one quick read.', 'events fan follow feed feeds rank note2'],
+      ['Likes', 'A like is one row, so it cannot count twice. The number is added up in memory and saved once a second.', 'likeapi likes counter counts note3'],
+    ],
+  },
   ideas: [['Bytes and facts apart', 'Photos live in object storage and a CDN. The database only knows where they are.'], ['Ids first', 'A feed is a list of ids. Details come later, so an edited caption is right everywhere.'], ['The like is the truth, the count is a copy', 'Save who liked. The number can always be worked out again.'], ['Show it at once', 'The app turns the heart red and corrects itself only if the server says no.']],
   hard: sketch({
     label: 'Many likes reaching one like count',
