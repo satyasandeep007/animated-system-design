@@ -56,7 +56,7 @@ if (import.meta.filename === process.argv[1]) {
     const asked = L.questions || (L.tabs || []).flatMap(t => t.blocks).filter(b => b.type === 'questions').flatMap(b => b.items);
     (L.words || []).forEach(([w, m]) => words.push([id, w, m]));
     asked.forEach(([q, a]) => questions.push([id, q, a]));
-    files[`${track}/${id}/index.html`] = headOf(`${L.title}: ${tracks[track].name}`, L.idea, `${track}/${id}/`, '../../') + tail('../../', ['shared/sketch.js', 'shared/code.js', 'shared/player.js', ...(L.board ? ['shared/board.js', 'shared/whiteboard.js'] : []), 'shared/buddy.js', 'shared/progress.js', 'content/catalog.js', `content/${track}/${id}.js`, 'shared/page.js']);
+    files[`${track}/${id}/index.html`] = headOf(`${L.title}: ${tracks[track].name}`, L.idea, `${track}/${id}/`, '../../') + tail('../../', ['shared/sketch.js', 'shared/code.js', 'shared/player.js', ...(track === 'design' ? ['shared/traffic.js'] : []), ...(L.board ? ['shared/board.js', 'shared/whiteboard.js'] : []), 'shared/buddy.js', 'shared/progress.js', 'content/catalog.js', `content/${track}/${id}.js`, 'shared/page.js']);
   }
   const count = Object.keys(items).length;
   const about = `A free, open source system design course. ${count} animated lessons on HLD and LLD, with ${questions.length} interview questions.`;

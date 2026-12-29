@@ -35,7 +35,8 @@
   };
 
   const requests = [
-    { name: 'Search for a home', steps: [
+    // Most searches were asked a moment ago, so they go from step 2 straight to step 5
+    { name: 'Search for a home', often: 3, colour: 'wait', skip: [[2, 5, .6, 'found']], steps: [
       { title: 'The guest searches', say: 'Goa, 12 to 15 January, two guests. The phone sends the map area, dates and filters.', path: ['guest', 'gateway', 'search'], label: 'GET /search' },
       { title: 'Try the cache first', say: 'Popular searches repeat all day. If the same search was answered a minute ago, it comes straight back from Redis.', path: ['search', 'redis'], label: 'same search?', set: { redis: { note: 'not found' } } },
       { title: 'Ask the search index', say: 'Elasticsearch filters by map area, price and its own copy of open nights, then ranks what is left.', path: ['search', 'es'], label: 'filter and rank', set: { es: { tone: 'ok' } } },
@@ -43,7 +44,7 @@
       { title: 'Send back one page', say: 'Twenty homes and a cursor for the next page. No total count, because counting everything is slow and nobody needs the exact number.', path: ['search', 'gateway', 'guest'], label: '20 homes', set: { guest: { tone: 'ok' } } },
       { title: 'Photos take a different road', say: 'Images come from the CDN close to the guest. It goes back to photo storage only the first time it sees a photo.', path: ['photos', 'cdn', 'guest'], label: 'photos' },
     ] },
-    { name: 'Book it', steps: [
+    { name: 'Book it', colour: 'blue', steps: [
       { title: 'The guest presses Reserve', say: 'The phone sends the home, the dates and an idempotency key it made up for this attempt.', path: ['guest', 'gateway', 'booking'], label: 'POST /bookings' },
       { title: 'Lock the nights and hold them', say: 'One short transaction locks the three night rows, checks all three are open, marks them held for 10 minutes and saves a pending booking.', path: ['booking', 'sql'], label: 'lock 3 nights', set: { sql: { tone: 'wait', note: 'held 10 min' } } },
       { title: 'Authorise the card', say: 'The transaction is already closed here. A bank can take seconds to answer, and a database lock should never wait for a bank.', path: ['booking', 'payment'], label: 'authorise', set: { payment: { tone: 'wait', note: 'asking bank' } } },
@@ -51,14 +52,14 @@
       { title: 'Confirm in one transaction', say: 'The booking becomes confirmed, the nights become booked, and a booking-created event is written to an outbox table. All three save together or not at all.', path: ['booking', 'sql'], label: 'confirm', set: { sql: { tone: 'ok', note: 'booked' } } },
       { title: 'Tell the guest', say: 'The app has been asking for the booking status and now sees "confirmed". Everything after this happens in the background.', path: ['booking', 'gateway', 'guest'], label: 'confirmed', set: { guest: { tone: 'ok' } } },
     ] },
-    { name: 'After the booking', steps: [
+    { name: 'After the booking', colour: 'violet', steps: [
       { title: 'The event leaves the outbox', say: 'A small relay reads the outbox table and publishes each row to Kafka. Because the row was saved with the booking, the event cannot be lost.', path: ['sql', 'kafka'], label: 'booking-created' },
       { title: 'Workers pick it up', say: 'Several groups of workers read the same event, each at its own speed.', path: ['kafka', 'workers'], label: 'booking-created' },
       { title: 'Guest and host get a message', say: 'If the email provider is slow, only this branch waits.', moves: [{ path: ['workers', 'notify', 'guest'], label: 'you are booked' }, { path: ['workers', 'notify', 'host'], label: 'new guest' }], set: { guest: { tone: 'ok' }, host: { tone: 'ok' } } },
       { title: 'The copies catch up', say: 'Those three nights leave the search index, the calendar copy and the cache.', moves: [{ path: ['workers', 'es'], label: 'close nights' }, { path: ['workers', 'calendar'] }, { path: ['workers', 'redis'] }], set: { es: { tone: 'ok' }, calendar: { tone: 'ok' }, redis: { tone: 'ok' } } },
       { title: 'A few seconds behind is fine', say: 'Until the copies catch up, someone may still see the home in search. They cannot book it, because booking always asks the SQL database.', path: ['booking', 'sql'], label: 'the real check', set: { sql: { tone: 'ok', note: 'truth' } } },
     ] },
-    { name: 'Add a home', steps: [
+    { name: 'Add a home', often: .6, colour: 'green', steps: [
       { title: 'The host fills in the form', say: 'Title, place, price and how many guests can stay.', path: ['host', 'gateway', 'listing'], label: 'POST /listings' },
       { title: 'Save a draft', say: 'The home is saved as a draft together with a listing-updated event.', path: ['listing', 'sql'], label: 'draft', set: { sql: { tone: 'ok' } } },
       { title: 'Give the host an upload link', say: 'The service returns a signed link that works for a few minutes and only for this file.', path: ['listing', 'gateway', 'host'], label: 'upload link' },
@@ -308,7 +309,7 @@ COMMIT;` } },
         } },
       ] },
       { id: 'architecture', name: 'Architecture', line: 'Watch a search, a booking and a new home move through the system', blocks: [
-        { type: 'stage', title: 'Follow a request', lead: 'Pick a journey and watch it, or press any step. Press a box to read what it does and why it is there.', ...system, flows: requests },
+        { type: 'stage', traffic: true, title: 'Follow a request', lead: 'Requests keep coming, all at once. Pick one kind to follow it, or press a box to read what it does and why it is there.', ...system, flows: requests },
         { type: 'cards', title: 'Four ideas hold it together', items: [
           { title: 'One truth, many copies', text: 'SQL decides who has the night. The index, the calendar copy and the cache only help guests browse.' },
           { title: 'Save first, tell others later', text: 'The booking commits on its own. Emails and index updates follow through Kafka.' },
