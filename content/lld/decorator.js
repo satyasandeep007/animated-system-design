@@ -56,6 +56,41 @@ users.get(7);
 users.get(7);`, out: `get 7
   slow call for 7
 get 7` },
+  story: [
+    ['🎁', 'Wrap a present', 'You have a box. You put paper around it. Then a ribbon. Then a card.'],
+    ['📦', 'It is still a present', 'You can hand it over like any other. And each layer added something.'],
+    ['🔀', 'Any mix', 'Only paper? Paper and card? You choose the layers each time.'],
+  ],
+  link: 'The box is the real object and each layer is a decorator. From outside it always looks the same, because every layer has the same interface.',
+  why: 'You want to add a log, a cache and retries to a class, but not always all three. With child classes you need one for each mix: LoggedCachedMailer, CachedRetryMailer and so on. With layers you write three small classes and stack them as you like.',
+  how: [
+    ['One interface for all', 'Fetcher { get(url) }. The real one and every layer have it.'],
+    ['A layer holds the next one', 'class Cached implements Fetcher has a field inner: Fetcher.'],
+    ['Do something, then pass on', 'get(url): is it in the cache? Return it. If not, ask inner.get(url) and keep the answer.'],
+    ['Stack them', 'new Logged(new Cached(new Retry(new HttpFetcher()))).'],
+    ['The order matters', 'With the log outside you see every call. With the log inside the cache you see only the misses.'],
+  ],
+  example: ['Three extras for a fetcher', ['Child classes: each extra is on or off, so 2 x 2 x 2 = 8 classes.', 'Layers: 3 small classes, stacked when needed.', 'A fourth extra: 16 classes, or 1 more layer.', '100 calls for the same page: Logged writes 100 lines, Cached lets 1 through, Retry repeats only that one.']],
+  real: [
+    ['Java streams', 'new BufferedReader(new InputStreamReader(file)).'],
+    ['Web middleware', 'Log, login check and compression are put around the handler.'],
+    ['Python @', '@lru_cache puts a cache around a function.'],
+  ],
+  words: [
+    ['Wrapper', 'An object that has another one inside and passes calls on.'],
+    ['Component', 'The shared interface of the real object and all layers.'],
+    ['Stack', 'The layers in their order, from outside to inside.'],
+  ],
+  oops: [
+    ['A layer that adds new public methods', 'The next layer around it hides them. Keep the interface the same.'],
+    ['"Order does not matter"', 'Retry outside a cache and cache outside a retry behave differently. Say which you want and why.'],
+  ],
+  quiz: [
+    ['What do a decorator and the object inside have in common?', ['The same interface', 'The same fields', 'The same parent class with code'], 'That is why the caller cannot tell them apart.'],
+    ['You want to count only real network calls. Where does the counter go?', ['Inside the cache, next to the network', 'Outside all layers', 'It does not matter'], 'Outside it would count hits in the cache as well.'],
+    ['How is it different from a proxy?', ['A decorator adds abilities, a proxy controls access', 'A decorator is slower', 'A proxy has another interface'], 'They look alike in code. The purpose is different.'],
+  ],
+  remember: ['Same shape outside, one extra inside.', 'Stack small layers instead of making many child classes.', 'Think about the order.'],
   questions: [
     ['Why not a subclass?', 'CachingLoggingUserApi, CachingUserApi, LoggingUserApi... and the choice is fixed when you write the code.'],
     ['Is it the same as @decorators in TypeScript?', 'Related. That syntax wraps a class or a method when it is defined. The pattern wraps an object while the program runs.'],
