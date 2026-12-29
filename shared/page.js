@@ -54,13 +54,13 @@
         if (!x) return;
         const s = x.closest('.ask'), n = +s.dataset.n, ok = x.dataset.k === '0', p = s.querySelector('p');
         s.querySelectorAll('button').forEach(y => { y.disabled = true; if (y.dataset.k === '0') y.classList.add('right'); });
-        if (!ok) x.classList.add('wrong');
+        if (!ok) { x.classList.add('wrong'); progress.miss(L.id); }
         p.hidden = false; p.className = ok ? '' : 'no'; p.innerHTML = `<b>${ok ? 'Right.' : 'Not quite.'}</b> ${esc(b.items[n][2])}`;
         got.set(n, ok);
         if (got.size < asks.length) return say(ok ? 'happy' : 'oops', `<p>${got.size} of ${asks.length} answered</p>`);
         const right = [...got.values()].filter(Boolean).length, all = right === asks.length;
         say(all ? 'happy' : 'think', `<p>${right} of ${asks.length} right. ${all ? 'This lesson is marked as done.' : 'Read "How it works" once more, then try again.'}</p><button type="button" class="btn" data-again>Try again</button>`);
-        if (all) { party(); if (!progress.done(L.id)) { progress.toggle(L.id); mark(); } }
+        if (all) { party(); progress.pass(L.id); if (!progress.done(L.id)) { progress.toggle(L.id); mark(); } }
       });
       fill();
     },
@@ -176,6 +176,7 @@
   };
   const tabs = layouts[me.track](L), many = tabs.length > 1;
 
+  const planned = progress.left().find(j => j.id !== L.id); // what Puff has for today after this lesson
   const step = (id, word) => id ? `<a href="${url(id)}">${word}: ${esc(COURSE.items[id].title)}</a>` : '';
   document.body.append(
     siteBar('../../index.html', `<a href="../../index.html#${me.track}">${esc(COURSE.tracks[me.track].name)}</a>`, '<button type="button" id="done"></button>'),
@@ -183,6 +184,7 @@
   document.body.classList.add('c-' + me.track);
   if (many) document.body.append(el(`<nav class="tabs" role="tablist" aria-label="Sections">${tabs.map(t => `<a href="#${t.id}" role="tab" id="t-${t.id}" data-tab="${t.id}" aria-controls="tab-${t.id}">${esc(t.name)}</a>`).join('')}</nav>`));
   document.body.append(el('<main class="wrap"></main>'),
+    ...(planned ? [el(`<p class="wrap then">Next in your plan for today: <a href="${url(planned.id)}${planned.kind === 'review' ? '#quiz' : ''}">${esc(COURSE.items[planned.id].title)}</a></p>`)] : []),
     el(`<nav class="around wrap" aria-label="Lessons">${step(order[here - 1], 'Before')}${step(order[here + 1], 'Next')}</nav>`),
     el(`<footer>Study material with example numbers. Not affiliated with any company named here, and not a description of their real systems. <a href="${COURSE.repo}/blob/main/content/${me.track}/${L.id}.js">Improve this page</a></footer>`));
   const main = document.querySelector('main');
