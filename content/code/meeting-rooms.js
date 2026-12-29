@@ -72,6 +72,24 @@ Ben: Blue
 Chen: no room
 Asha: Red
 rooms needed: 2` },
+  how: [
+    ['When do two meetings clash?', 'A starts before B ends, and B starts before A ends. Draw it once and you will never forget it.'],
+    ['Leave out the end', '10 to 11 and 11 to 12 do not clash. So the end is not part of the meeting: start < end of the other, with < and not <=.'],
+    ['Let the room answer', 'room.isFree(slot) looks at its own meetings. Nobody else needs to know how they are stored.'],
+    ['Choose a room', 'Of all that are free and big enough, take the smallest. The large ones stay free for large groups.'],
+    ['Make it fast and safe', 'Sorted by start, you only compare with the one before and the one after. With many servers let the database refuse clashes, for example with an exclusion rule in Postgres.'],
+  ],
+  oops: [
+    ['Listing every way to clash', 'Starts inside, ends inside, covers all, ... You will forget one. The short rule covers them all.'],
+    ['Saving local time', 'Save the moment in UTC, plus the time zone of the meeting for those that repeat.'],
+    ['Checking and saving in two steps', 'Two people both see "free". Do both under one lock or in one database step.'],
+  ],
+  quiz: [
+    ['One meeting is 10 to 11. Which one clashes?', ['10:30 to 11:30', '11 to 12', '9 to 10'], '10:30 is before 11, and 10 is before 11:30.'],
+    ['4 people need a room. Free rooms have 4, 8 and 20 seats. Which one?', ['4', '8', '20'], 'The smallest that fits.'],
+    ['Meetings are sorted. How many must you compare with?', ['Two neighbours', 'All', 'None'], 'If the one before and the one after are fine, so are all others.'],
+  ],
+  remember: ['Clash: A starts before B ends and B starts before A ends.', 'The end is not included.', 'The room protects itself.'],
   questions: [
     ['How do you handle weekly meetings?', 'Store the rule and create the single dates for the next few months. Moving one week is then an exception to the rule.'],
     ['How do you stop double booking in a database?', 'Postgres can do it for you: an exclusion constraint on (room, time range) refuses two ranges that overlap. Otherwise lock the row of the room first.'],

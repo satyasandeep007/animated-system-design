@@ -80,6 +80,24 @@ try { show.confirm(asha.id); } catch (e) { console.log((e as Error).message); }`
 free: A1 A4
 Ben has A3, A4
 The hold has ended` },
+  how: [
+    ['Find the hard part', 'Showing films is easy. Two people wanting the same seat is the hard part, so spend your time there.'],
+    ['Give a seat three states', 'Free, held until 10:05, sold. The hold gives people time to pay without blocking the seat for ever.'],
+    ['Hold all or none', 'Four friends want four seats. If one is gone, take none. Check all first, then change all.'],
+    ['Let the hold end by itself', 'Do not run a timer. Save an end time. A hold whose time has passed counts as free.'],
+    ['Move it to a real database', 'UPDATE seats SET held_by = me, until = now + 5 min WHERE id IN (...) AND free or run out. Changed fewer rows than wanted? Roll back.'],
+  ],
+  oops: [
+    ['Selling right away and undoing if payment fails', 'Then others see "sold out" for seats that are free. Hold first, sell after the payment.'],
+    ['Seats as part of the hall', 'The chair F7 exists once. But F7 on Friday at 8 pm is sold separately from F7 on Saturday.'],
+    ['Payment comes after the hold has ended', 'Check the hold again when confirming. If the seat is gone, give the money back.'],
+  ],
+  quiz: [
+    ['Three seats are wanted and one was just taken. What do you do?', ['Hold none and say so', 'Hold the two that are free', 'Wait for the third'], 'People want to sit together. All or none.'],
+    ['Why an end time and not a timer?', ['It still works after a restart', 'It is more exact', 'It uses more memory'], 'Timers live in memory and die with the program.'],
+    ['When does a seat become sold?', ['After the payment, if the hold is still valid', 'When it is clicked', 'When the page is opened'], 'The hold is only a short promise.'],
+  ],
+  remember: ['Free, held, sold.', 'Check all, then change all.', 'End times instead of timers.'],
   questions: [
     ['How does this work with many servers?', 'Move the check into the database. Lock the seat rows of that show in id order, check, then update them in one transaction. Or put a unique key on (show, seat) in the bookings table.'],
     ['The payment succeeds just after the hold ends. What now?', 'Give the payment page less time than the hold. If it still happens, try to book the seats again, and refund when they are gone.'],

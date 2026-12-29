@@ -70,6 +70,24 @@ const show = (name: string, l: RateLimiter) => {
 show('bucket', new TokenBucketLimiter(3, 1, () => ms));
 show('window', new SlidingWindowLimiter(3, 3000, () => ms));`, out: `bucket ok ok ok no | wait 1000 | 2 s later ok ok no
 window ok ok ok no | wait 3000 | 2 s later no no no` },
+  how: [
+    ['Agree on the one method', 'allow(user) returns { ok, retryAfter }. That is all the rest of the program sees.'],
+    ['Choose a way to count', 'Token bucket: two numbers per user, allows bursts. Sliding window: exact, but remembers each call. Say why you pick one.'],
+    ['Fill up without a timer', 'Remember when you last looked. On the next call: tokens = min(size, tokens + seconds passed x speed).'],
+    ['Decide', 'At least one token? Take it and say yes. If not, retryAfter = missing part / speed.'],
+    ['Grow up', 'Several servers: put the two numbers in Redis and change them in one Lua script. Remove users that have been quiet for a long time.'],
+  ],
+  oops: [
+    ['A timer that fills all buckets each second', 'A million users mean a million updates a second for nothing. Work it out when someone calls.'],
+    ['Date.now() deep in the code', 'Hand in a clock, or your tests have to wait for real.'],
+    ['A map that only grows', 'A bucket that is full again can be thrown away. A new one is the same.'],
+  ],
+  quiz: [
+    ['Size 5, 1 token a second. The bucket is empty, and 3 seconds pass. How many calls may come through at once?', ['3', '5', '1'], 'Three tokens have come in since then.'],
+    ['Which way of counting needs most memory?', ['The sliding window with all times', 'The token bucket', 'The fixed window'], 'It keeps one time for each call.'],
+    ['Why hide it behind an interface?', ['So the way of counting can change', 'To make it faster', 'Because Redis needs it'], 'Memory today, Redis tomorrow, and callers do not notice.'],
+  ],
+  remember: ['Two numbers per user are enough.', 'Work out the refill when asked.', 'Hand in the clock.'],
   questions: [
     ['The map grows for ever. What do you do?', 'A full bucket carries no information, so delete buckets that would be full by now. In Redis, an expiry on the key does this.'],
     ['How do you make it work across servers?', 'Keep the two numbers in Redis and run the same steps in one Lua script, so they cannot be interrupted.'],
