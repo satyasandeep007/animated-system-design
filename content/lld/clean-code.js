@@ -30,8 +30,10 @@ lesson({
   avoid: ['Joining two things that only look alike today', 'Clever one-liners that nobody can read'],
   say: 'I keep the tax rule in one function because it is one fact. I do not add a plug-in system for tax rules now, since there is only one country. If a second one comes, the function is the place where I add it.',
   code: { title: 'One rule, one home', text: `const TAX_PERCENT = 18;
+// The tax rule lives here and nowhere else.
 const addTax = (cents: number) => Math.round(cents * (100 + TAX_PERCENT) / 100);
 
+// Both use the same rule, so they can never disagree.
 const cartTotal = (items: number[]) => addTax(items.reduce((a, b) => a + b, 0));
 const refund = (cents: number) => -addTax(cents);
 

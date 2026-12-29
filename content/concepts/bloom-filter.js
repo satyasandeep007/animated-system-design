@@ -30,16 +30,23 @@ lesson({
   use: ['Skip lookups for things that do not exist', 'Databases such as Cassandra check one before reading a file', '"Has this user seen this post?" at large scale'],
   avoid: ['When a false yes does harm, such as blocking a payment', 'When the set is small. A normal set is simpler', 'When you must list or delete the items'],
   say: 'Before I ask the database whether a short link exists, I check a Bloom filter. Random guesses are rejected in memory. A false yes costs one extra lookup, and a real link is never rejected.',
-  code: { title: 'A small Bloom filter', text: `class Bloom {
+  code: { title: 'A small Bloom filter', text: `// A row of bits. It can say "surely not" or "probably".
+class Bloom {
   private bits: Uint8Array;
-  constructor(private size: number, private hashes: number) { this.bits = new Uint8Array(size); }
+  // All bits are off at the start.
+  constructor(private size: number, private hashes: number) {
+    this.bits = new Uint8Array(size);
+  }
 
+  // One hash for each seed. It gives a place in the row.
   private at(word: string, seed: number) {
     let h = seed * 7919 + 17;
     for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     return h % this.size;
   }
+  // Switch on a few bits for this word.
   add(word: string) { for (let i = 0; i < this.hashes; i++) this.bits[this.at(word, i)] = 1; }
+  // If one of the bits is off, the word was never added.
   maybeHas(word: string) {
     for (let i = 0; i < this.hashes; i++) if (!this.bits[this.at(word, i)]) return false; // surely not
     return true; // probably

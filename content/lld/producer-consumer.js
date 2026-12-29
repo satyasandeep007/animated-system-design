@@ -34,30 +34,36 @@ lesson({
   use: ['Reading and processing at different speeds', 'Limiting how many things run at once', 'Uploads, image work, log writing'],
   avoid: ['A buffer with no limit', 'Checking in a tight loop', 'Forgetting how to shut down without losing items'],
   say: 'I put a bounded queue between them. When it is full the producer waits, which protects memory. The number of consumers is a setting, and on shutdown I stop the producer first, let the queue empty, then stop the workers.',
-  code: { title: 'A bounded queue with async and await', text: `class BoundedQueue<T> {
+  code: { title: 'A bounded queue with async and await', text: `// A queue with a limit, so a fast producer has to wait.
+class BoundedQueue<T> {
   private items: T[] = [];
   private getters: ((v: T) => void)[] = [];
   private putters: (() => void)[] = [];
   constructor(private size: number) {}
 
+  // Hand it straight to someone who waits, or put it in the queue.
   async put(item: T) {
     while (this.items.length >= this.size) await new Promise<void>(r => this.putters.push(r)); // full: wait
     const waiting = this.getters.shift();
     waiting ? waiting(item) : this.items.push(item);
   }
+  // Take the oldest one and let a waiting producer go on.
   async take(): Promise<T> {
     if (!this.items.length) return new Promise<T>(r => this.getters.push(r));                  // empty: wait
     const item = this.items.shift()!;
-    this.putters.shift()?.();                                                                  // a place is free
+    this.putters.shift()?.(); // a place is free
     return item;
   }
 }
 
 const queue = new BoundedQueue<string>(2);
+// Makes letters as fast as it can.
 async function producer() {
   for (const x of ['a', 'b', 'c', 'd']) { await queue.put(x); console.log('put', x); }
   await queue.put('stop');
 }
+
+// Slow on purpose, so the queue fills up.
 async function consumer() {
   for (let x = await queue.take(); x !== 'stop'; x = await queue.take()) {
     await new Promise<void>(r => setTimeout(r, 5)); // slow work

@@ -32,9 +32,12 @@ lesson({
   say: 'When an order is paid, the order publishes an event, and email, stock and statistics listen. Subscribing returns an unsubscribe function, and an error in one listener is caught so the others still run.',
   code: { title: 'Subscribe and unsubscribe', text: `type Listener<T> = (value: T) => void;
 
+// Something others want to hear about.
 class Subject<T> {
   private listeners = new Set<Listener<T>>();
+  // Returns a function that ends the subscription.
   subscribe(l: Listener<T>) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
+  // Tell everyone. One broken listener must not stop the others.
   tell(value: T) {
     for (const l of [...this.listeners]) {
       try { l(value); } catch (e) { console.log('one listener failed'); }

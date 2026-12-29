@@ -25,19 +25,29 @@ lesson({
   use: ['Undo and redo', 'Jobs that run later or are retried', 'A log of everything that was done', 'Buttons and shortcuts that share one action'],
   avoid: ['Undo by copying the whole document each time, if it is large', 'Commands for simple calls that nobody stores'],
   say: 'Each edit is a command with run and undo. The editor has two stacks: undo moves a command from one to the other, and any new command clears the redo stack.',
-  code: { title: 'An editor with undo', text: `interface Command { run(): void; undo(): void; }
+  code: { title: 'An editor with undo', text: `// Every action knows how to do itself and how to undo itself.
+interface Command { run(): void; undo(): void; }
 
+// The text we work on.
 class Doc { text = ''; }
+// Typing some letters, as an object we can keep.
 class Type implements Command {
   constructor(private doc: Doc, private s: string) {}
+  // Add the letters.
   run() { this.doc.text += this.s; }
+  // Take exactly these letters away again.
   undo() { this.doc.text = this.doc.text.slice(0, -this.s.length); }
 }
+
+// Remembers what was done, so it can go back and forward.
 class Editor {
   private done: Command[] = [];
   private undone: Command[] = [];
+  // A new action makes the old "redo" list useless.
   do(c: Command) { c.run(); this.done.push(c); this.undone = []; }
+  // Take back the last action and keep it for redo.
   undo() { const c = this.done.pop(); if (c) { c.undo(); this.undone.push(c); } }
+  // Do the last undone action again.
   redo() { const c = this.undone.pop(); if (c) { c.run(); this.done.push(c); } }
 }
 

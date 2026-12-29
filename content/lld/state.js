@@ -41,8 +41,10 @@ const moves: Record<Status, Partial<Record<string, Status>>> = {
   cancelled: {},
 };
 
+// It looks up in the table what is allowed.
 class Order {
   status: Status = 'placed';
+  // Not in the table means not allowed. There is no long if.
   do(action: string) {
     const next = moves[this.status][action];
     if (!next) throw new Error('Cannot ' + action + ' when ' + this.status);

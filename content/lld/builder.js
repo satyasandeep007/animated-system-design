@@ -28,16 +28,24 @@ lesson({
   use: ['Many optional parts', 'Rules between the parts', 'Test data: aUser().withAge(17).build()'],
   avoid: ['A builder for an object with three fields', 'Reusing one builder for two objects without a reset'],
   say: 'The query has many optional filters and some do not fit together. A builder names each one and checks the combination in build(), so an invalid query cannot exist.',
-  code: { title: 'A request builder', text: `class HttpRequest {
-  constructor(readonly method: string, readonly url: string, readonly body?: string) { Object.freeze(this); }
+  code: { title: 'A request builder', text: `// The finished request. Nobody can change it any more.
+class HttpRequest {
+  // Frozen: from now on it cannot change.
+  constructor(readonly method: string, readonly url: string, readonly body?: string) {
+    Object.freeze(this);
+  }
 }
+
+// Collects the parts, one call after another.
 class RequestBuilder {
   private method = 'GET';
   private body?: string;
   constructor(private url: string) {}
 
+  // Each step returns the builder, so calls can be put in a row.
   post(body: string) { this.method = 'POST'; this.body = body; return this; }
   use(method: string) { this.method = method; return this; }
+  // Check everything once, at the end, then make the request.
   build() {
     if (this.method === 'GET' && this.body) throw new Error('A GET cannot have a body');
     return new HttpRequest(this.method, this.url, this.body);

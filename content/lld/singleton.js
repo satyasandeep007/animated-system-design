@@ -29,9 +29,12 @@ lesson({
   use: ['Connection pools, settings that never change, a logger', 'Best created once at start-up and passed in'],
   avoid: ['Shared state that many parts change', 'A global as a shortcut for passing arguments', 'Assuming it is one across all servers'],
   say: 'I want one pool per process, so I create it at start-up and inject it. I avoid a static getInstance, because it hides the dependency and makes tests affect each other.',
-  code: { title: 'The classic form, and the better one', text: `class Pool {
+  code: { title: 'The classic form, and the better one', text: `// A pool of connections. There should be only one.
+class Pool {
   private static one?: Pool;
+  // Private, so nobody else can make a second one.
   private constructor(readonly size: number) {}
+  // Make it at the first call, then always give the same one.
   static get() { return this.one ??= new Pool(10); }
 }
 console.log('same object:', Pool.get() === Pool.get());

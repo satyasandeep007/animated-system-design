@@ -28,7 +28,9 @@ lesson({
   use: ['The class depends on data or settings', 'Building it takes several steps', 'Many places need the same kind of object'],
   avoid: ['A factory that only calls new with no choice to make', 'Business rules inside the factory'],
   say: 'The channel comes from the settings of the user, so a factory maps the name to a sender. An unknown name fails right there with a clear message, and a new channel is one entry in the map.',
-  code: { title: 'A map is enough', text: `interface Sender { send(text: string): string; }
+  code: { title: 'A map is enough', text: `// What every sender can do.
+interface Sender { send(text: string): string; }
+// Two ways to send. An SMS has room for 160 letters.
 class EmailSender implements Sender { send(t: string) { return 'email: ' + t; } }
 class SmsSender implements Sender { send(t: string) { return 'sms: ' + t.slice(0, 160); } }
 
@@ -36,6 +38,7 @@ const makers: Record<string, () => Sender> = {
   email: () => new EmailSender(),
   sms: () => new SmsSender(),
 };
+// The only place that knows the classes.
 function makeSender(channel: string): Sender {
   const make = makers[channel];
   if (!make) throw new Error('Unknown channel: ' + channel);

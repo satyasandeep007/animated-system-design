@@ -30,17 +30,24 @@ lesson({
   use: ['Methods that throw "not supported"', 'Large service interfaces where each caller uses two methods', 'Read and write sides with different users'],
   avoid: ['One interface per method as a habit', 'Splitting things that are always used together'],
   say: 'The report page only reads, so it depends on a small OrderReader and not on the full repository. It cannot delete by mistake, and the test needs a fake with one method.',
-  code: { title: 'Ask only for what you need', text: `interface Printer { print(text: string): string; }
+  code: { title: 'Ask only for what you need', text: `// Two small promises in place of one big one.
+interface Printer { print(text: string): string; }
 interface Scanner { scan(): string; }
 
+// It can only print, and it promises only that.
 class HomePrinter implements Printer {
+  // It has no scan() that would throw an error.
   print(text: string) { return 'printed ' + text; }
 }
+
+// It can do both.
 class OfficeMachine implements Printer, Scanner {
+  // Two promises, two methods.
   print(text: string) { return 'printed ' + text; }
   scan() { return 'page 1'; }
 }
 
+// Each function asks only for what it needs.
 const copy = (m: Printer & Scanner) => m.print(m.scan());
 const hello = (p: Printer) => p.print('hello');
 

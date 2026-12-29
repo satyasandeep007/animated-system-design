@@ -36,8 +36,10 @@ lesson({
   use: ['Whenever code takes two locks', 'Transfers between two accounts', 'Transactions that change several rows'],
   avoid: ['Calling unknown code while you hold a lock', 'Waiting without a time limit'],
   say: 'A transfer needs both accounts. I always lock the one with the smaller id first, so no circle can form. In SQL I do the same with SELECT ... FOR UPDATE ordered by id. If the database still reports a deadlock, I repeat the whole transaction a few times.',
-  code: { title: 'Transfers that never get stuck', text: `class Lock {
+  code: { title: 'Transfers that never get stuck', text: `// One at a time. The others wait in a row.
+class Lock {
   private last: Promise<void> = Promise.resolve();
+  // Wait for your turn. You get a function that opens the lock again.
   take(): Promise<() => void> {
     let free!: () => void;
     const mine = new Promise<void>(done => { free = done; });
@@ -46,8 +48,11 @@ lesson({
     return ready;
   }
 }
+
+// Each account has its own lock.
 class Account { lock = new Lock(); constructor(public id: number, public cents: number) {} }
 
+// Always lock the smaller id first, so two transfers can never wait for each other.
 async function transfer(from: Account, to: Account, cents: number) {
   const [first, second] = from.id < to.id ? [from, to] : [to, from];   // the whole trick
   const free1 = await first.lock.take();

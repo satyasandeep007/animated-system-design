@@ -29,14 +29,17 @@ lesson({
   use: ['Payment, SMS, storage and map providers', 'Old code with a strange interface', 'Two systems that must look the same to you'],
   avoid: ['Letting types of the library appear in your interface', 'Wrapping your own well-shaped code'],
   say: 'Each provider sits behind an adapter that implements our own interface. Units, field names and errors are translated there, so changing the provider touches one file.',
-  code: { title: 'One interface, one foreign library', text: `interface Payments { charge(rupees: number): 'paid' | 'declined'; }
+  code: { title: 'One interface, one foreign library', text: `// What our own code wants to see.
+interface Payments { charge(rupees: number): 'paid' | 'declined'; }
 
 // A library we cannot change
 const companyA = {
   createCharge: (o: { amount_minor: number }) => ({ status: o.amount_minor > 100000 ? 'card_declined_v2' : 'succeeded' }),
 };
 
+// Speaks our language on one side and theirs on the other.
 class CompanyAAdapter implements Payments {
+  // Translate the amount on the way in and the answer on the way out.
   charge(rupees: number) {
     const reply = companyA.createCharge({ amount_minor: Math.round(rupees * 100) });
     return reply.status === 'succeeded' ? 'paid' : 'declined';

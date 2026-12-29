@@ -37,10 +37,12 @@ lesson({
 type Next = () => string;
 type Link = (req: Req, next: Next) => string;
 
+// Three small checks. Each one stops here or calls the next one.
 const login: Link = (r, next) => r.user ? next() : '401 who are you?';
 const limit: Link = (r, next) => r.count <= 5 ? next() : '429 slow down';
 const valid: Link = (r, next) => r.item ? next() : '400 which item?';
 
+// Put the links in a row. After the last one comes the real work.
 const chain = (links: Link[], end: (r: Req) => string) => (r: Req) => {
   const go = (i: number): string => i < links.length ? links[i](r, () => go(i + 1)) : end(r);
   return go(0);
