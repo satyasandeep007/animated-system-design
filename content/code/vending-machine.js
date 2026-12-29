@@ -80,6 +80,24 @@ console.log(m.insert(50), '|', m.choose('A1'), '|', m.cancel());`, out: `price i
 you have 20 | add 10
 you have 50 | cola and 20 back
 you have 50 | cola is sold out | 50 back` },
+  how: [
+    ['Draw the states', 'Waiting, has money. Arrows: insert goes to has money, choose or cancel goes back. The drawing is half of the solution.'],
+    ['Make a table', 'Rows are states, columns are the actions insert, choose and cancel. Fill every cell, also "please insert money first".'],
+    ['One class for each row', 'Each state answers all three actions. The machine passes the call to its current state.'],
+    ['Check everything, then change everything', 'Is it there? Is the money enough? Can we give change? Only then take the money, give the item and the change.'],
+    ['Add something new', 'Card payment is one more state, "waiting for the bank". The others stay as they are.'],
+  ],
+  oops: [
+    ['Booleans such as hasMoney and isSoldOut', 'They allow mixes that make no sense. One state field cannot.'],
+    ['Taking the money before checking the change', 'If you cannot give change, say so before the item falls.'],
+    ['Money as a decimal number', '0.1 + 0.2 is not exactly 0.3 in a computer. Count in whole cents or paise.'],
+  ],
+  quiz: [
+    ['Someone presses a button without paying. Who answers?', ['The waiting state', 'The slot', 'The payment company'], 'Each state has an answer for each action.'],
+    ['What is checked before the item falls?', ['Stock, money and change', 'Only the stock', 'Nothing'], 'After that, all changes happen together.'],
+    ['What do you draw first in the interview?', ['States and arrows', 'The class for coins', 'The database'], 'It shows the missing cases right away.'],
+  ],
+  remember: ['Draw the states first.', 'Fill in each action in each state.', 'Check everything, then change everything.'],
   questions: [
     ['How do you give change from real coins?', 'Keep a count of each coin. Take the largest first if your coins allow it, otherwise search for a combination. If there is none, refuse the sale before taking the item out.'],
     ['What if the power goes out while it gives the item?', 'Write each step to storage before doing it. On restart, look at the last step and finish it or give the money back.'],
