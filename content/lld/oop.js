@@ -51,6 +51,40 @@ const methods: PaymentMethod[] = [new Wallet(100), new Card(), new CashbackCard(
 for (const m of methods) console.log(m.pay(30));           // polymorphism`, out: `paid, 70 left
 charged 30
 charged 30, 3 back` },
+  story: [
+    ['🚗', 'Driving a car', 'You turn the wheel and press the pedal. You do not touch the engine, and it is good that you cannot.'],
+    ['📋', 'All cars feel the same', 'Rent any car and you can drive it. Wheel, pedals, done. You never read about its engine.'],
+    ['🔋⛽', 'Different inside', 'One burns petrol, one uses a battery. You press the same pedal, and each does it in its own way.'],
+  ],
+  link: 'The closed bonnet is encapsulation. The simple controls are abstraction. The same pedal with different engines is polymorphism. "A van is a car with more room" is inheritance.',
+  why: 'In a small program any code can change any data. In a large one that becomes a nightmare: a wrong balance could come from a hundred places. Objects put data together with the rules for it. Then there is one place to look and one place to change.',
+  how: [
+    ['Encapsulation: hide and protect', 'The balance is private. The only way to change it is withdraw(), and that checks the rules. So the balance can never be wrong.'],
+    ['Abstraction: show only what matters', 'The caller sees pay(amount). How the bank is called, with which retries, stays inside.'],
+    ['Inheritance: share what is common', 'SavingsAccount takes everything from Account and adds interest. Use it only if it truly is a kind of account.'],
+    ['Polymorphism: one call, many forms', 'A list of shapes, and you call area() on each. The circle and the square each know their own way. No if (type === ...) anywhere.'],
+  ],
+  example: ['A bank account, without and with rules', ['Without: anyone writes account.balance = -500, and nobody notices.', 'You search 40 files to find who did it.', 'With: balance is private and withdraw(500) throws "not enough money".', 'There is one method to read, one to test and one to fix.', 'Four words, one goal: change one part without breaking the rest.']],
+  real: [
+    ['Lists in every language', 'push() and length are all you need. How memory grows is hidden.'],
+    ['Payment by card, UPI or wallet', 'One interface, several classes. The checkout does not care.'],
+    ['Screens and buttons', 'Every button is a kind of view, and each draws itself.'],
+  ],
+  words: [
+    ['Class and object', 'A class is the plan, an object is one thing built from it.'],
+    ['Interface', 'A list of methods that a class promises to have.'],
+    ['Override', 'A child class gives its own version of a method.'],
+  ],
+  oops: [
+    ['Private fields with a setter for each', 'That is the same as public. Offer actions such as withdraw(), not setBalance().'],
+    ['Naming the four words without an example', 'Give one short example for each, best all four from the same system.'],
+  ],
+  quiz: [
+    ['balance is private and only withdraw() can change it. Which idea is this?', ['Encapsulation', 'Inheritance', 'Polymorphism'], 'Data and its rules are kept together, and nobody can go around them.'],
+    ['You call send() on a list with email and SMS senders and each does its own thing. What is it?', ['Polymorphism', 'Encapsulation', 'A constructor'], 'The same call takes many forms.'],
+    ['When is inheritance right?', ['When the child truly is a kind of the parent', 'When two classes share a few lines', 'Always, to save code'], 'For shared lines, a helper object that both use is better.'],
+  ],
+  remember: ['Hide data and offer actions.', 'Callers see what, not how.', 'One call, many forms, instead of many ifs.'],
   questions: [
     ['Abstraction or encapsulation?', 'Abstraction is about the outside: a simple picture of what it does. Encapsulation is about the inside: nobody else can touch the data.'],
     ['Interface or abstract class?', 'An interface only promises methods. An abstract class can also share code and fields. Start with an interface.'],
