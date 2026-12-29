@@ -81,6 +81,24 @@ console.log('spot', lot.park('CAR-3', Size.Medium, 13).spot.id);`, out: `spots 3
 No spot for TRUCK-1
 fee 60
 spot 3` },
+  how: [
+    ['Tell the story of one car', 'It comes, gets a ticket, parks, leaves, pays. From this you get park(vehicle) and leave(ticket).'],
+    ['Find the things', 'Lot, spot, ticket, vehicle, price. Floors only matter for showing the way, so a field on the spot is enough.'],
+    ['Ask how to find a free spot fast', 'Not by walking through all of them. Keep a list of free spots for each size, take the last one and put it back later.'],
+    ['See what will change', 'Prices: per hour, per day, weekends. So the price is a strategy that is handed in.'],
+    ['Think of two cars at one moment', 'Two entrances must not take the same spot. Taking it from the list must be one step: a lock here, or a conditional UPDATE in a database.'],
+  ],
+  oops: [
+    ['Car, Bike and Truck as child classes', 'They differ only in size. Use a field until they really behave differently.'],
+    ['Saving "is free" in the spot and also in a list', 'Two places can disagree. Keep the truth in one.'],
+    ['Forgetting the price of a started hour', 'Ask how it is rounded. 61 minutes usually means 2 hours.'],
+  ],
+  quiz: [
+    ['How do you find a free medium spot in one step?', ['Take one from the list of free medium spots', 'Look at every spot on each floor', 'Ask the ticket machine'], 'The list is updated on every arrival and departure.'],
+    ['Which part do you expect to change most?', ['The price rule', 'The ticket id', 'The number of wheels'], 'So it gets its own interface.'],
+    ['Two cars come at once and one spot is left. What must be true?', ['Only one gets it, the other hears "full"', 'Both get a ticket', 'Both are refused'], 'Checking and taking must be one step.'],
+  ],
+  remember: ['Free spots in a list per size.', 'Prices are a strategy.', 'Give each fact exactly one home.'],
   questions: [
     ['Two gates give out the same spot. How do you prevent it?', 'In one process, taking a spot from the list is one step, so protect it with a lock if there are threads. With a database, update the spot WHERE status = free, and try another one if no row changed.'],
     ['How do you find the spot nearest to the gate?', 'Keep the free spots of each size in a heap ordered by distance. Which spot to take becomes a strategy.'],

@@ -74,6 +74,24 @@ console.log('stops at', order.join(', '));
 const goingUp = new Elevator('L1', 4); goingUp.call(10); goingUp.step();
 console.log('floor 3 gets', new Dispatcher([goingUp, new Elevator('L2', 9)]).call(3));`, out: `stops at 7, 9, 2
 floor 3 gets L2` },
+  how: [
+    ['Begin with one lift', 'It has a floor, a direction and the stops people asked for. Do not start with a building of ten.'],
+    ['Find a fair order', 'Going to the nearest stop sounds clever, but people far away may wait for ever. So keep going in one direction while there are stops, then turn.'],
+    ['Make one small step', 'step(): here is a stop? Open the door. More stops ahead? Move one floor. Only behind? Turn. None? Rest.'],
+    ['Now several lifts', 'A dispatcher asks each lift "how far are you from this call, on your present way?" and picks the smallest.'],
+    ['What can change', 'The rule for picking: at 9 in the morning all want to go up. So make it a strategy.'],
+  ],
+  oops: [
+    ['One loop that runs until all stops are done', 'New calls could not come in. Use small steps that a timer calls.'],
+    ['Forgetting the direction of a call', 'Someone who wants to go down should not be picked up on the way up. Ask if the floor buttons have two directions.'],
+    ['The lift chooses for the building', 'A lift knows only itself. The dispatcher sees all.'],
+  ],
+  quiz: [
+    ['The lift is at 3, going up, with stops at 5, 1 and 8. In which order?', ['5, 8, 1', '1, 5, 8', '5, 1, 8'], 'First everything on the way up, then turn.'],
+    ['What is wrong with always choosing the nearest stop?', ['Some people may wait for ever', 'It needs too much memory', 'It breaks the motor'], 'New calls close by keep coming in between.'],
+    ['Why step() instead of a loop to the end?', ['New calls can come in, and it is easy to test', 'It is faster', 'It needs no state'], 'In a test you call step() five times and look.'],
+  ],
+  remember: ['One direction until nothing is left, then turn.', 'Small steps instead of one long loop.', 'The lift moves, the dispatcher picks.'],
   questions: [
     ['What if someone on floor 6 wants to go down while the lift goes up?', 'Store the direction with the call, and only stop for it on the way down. Otherwise they get in and ride up first.'],
     ['Can someone wait for ever?', 'Not with this order. Every stop is served within one trip up and one trip down.'],

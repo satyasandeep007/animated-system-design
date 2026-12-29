@@ -71,6 +71,24 @@ broker.seek('orders', 'stats', 0, 0);
 console.log('stats again:', read('stats'));`, out: `email: a b b (b came twice)
 stats: a b c nothing
 stats again: a` },
+  how: [
+    ['Start with a list', 'A topic is a list and publish adds at the end. Nothing is ever taken out by a reader.'],
+    ['Give each group a bookmark', 'Group "mail" is at 5, group "stats" at 2. poll reads from the bookmark. So each group sees everything at its own speed.'],
+    ['Move the bookmark only after the work', 'commit(6) says "done up to here". A crash before it means the same message comes again: at least once.'],
+    ['Split the list', 'One list is read in one place only. Several partitions can be read side by side. The key chooses the partition, so the messages of one key stay in order.'],
+    ['Clean up', 'Drop messages after some days. A group that was away longer has to continue at the oldest one that is left.'],
+  ],
+  oops: [
+    ['Deleting a message once it is read', 'The next group would miss it. The bookmark moves, and the messages stay.'],
+    ['Committing before the work', 'If it crashes, the message is lost for good. Work first, then commit.'],
+    ['One bad message blocks everything', 'After some tries put it in a side topic and go on.'],
+  ],
+  quiz: [
+    ['Two groups read one topic with 10 messages. How many does each get?', ['10', '5', 'It depends on the speed'], 'Each group has its own bookmark.'],
+    ['A reader crashes after the work and before the commit. What happens?', ['The message comes again', 'It is lost', 'The topic stops'], 'So the work must be safe to repeat.'],
+    ['How can a group read yesterday again?', ['Set its bookmark back', 'Ask the sender', 'It cannot'], 'seek() only changes one number.'],
+  ],
+  remember: ['A log plus a bookmark for each group.', 'Work first, then commit.', 'The key keeps the order.'],
   questions: [
     ['How do two members of one group share the work?', 'Give each partition to exactly one member. When a member joins or leaves, hand the partitions out again. The code here has one member per group.'],
     ['What about a message that always fails?', 'Count the tries. After five, copy it to a "failed" topic, move the bookmark and tell someone.'],
