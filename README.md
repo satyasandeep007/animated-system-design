@@ -94,7 +94,7 @@ The [full plan](https://satyasandeep007.github.io/system-design/guides/study-pla
 | [**HLD concepts**](https://satyasandeep007.github.io/system-design/#concepts) | The building blocks of large systems | A story, an animation, an example with numbers, when to use it, what to say, a quiz |
 | [**HLD problems**](https://satyasandeep007.github.io/system-design/#design) | Whole systems, each built around its hardest part | A whiteboard, scope, architecture, APIs, data, failures, interview questions |
 | [**LLD concepts**](https://satyasandeep007.github.io/system-design/#lld) | Clean classes, SOLID and design patterns | The same as an HLD concept, plus code that runs |
-| [**LLD problems**](https://satyasandeep007.github.io/system-design/#code) | Class design problems from start to finish | Requirements, the thinking, the classes, a full TypeScript solution, follow-up questions |
+| [**LLD problems**](https://satyasandeep007.github.io/system-design/#code) | Class design problems from start to finish | Requirements, the thinking, the classes, the solution coded live in TypeScript, follow-up questions |
 
 ### One whiteboard for every big system
 
@@ -105,6 +105,10 @@ Each HLD problem ends up on one board, the way you would draw it in the intervie
 <br>
 <sub>The <a href="https://satyasandeep007.github.io/system-design/design/uber/#whiteboard">Uber board</a>. Open it to zoom in, go full screen or watch it being drawn.</sub>
 </div>
+
+### Watch it being coded
+
+Every LLD problem is also [written live](https://satyasandeep007.github.io/system-design/code/lru-cache/#live), from the problem as a comment to running code, with the thinking behind each step.
 
 ## All lessons
 
