@@ -76,6 +76,18 @@ stage: sketch({
 - **What changes:** `box ok a note`. The moods are `ok`, `wait`, `bad`, `down` (broken), `off` (not in use) and `-` for normal.
 - **Tiles:** a `cells` box shows a row of values: `'cells:Queue = 1 2 3'`. Change them with `queue = 2 3`. In front of a value, `*` is lit, `!` is wrong, `~` is waiting and `_` is empty.
 
+### Live traffic
+
+"Follow a request" on every HLD problem is a live simulation. It uses the `flows` of the `system` diagram, so you write the steps as usual and get the traffic for free: each flow is one kind of request, and its dots never stop coming. The steps can still be read below the picture. Everywhere else, such as the hard part and the failures, the diagram plays step by step, because there the order is the lesson.
+
+A flow can have three more fields:
+
+- `often: 3` sends three times as many of these requests when everything is shown together.
+- `skip: [[2, 5, .6, 'found']]` means: after step 2, 60% of the requests go straight to step 5, and the box says "found". Use it for a cache.
+- `colour: 'green'` picks one of `blue`, `wait` (amber), `violet`, `green` or `rose`.
+
+A step that ends in a database sends its answer back by itself when the next step starts at the service that asked.
+
 ## The big whiteboard
 
 Every HLD problem has one. Scope, APIs, tables and the rest come from the lesson, so you only describe the picture in the middle and one line about the load.
