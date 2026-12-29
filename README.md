@@ -184,18 +184,23 @@ Found a mistake, or want to explain something better? Pull requests are welcome.
 | `javascript.mjs` | Makes the JavaScript version of each code sample from its TypeScript source |
 | `build.mjs` | Makes the pages, the question bank and the lesson list above |
 | `check.mjs` | Finds broken diagrams, dead links and code that does not print what the page says |
+| `planner.test.mjs` | Tries out the rules of Puff's study plan in `shared/planner.js` |
 
-You need Node 24 or newer for the last two:
+You need Node 24 or newer for the last three:
 
 ```bash
-node check.mjs && node build.mjs
+node check.mjs && node build.mjs && node --test
 ```
 
 [CONTRIBUTING.md](./CONTRIBUTING.md) shows how to write a lesson and describe a diagram.
 
+## Puff, the study planner
+
+Puff is the little cloud who guides you through the course. Open **My plan** on the home page, answer five short questions, and Puff plans every day until your interview: what matters most first, a trial run on the last day. Miss a day and the rest is planned again. Get a quiz answer wrong and that lesson comes back the next day. The plan stays in your browser. It needs no account and uses no AI, so it does not move to your other devices.
+
 ## Puff, the tutor
 
-Puff is the little cloud who guides you through the course. The button in the corner opens Puff as an AI tutor that has read every lesson and knows which one is open. Ask it by voice or text. Questions and voice are sent to OpenAI to get an answer, and are not stored by the tutor. It only runs on the published course, not on copies of it. `node knowledge.mjs` prints the text it learns from.
+The button in the corner opens Puff as an AI tutor that has read every lesson and knows which one is open. Ask it by voice or text. Questions and voice are sent to OpenAI to get an answer, and are not stored by the tutor. It only runs on the published course, not on copies of it. `node knowledge.mjs` prints the text it learns from.
 
 ## Good to know
 
