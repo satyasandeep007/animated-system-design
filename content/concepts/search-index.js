@@ -30,6 +30,42 @@ lesson({
   use: ['Text search with ranking, typos and filters', 'Search as you type', 'Many filters combined, such as size, colour and price'],
   avoid: ['Using it as the main database', 'LIKE \'%word%\' on a large table', 'Adding it too early. Postgres full text search is enough for many products'],
   say: 'The truth stays in SQL. Changes flow through an outbox and a queue to Elasticsearch, usually about a second behind. If the index breaks I can rebuild it from SQL into a new index and switch over, with no downtime.',
+  story: [
+    ['🔎📚', 'Find every page with "whale"', 'You read a whole library, page by page. That takes years.'],
+    ['📇', 'A box of cards', 'Someone prepared one card for each word: "whale: book 3 page 7, book 9 page 2".'],
+    ['✌️', 'Two words', 'For "white whale" you take both cards and keep the pages that are on both.'],
+  ],
+  link: 'The box of cards is an inverted index. Making the cards is indexing, and comparing two cards is joining the lists.',
+  why: 'SQL with LIKE "%whale%" reads every row, cannot rank results and does not know that "whales" is nearly the same word. A search index prepares the work in advance, so a search over millions of texts takes milliseconds and puts the best ones on top.',
+  how: [
+    ['Cut the text into words', '"The White Whales!" becomes the, white, whales.'],
+    ['Clean them', 'Lower case, drop very common words if you like, and cut the ending: whales becomes whale. The search text gets exactly the same treatment.'],
+    ['Write the cards', 'For each word keep a sorted list of the documents that contain it, with positions and counts.'],
+    ['Join lists', 'For two words, walk through both sorted lists together and keep what is in both. That is very fast.'],
+    ['Rank', 'A word counts more if it appears often in this text and rarely in others. The usual formula is BM25. Then add your own signals, such as sales or age.'],
+  ],
+  example: ['"red shoes" in a shop with 5 million products', ['Card "red": 400,000 products. Card "shoe": 90,000 products.', 'In both: 12,000.', 'Rank them and add a bonus for good reviews.', 'Show 20. Time: about 20 ms.', 'The same with LIKE: read 5 million rows, several seconds, no ranking.']],
+  real: [
+    ['Elasticsearch, OpenSearch', 'Built on Lucene. The common choice for shops and logs.'],
+    ['PostgreSQL full text search', 'Good enough for many products and one system less to run.'],
+    ['Vector search', 'Finds similar meaning instead of equal words. Often used together with word search.'],
+  ],
+  words: [
+    ['Inverted index', 'From word to documents, instead of from document to words.'],
+    ['Token', 'One piece of text after cutting, usually a word.'],
+    ['Stemming', 'Cutting words down to their base, so shoes finds shoe.'],
+    ['Relevance', 'How well a result fits the search.'],
+  ],
+  oops: [
+    ['Using the search index as the main database', 'It is a copy and runs a little behind. Keep the truth in SQL and fill the index from events.'],
+    ['Writing to both from the app', 'One of the two writes will fail some day. Use an outbox or change data capture.'],
+  ],
+  quiz: [
+    ['Why must the search text be treated like the documents?', ['Otherwise "Shoes" does not match the stored "shoe"', 'To make it shorter', 'To hide it from logs'], 'Both sides must end up as the same tokens.'],
+    ['Which word helps ranking most?', ['A rare word that appears in few documents', 'A word that is in every document', 'The first word'], 'If all documents contain it, it does not tell them apart.'],
+    ['A new product is not found for a second. Is that a bug?', ['No, the index is a copy that follows', 'Yes, always', 'Only if the disk is full'], 'Elasticsearch makes new documents searchable about once a second by default.'],
+  ],
+  remember: ['Word to documents, prepared in advance.', 'Treat text and search the same way.', 'It is a copy. The truth lives elsewhere.'],
   questions: [
     ['How do you rebuild an index safely?', 'Fill a new index next to the old one, send live changes to both, compare the counts, then move an alias to the new one.'],
     ['How is it sharded?', 'Usually by document. Each search asks every shard for its best results and merges them.'],

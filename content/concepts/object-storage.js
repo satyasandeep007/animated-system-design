@@ -30,6 +30,43 @@ lesson({
   use: ['Photos, video, backups, logs, exports', 'Anything over about 1 MB', 'Static websites'],
   avoid: ['Files inside database rows', 'Public buckets. Keep them private and use signed links', 'Trusting the file type the client claims'],
   say: 'The client asks the API for a signed upload link and sends the file straight to object storage. An event starts a worker that makes the sizes we need. The database holds only the key and the status, and all views go through the CDN.',
+  story: [
+    ['🧥', 'The cloakroom', 'You hand in your coat and get a ticket with a number. You do not carry the coat around all evening.'],
+    ['🎫', 'Only the ticket', 'In your pocket is a tiny ticket. The big thing is in a room made for big things.'],
+    ['🚪', 'Straight to the door', 'With a signed slip your friend can pick up the coat directly. You do not need to carry it over.'],
+  ],
+  link: 'The cloakroom is object storage such as S3, the ticket is the key in your database, and the signed slip is a presigned URL.',
+  why: 'Photos and videos are large, never change and are read as a whole. In a database they make backups huge and push useful data out of memory. Object storage is made for them: nearly endless, cheap, and copied to several places by itself.',
+  how: [
+    ['The database keeps the facts', 'A row says: photo 501, by Asha, key photos/501.jpg, 2 MB, ready.'],
+    ['Ask for permission to upload', 'The app asks your server. The server checks the user and signs a link that is good for a few minutes, for one file.'],
+    ['Upload straight to storage', 'The bytes go from the phone to the storage and never touch your servers.'],
+    ['Large files in parts', 'Cut 1 GB into parts of 10 MB. If one fails, send only that one again.'],
+    ['React when it arrives', 'Storage sends an event. A worker checks the file, makes small sizes and marks it as ready.'],
+    ['Serve through a CDN', 'Viewers get the file from nearby. For private files the link is signed as well.'],
+  ],
+  example: ['A photo app with 1 million uploads a day', ['1 million x 2 MB = 2 TB a day.', 'Through your servers at the busiest time (3 times the average): 70 MB a second in and again out.', 'With signed links your servers only send small answers: about 35 a second.', 'A year is 730 TB. At about 23 dollars per TB a month that is some 17,000 dollars a month.', 'Moving photos that nobody opens to a colder class makes them much cheaper.']],
+  real: [
+    ['Amazon S3, Google Cloud Storage, R2', 'The usual services. All work in a similar way.'],
+    ['Backups and logs', 'Cheap, and they can be made impossible to delete for a set time.'],
+    ['Data lakes', 'Big companies keep their raw data there and query it in place.'],
+  ],
+  words: [
+    ['Bucket', 'A named box that holds your files.'],
+    ['Presigned URL', 'A link that lets someone read or write one file for a short time.'],
+    ['Multipart upload', 'Sending a large file in pieces.'],
+    ['Durability', 'How unlikely it is that a stored file gets lost. S3 is built for 99.999999999%.'],
+  ],
+  oops: [
+    ['Storing images as bytes in the database', 'Store the key. The file goes to object storage.'],
+    ['A public bucket "just for now"', 'That is how data leaks happen. Keep it private and hand out signed links.'],
+  ],
+  quiz: [
+    ['Why let phones upload straight to storage?', ['Your servers do not have to carry the bytes', 'It makes photos smaller', 'It avoids logins'], 'You still check the user first, then sign a link.'],
+    ['You need to change one byte in the middle of a stored file. What happens?', ['You upload the whole file again', 'Only that byte is sent', 'It is not possible to replace a file'], 'Objects are written as a whole. For small changes use block storage or a database.'],
+    ['What goes into the database?', ['The key and facts about the file', 'The file itself', 'Nothing'], 'Small facts in the database, big bytes in storage.'],
+  ],
+  remember: ['Big bytes in storage, small facts in the database.', 'Signed links for upload and download.', 'A CDN in front for reading.'],
   questions: [
     ['What about uploads that never finish?', 'The database row stays in "uploading". A daily job deletes rows and parts older than a day.'],
     ['How do you avoid storing the same file twice?', 'Name the file by the hash of its content. The same content gives the same name. Count the owners before you delete it.'],
