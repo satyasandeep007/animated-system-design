@@ -56,6 +56,41 @@ const moved = keys.filter((k, i) => ring.find(k) !== before[i]);
 console.log('moved about a quarter:', moved.length > 1500 && moved.length < 3500);
 console.log('all of them went to D:', moved.every(k => ring.find(k) === 'D'));`, out: `moved about a quarter: true
 all of them went to D: true` },
+  story: [
+    ['🎂', 'Guests at a round table', 'Four waiters stand around a round table. Each one serves the guests up to the next waiter.'],
+    ['🙋‍♀️', 'A fifth waiter comes', 'She steps in between two others and takes some guests from one of them. Everyone else keeps their waiter.'],
+    ['😫', 'The bad way', 'Counting off "1, 2, 3, 4" again with 5 waiters would give nearly every guest a new one.'],
+  ],
+  link: 'The table is the hash ring, waiters are servers and guests are keys. Counting off again is hash % N.',
+  why: 'With hash(key) % N, changing N changes the answer for almost every key. For a cache that means nearly everything is suddenly a miss, and for a database nearly everything has to move. Consistent hashing changes only the part that belongs to the server that came or went.',
+  how: [
+    ['Make a ring', 'Think of all hash values, 0 to about 4 billion, as a circle.'],
+    ['Put servers on it', 'Hash the name of each server. That is its place on the circle.'],
+    ['Put keys on it', 'Hash the key and walk clockwise. The first server you meet owns the key.'],
+    ['Add a server', 'It takes over only the part between itself and the server before it. All other keys stay.'],
+    ['Use many points per server', 'With one point each the parts are very uneven. Give every server 100 or more points (virtual nodes). The load evens out, and when a server dies its keys spread over all others.'],
+  ],
+  example: ['From 4 to 5 cache servers, 1 million keys', ['hash % N: a key stays only if hash % 4 equals hash % 5.', 'That is true for 1 in 5 keys. 800,000 keys move.', 'With the ring, the new server takes its fair fifth.', '200,000 keys move and 800,000 stay.', 'For the database behind it: a small bump instead of a stampede.']],
+  real: [
+    ['Cassandra and DynamoDB', 'Place data on a ring of this kind.'],
+    ['Cache clients', 'Memcached clients choose the server this way (ketama).'],
+    ['Redis Cluster', 'Uses 16,384 fixed slots instead. A different trick with the same goal.'],
+  ],
+  words: [
+    ['Hash', 'A function that turns any text into a number that looks random but is always the same.'],
+    ['Hash ring', 'All possible hash values bent into a circle.'],
+    ['Virtual node', 'One of many points on the ring that belong to the same server.'],
+  ],
+  oops: [
+    ['"It spreads load perfectly"', 'It spreads keys. One very popular key is still on one server.'],
+    ['Leaving out virtual nodes', 'Mention them. Without them some servers get several times more than others.'],
+  ],
+  quiz: [
+    ['A server leaves the ring. Who gets its keys?', ['The next servers clockwise', 'All keys are placed again', 'Nobody, they are lost'], 'Only its own part changes owner.'],
+    ['Why give each server many points on the ring?', ['To even out the load', 'To make hashing faster', 'To store each key many times'], 'Many small pieces average out better than one big one.'],
+    ['What goes wrong with hash % N when N changes?', ['Most keys get a new server', 'The hash gets slower', 'Keys collide'], 'From 4 to 5 servers, about 80% of the keys move.'],
+  ],
+  remember: ['Keys and servers on one circle, walk clockwise.', 'Adding a server moves only about 1/N of the keys.', 'Virtual nodes keep it even.'],
   questions: [
     ['How is a key found quickly?', 'Keep the points sorted and use binary search. The simple version here scans, which is fine for a few hundred points.'],
     ['How are replicas placed?', 'Keep walking clockwise and store copies on the next two different machines, ideally in different zones.'],
