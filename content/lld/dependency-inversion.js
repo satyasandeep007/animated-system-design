@@ -29,18 +29,26 @@ lesson({
   use: ['Databases, email, payments, clocks and random numbers', 'Anything you want to replace in a test', 'Outside companies that you may change'],
   avoid: ['An interface for every class', 'Passing ten dependencies. That class does too much', 'A global object where anyone can fetch anything'],
   say: 'The service gets its repository, mailer and clock through the constructor as interfaces. In production I pass the real ones and in tests small fakes, so the rules are tested in milliseconds with no database.',
-  code: { title: 'The same rule, two mailers', text: `interface Mailer { send(to: string, text: string): void; }
+  code: { title: 'The same rule, two mailers', text: `// The rule needs "something that can send". Nothing more.
+interface Mailer { send(to: string, text: string): void; }
 
+// The business rule. It does not know who sends the mail.
 class SignupService {
   constructor(private mailer: Mailer) {}
+  // Say welcome, whoever delivers it.
   signup(email: string) { this.mailer.send(email, 'Welcome!'); }
 }
 
+// For trying things out: print the mail.
 class ConsoleMailer implements Mailer {
+  // A real one would talk to a mail server here.
   send(to: string, text: string) { console.log('to', to + ':', text); }
 }
+
+// For tests: only remember who got a mail.
 class FakeMailer implements Mailer {
   sent: string[] = [];
+  // Nothing leaves the computer.
   send(to: string) { this.sent.push(to); }
 }
 

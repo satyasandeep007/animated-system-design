@@ -133,6 +133,13 @@ lesson({
     ['Copying the text of the post', 'Copy the id. Else an edit or a delete has to reach millions of lists.'],
     ['Making the author wait for the copying', 'Save the post, answer, and copy through a queue.'],
   ],
+  words: [
+    ['Fan-out on write (push)', 'A new post is copied into the timelines of the followers at once. Reading is then cheap.'],
+    ['Fan-out on read (pull)', 'The timeline is put together when someone opens it. Writing is then cheap.'],
+    ['Celebrity problem', 'One author with millions of followers would mean millions of copies. So these posts are fetched when reading.'],
+    ['Hybrid approach', 'Push for normal authors, pull for the very big ones.'],
+    ['Home timeline', 'Posts from people you follow. The user timeline shows the posts of one person.'],
+  ],
   quiz: [
     ['An author has 200 followers. What do you do on a post?', ['Add the id to 200 timelines', 'Nothing until someone reads', 'Copy the text 200 times'], '200 small writes are cheap and make reading fast.'],
     ['Why not do the same for 50 million followers?', ['It takes too long and blocks others', 'Redis allows only 1,000 lists', 'Stars post too rarely'], 'So their posts are mixed in when someone reads.'],

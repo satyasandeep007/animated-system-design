@@ -36,11 +36,13 @@ lesson({
   use: ['Every call to another service or company', 'Features the page can live without', 'With a sensible fallback: an old value, a default or nothing'],
   avoid: ['A default timeout of a minute, or none', 'Retrying a payment with no idempotency key', 'A fallback that nobody has ever tested'],
   say: 'Each outside call has a timeout, at most two retries with random backoff, and a circuit breaker. If suggestions are down, the page loads without them. For payments there is no fallback, so we show a clear "pending" state.',
-  code: { title: 'The three states', text: `class Breaker {
+  code: { title: 'The three states', text: `// Stops calling a service that is broken, and tries again later.
+class CircuitBreaker {
   private failures = 0;
   private openUntil = 0;
   constructor(private limit: number, private restMs: number) {}
 
+  // Run the work, or give the fallback when it is not worth trying.
   call<T>(now: number, work: () => T, fallback: T): T {
     if (now < this.openUntil) return fallback; // open: do not even try
     try {
@@ -54,8 +56,9 @@ lesson({
   }
 }
 
-const breaker = new Breaker(2, 1000);
+const breaker = new CircuitBreaker(2, 1000);
 let calls = 0;
+// A service that always fails, and counts how often it was really called.
 const broken = () => { calls++; throw new Error('down'); };
 for (const t of [0, 10, 20, 30]) breaker.call(t, broken, 'none');
 console.log('real calls:', calls);

@@ -61,6 +61,8 @@ lesson({
     ['Fraud checks', 'A card used in two countries within ten minutes must be noticed now, not tomorrow.'],
   ],
   words: [
+    ['Tumbling window', 'Fixed pieces that follow each other and never overlap, such as each minute.'],
+    ['Event time', 'When something happened, not when it reached us.'],
     ['Window', 'A piece of time in which events are counted together.'],
     ['Watermark', 'The guess up to which moment all events have arrived.'],
     ['Checkpoint', 'A saved state from which a job can go on after a crash.'],

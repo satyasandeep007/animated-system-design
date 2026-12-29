@@ -24,59 +24,99 @@ lesson({
   needs: ['Spots of several sizes on several floors', 'Give a fitting spot and a ticket', 'Work out the fee when leaving', 'Never give one spot to two vehicles'],
   ask: ['May a car use a large spot?', 'How is the price worked out, and does it change?', 'How many entrances work at the same time?', 'Are there reserved or charging spots?'],
   classes: [
-    ['ParkingLot', 'class', ['free: Map<Size, Spot[]>', 'tickets', 'fee: FeeRule'], ['park(vehicle)', 'leave(ticketId)', 'freeSpots(size)'], ''],
-    ['Spot', 'type', ['id', 'size', 'floor'], [], 'Only facts. Whether it is free is known in one place, the lot.'],
+    ['ParkingLot', 'class', ['free: Map<Size, ParkingSpot[]>', 'tickets', 'fee: FeeStrategy'], ['park(vehicle)', 'unpark(ticketId)', 'freeSpots(size)'], ''],
+    ['ParkingSpot', 'type', ['id', 'size', 'floor'], [], 'Only facts. Whether it is free is known in one place, the lot.'],
     ['Ticket', 'type', ['id', 'plate', 'spot', 'from'], [], 'Cannot change after it is given out.'],
-    ['FeeRule', 'interface', [], ['fee(from, to, size)'], 'The part that business people will change.'],
+    ['FeeStrategy', 'interface', [], ['fee(from, to, size)'], 'The part that business people will change.'],
   ],
   why: [
     ['A list of free spots per size', 'Finding a spot takes one step. No search through every floor.'],
     ['No class per vehicle', 'Bike, Car and Truck only differ in size. A field is enough until they behave differently.'],
     ['Fee rule from outside', 'Prices change often. The lot does not.'],
   ],
-  code: { text: `enum Size { Small, Medium, Large }
-type Spot = { id: number; size: Size };
-type Ticket = { id: number; plate: string; spot: Spot; from: number };
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'I write the three things that happen: drive in, park, pay and leave. Sizes and prices come up at once, so I note them too.'],
+      ['Name the things', 'Size, spot and ticket are only data, so types are enough. No class without behaviour.'],
+      ['The price can change', 'Today it is by the hour, tomorrow the first hour is free. So the price is its own small class behind an interface.'],
+      ['Plan the lot', 'Two questions must be fast: which spot is free, and which ticket is this? So one list of free spots for each size, and a map of open tickets.'],
+      ['Drive in', 'Take the smallest spot that fits. If there is none, try the next bigger size. If nothing is free, say it.'],
+      ['Drive out', 'The ticket is removed first, so it can only be used once. Then the spot is free again and the price is worked out.'],
+      ['Try it', 'Two medium cars, but only one medium spot. The second one must get the large spot, and then a truck finds nothing.'],
+    ],
+    text: `//@ 1
+// Problem: a parking lot
+// Cars of three sizes come in, get a ticket and a spot, and pay when they leave.
 
-interface FeeRule { fee(hours: number, size: Size): number; }
-class HourlyFee implements FeeRule {
+//@ 2
+// The order matters: a bigger number is a bigger spot.
+enum Size { Small, Medium, Large }
+type ParkingSpot = { id: number; size: Size };
+type Ticket = { id: number; plate: string; spot: ParkingSpot; from: number };
+
+//@ 3
+// How much does it cost? The rule can change without changing the lot.
+interface FeeStrategy { fee(hours: number, size: Size): number; }
+
+// A price for each hour. An hour that has started counts as a full one.
+class HourlyFeeStrategy implements FeeStrategy {
   private rate = { [Size.Small]: 10, [Size.Medium]: 20, [Size.Large]: 40 };
-  fee(hours: number, size: Size) { return Math.max(1, Math.ceil(hours)) * this.rate[size]; }
+  // At least one hour, even if you leave at once.
+  fee(hours: number, size: Size) {
+    return Math.max(1, Math.ceil(hours)) * this.rate[size];
+  }
 }
 
+//@ 1
+// Knows which spots are free and who is inside.
 class ParkingLot {
-  private free = new Map<Size, Spot[]>([[Size.Small, []], [Size.Medium, []], [Size.Large, []]]);
+//@ 1-3
+
+//@ 4
+  private free = new Map<Size, ParkingSpot[]>([[Size.Small, []], [Size.Medium, []], [Size.Large, []]]);
   private tickets = new Map<number, Ticket>();
   private nextId = 1;
 
-  constructor(spots: Spot[], private fees: FeeRule) {
+  // Sort the spots by size, so that finding one never needs a search.
+  constructor(spots: ParkingSpot[], private fees: FeeStrategy) {
     for (const s of spots) this.free.get(s.size)!.push(s);
   }
+
+  // A car comes in: give it the smallest spot that fits, and a ticket.
+//@ 5
   park(plate: string, needs: Size, now: number): Ticket {
-    for (let size = needs; size <= Size.Large; size++) {  // the smallest that fits comes first
+    for (let size = needs; size <= Size.Large; size++) {
       const spot = this.free.get(size)!.shift();
-      if (!spot) continue;
+      if (!spot) continue; // none of this size, try a bigger one
       const ticket = { id: this.nextId++, plate, spot, from: now };
       this.tickets.set(ticket.id, ticket);
       return ticket;
     }
     throw new Error('No spot for ' + plate);
   }
-  leave(ticketId: number, now: number) {
+//@ 4
+
+  // A car leaves: the spot is free again. Returns what to pay.
+//@ 6
+  unpark(ticketId: number, now: number) {
     const t = this.tickets.get(ticketId);
     if (!t) throw new Error('Unknown or used ticket');
-    this.tickets.delete(ticketId);                        // a ticket works only once
+    this.tickets.delete(ticketId); // a ticket works only once
     this.free.get(t.spot.size)!.push(t.spot);
     return this.fees.fee(now - t.from, t.spot.size);
   }
+//@ 1
 }
+//@ 7
 
-const lot = new ParkingLot([{ id: 1, size: Size.Small }, { id: 3, size: Size.Medium }, { id: 5, size: Size.Large }], new HourlyFee());
+const spots = [{ id: 1, size: Size.Small }, { id: 3, size: Size.Medium }, { id: 5, size: Size.Large }];
+const lot = new ParkingLot(spots, new HourlyFeeStrategy());
 const a = lot.park('CAR-1', Size.Medium, 10);
-const b = lot.park('CAR-2', Size.Medium, 10);
+const b = lot.park('CAR-2', Size.Medium, 10); // no medium left, so it gets the large one
 console.log('spots', a.spot.id, b.spot.id);
 try { lot.park('TRUCK-1', Size.Large, 11); } catch (e) { console.log((e as Error).message); }
-console.log('fee', lot.leave(a.id, 12.5));
+console.log('fee', lot.unpark(a.id, 12.5));    // 2.5 hours count as 3
 console.log('spot', lot.park('CAR-3', Size.Medium, 13).spot.id);`, out: `spots 3 5
 No spot for TRUCK-1
 fee 60
@@ -92,6 +132,12 @@ spot 3` },
     ['Car, Bike and Truck as child classes', 'They differ only in size. Use a field until they really behave differently.'],
     ['Saving "is free" in the spot and also in a list', 'Two places can disagree. Keep the truth in one.'],
     ['Forgetting the price of a started hour', 'Ask how it is rounded. 61 minutes usually means 2 hours.'],
+  ],
+  words: [
+    ['Strategy pattern', 'The way to work out the fee can be exchanged.'],
+    ['Enum', 'A fixed list of values, such as the sizes.'],
+    ['Nearest or best fit', 'Two rules for choosing a spot. Here we take the smallest that fits.'],
+    ['Extensibility', 'How little has to change when a new wish comes. Interviewers often ask for this.'],
   ],
   quiz: [
     ['How do you find a free medium spot in one step?', ['Take one from the list of free medium spots', 'Look at every spot on each floor', 'Ask the ticket machine'], 'The list is updated on every arrival and departure.'],

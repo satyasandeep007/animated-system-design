@@ -55,6 +55,7 @@ lesson({
     ['CDNs', 'They join equal requests too, often under the name request collapsing.'],
   ],
   words: [
+    ['Thundering herd', 'The general name for this: many wake up at once and all want the same thing.'],
     ['Single flight', 'Many equal requests share one trip to the database.'],
     ['Jitter', 'A small random extra time, so things do not all happen together.'],
     ['Cache avalanche', 'Many keys end at once, or the cache itself goes down.'],

@@ -20,7 +20,7 @@ lesson({
         ['Back at once', 'No new release is needed. The balancer sends everyone to version 1.', '~users>lb>old=100%', 'old ok 100%; new -'],
         ['Who was hit?', '4% of 5%, so 2 of 1,000 requests, for a few minutes.', '', 'users ok nearly all fine'],
       ] },
-      { name: 'Blue and green', steps: [
+      { name: 'Blue-green', steps: [
         ['Two full sets', 'Blue is live. Green gets the new version and is tested.', 'users>lb>old=100%', 'old ok blue, live; new wait green, tests'],
         ['Turn the switch', 'All at once.', 'users>lb>new=100%', 'new ok green, live; old - blue, ready'],
         ['A problem?', 'Turn it back. Blue is still there.', '~users>lb>old=100%', 'old ok blue, live; new bad'],
@@ -35,7 +35,7 @@ lesson({
   }),
   points: [
     ['Rolling', 'Change one server after the other. Cheap and the usual way. For a while both versions run.'],
-    ['Blue and green', 'Two full sets and one switch. Fast way back, twice the servers.'],
+    ['Blue-green', 'Two full sets and one switch. Fast way back, twice the servers.'],
     ['Canary', 'A few users first. Smallest damage, but you need good numbers.'],
     ['Feature flags', 'Put the code live but switched off. Releasing is then a click, and so is going back.'],
   ],
@@ -64,6 +64,8 @@ lesson({
     ['Phone apps', 'Stores let you release to 1%, then 10%, then all.'],
   ],
   words: [
+    ['Blue-green deployment', 'Two full sets of servers and one switch between them.'],
+    ['Rolling deployment', 'Replace the servers one after another.'],
     ['Canary', 'A small group that gets the new version first.'],
     ['Rollback', 'Going back to the version before.'],
     ['Feature flag', 'A switch in the code that turns something on for some people.'],

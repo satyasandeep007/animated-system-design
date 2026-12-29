@@ -34,6 +34,7 @@ lesson({
   say: 'An orchestrator reserves the flight, reserves the hotel, then charges. It saves its state after every step. If the charge fails it cancels in reverse order and retries until the cancellations succeed. Every step has an idempotency key.',
   code: { title: 'Run forward, undo backward', text: `type Step = { name: string; run: () => void; undo: () => void };
 
+// Do the steps in order. If one fails, undo the finished ones.
 function runSaga(steps: Step[]) {
   const done: Step[] = [];
   try {
@@ -45,6 +46,7 @@ function runSaga(steps: Step[]) {
   }
 }
 
+// A step that only prints what it does.
 const log = (s: string) => () => console.log(s);
 console.log(runSaga([
   { name: 'flight', run: log('reserve flight'), undo: log('cancel flight') },

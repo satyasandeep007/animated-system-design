@@ -58,6 +58,7 @@ lesson({
     ['SQS, RabbitMQ', 'Classic queues: a job is done once and is gone.'],
   ],
   words: [
+    ['Visibility timeout', 'How long a job stays hidden from other workers. If nobody confirms it in time, it comes back.'],
     ['Producer and consumer', 'The one who adds jobs and the one who does them.'],
     ['Ack', 'The message "I am done, you can delete it".'],
     ['Dead letter queue', 'A side place for jobs that failed too often.'],

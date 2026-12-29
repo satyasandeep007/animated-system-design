@@ -29,17 +29,22 @@ lesson({
   use: ['Before you write "extends"', 'When you design an interface that others will implement', 'When tests for the parent should also run on each child'],
   avoid: ['Copying families from biology or geometry. Only behaviour matters', 'Overriding a method to do nothing'],
   say: 'I check that every subtype can stand in for its parent. If one of them would have to throw "not supported", the interface promises too much, and I split it.',
-  code: { title: 'The square problem', text: `class Rectangle {
+  code: { title: 'The square problem', text: `// Its promise: width and height can be changed one by one.
+class Rectangle {
   constructor(protected w: number, protected h: number) {}
+  // Three simple methods.
   setWidth(w: number) { this.w = w; }
   setHeight(h: number) { this.h = h; }
   area() { return this.w * this.h; }
 }
+
+// In maths a square is a rectangle. In code it breaks the promise.
 class Square extends Rectangle {
   setWidth(w: number) { this.w = this.h = w; }   // breaks the promise that
   setHeight(h: number) { this.w = this.h = h; }  // width and height are separate
 }
 
+// This works with every rectangle, but not with a square.
 const stretch = (r: Rectangle) => { r.setWidth(5); r.setHeight(4); return r.area(); };
 console.log('rectangle', stretch(new Rectangle(1, 1)));
 console.log('square', stretch(new Square(1, 1)), 'but 20 was promised');`, out: `rectangle 20

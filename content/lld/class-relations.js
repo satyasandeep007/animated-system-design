@@ -33,19 +33,26 @@ lesson({
   say: 'The order owns its items, so they are created and deleted with it. It knows its customer, who exists alone. To pay, it only uses the Payment interface, so card and UPI can be swapped. One customer has many orders, and one order has at least one item.',
   code: { title: 'The five lines in code', text: `interface Payment { pay(cents: number): string }            // a promise
 class CardPayment implements Payment {                       // is a
+  // Keeps the promise in its own way.
   pay(cents: number) { return 'card paid ' + cents; }
 }
+
+// Two simple things the order works with.
 class Customer { constructor(public name: string) {} }
 class Product { constructor(public name: string, public cents: number) {} }
 
+// One line of the order.
 class OrderItem {
   constructor(public product: Product, public count: number) {}   // has: comes from outside
+  // Price times number.
   total() { return this.product.cents * this.count; }
 }
 
+// It owns its lines and knows its customer.
 class Order {
   private items: OrderItem[] = [];
   constructor(public customer: Customer) {}                  // knows
+  // The order makes its own lines.
   add(product: Product, count: number) {
     this.items.push(new OrderItem(product, count));          // owns: made in here
   }

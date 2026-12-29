@@ -33,24 +33,57 @@ lesson({
     ['End time instead of a timer', 'Comparing with the clock always works, also after a restart. A timer in memory would be lost.'],
     ['Check all, then change all', 'If one seat is taken, nothing has changed yet.'],
   ],
-  code: { text: `type Hold = { id: number; user: string; seats: string[]; until: number };
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'Choosing a seat is easy. The hard part is two people who want the same one while the first is still paying.'],
+      ['Hold, then book', 'A seat has three states: free, held for some minutes, booked. A hold has an end time, so a person who walks away blocks nobody for long.'],
+      ['The show', 'It knows its seats and the open holds. The clock comes from outside, so a test does not have to wait five minutes.'],
+      ['Is a seat free?', 'Not booked, and no hold that is still running. An old hold does not count. So I need no timer that cleans up.'],
+      ['Hold seats', 'All or nothing. I first look at every seat and only then take them. Otherwise a family gets two seats out of four.'],
+      ['Confirm', 'After the payment the hold must still be running. If it is, the seats belong to this person.'],
+      ['Try it', 'Ben wants a seat that Asha holds. Six minutes later the hold is over, and he gets it.'],
+    ],
+    text: `//@ 1
+// Problem: book cinema tickets
+// Choose seats, keep them while you pay, then book. No seat is ever sold twice.
+
+//@ 2
+// Seats kept for one person until a certain time.
+type Hold = { id: number; user: string; seats: string[]; until: number };
 type Seat = { hold?: Hold; bookedBy?: string };
 
+//@ 1
+// One film at one time in one hall.
 class Show {
+//@ 1-2
+
+//@ 3
   private seats = new Map<string, Seat>();
   private holds = new Map<number, Hold>();
   private nextId = 1;
 
+  // The clock comes from outside, so a test can move the time.
   constructor(ids: string[], private now: () => number, private holdFor = 5) {
     ids.forEach(id => this.seats.set(id, {}));
   }
+
+//@ 4
+  // Free means: not booked, and no hold that is still running.
   private isFree(id: string) {
     const s = this.seats.get(id);
     if (!s) throw new Error('No seat ' + id);
-    return !s.bookedBy && !(s.hold && s.hold.until > this.now()); // an old hold does not count
+    return !s.bookedBy && !(s.hold && s.hold.until > this.now());
   }
-  free() { return [...this.seats.keys()].filter(id => this.isFree(id)); }
 
+  // All seats you can choose right now.
+  free() {
+    return [...this.seats.keys()].filter(id => this.isFree(id));
+  }
+
+//@ 3
+  // Keep some seats for a few minutes. All of them or none.
+//@ 5
   hold(user: string, ids: string[]) {
     const taken = ids.filter(id => !this.isFree(id));
     if (taken.length) throw new Error(taken.join(', ') + ' taken');
@@ -59,6 +92,10 @@ class Show {
     ids.forEach(id => { this.seats.get(id)!.hold = hold; });
     return hold;
   }
+
+//@ 3
+  // The payment worked: turn the hold into a booking.
+//@ 6
   confirm(holdId: number) {
     const hold = this.holds.get(holdId);
     if (!hold || hold.until <= this.now()) throw new Error('The hold has ended');
@@ -66,15 +103,17 @@ class Show {
     this.holds.delete(holdId);
     return hold.user + ' has ' + hold.seats.join(', ');
   }
+//@ 1
 }
+//@ 7
 
 let minute = 0;
 const show = new Show(['A1', 'A2', 'A3', 'A4'], () => minute);
 const asha = show.hold('Asha', ['A2', 'A3']);
 try { show.hold('Ben', ['A3', 'A4']); } catch (e) { console.log((e as Error).message); }
-console.log('free:', show.free().join(' '));
+console.log('free:', show.free().join(' ')); // A4 is still free: Ben got none of his seats
 
-minute = 6;
+minute = 6; // the hold of Asha is over
 console.log(show.confirm(show.hold('Ben', ['A3', 'A4']).id));
 try { show.confirm(asha.id); } catch (e) { console.log((e as Error).message); }`, out: `A3 taken
 free: A1 A4
@@ -91,6 +130,13 @@ The hold has ended` },
     ['Selling right away and undoing if payment fails', 'Then others see "sold out" for seats that are free. Hold first, sell after the payment.'],
     ['Seats as part of the hall', 'The chair F7 exists once. But F7 on Friday at 8 pm is sold separately from F7 on Saturday.'],
     ['Payment comes after the hold has ended', 'Check the hold again when confirming. If the seat is gone, give the money back.'],
+  ],
+  words: [
+    ['Seat lock', 'Another name for the hold: a seat kept for one person for a short time.'],
+    ['Concurrency', 'Many people doing things at the same moment.'],
+    ['Expiry (TTL)', 'The time after which a hold no longer counts.'],
+    ['Lazy expiration', 'Checking whether a hold is over only when someone asks. No timer is needed.'],
+    ['All or nothing', 'Every seat or none. In a database this is a transaction.'],
   ],
   quiz: [
     ['Three seats are wanted and one was just taken. What do you do?', ['Hold none and say so', 'Hold the two that are free', 'Wait for the third'], 'People want to sit together. All or none.'],

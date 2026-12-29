@@ -155,6 +155,13 @@ lesson({
     ['Making all versions before the video goes live', 'Low quality first, so it can be watched within minutes. 4K comes later, or only if many people watch.'],
     ['UPDATE views = views + 1 on each view', 'Send views to a queue and count in groups, as with likes.'],
   ],
+  words: [
+    ['Transcoding', 'Turning one uploaded video into other formats, sizes and qualities.'],
+    ['Adaptive bitrate streaming', 'The player picks the quality for each short piece, depending on the connection. HLS and DASH work this way.'],
+    ['Segment', 'One short piece of a video, a few seconds long.'],
+    ['Manifest', 'The list of all qualities and pieces that the player reads first.'],
+    ['DAG', 'A plan of jobs in which some have to wait for others, such as cut, then convert, then join.'],
+  ],
   quiz: [
     ['Why 4-second pieces?', ['Work can be split, and quality can change in between', 'Browsers cannot play more', 'It saves storage'], 'It also lets you jump to any place without loading the rest.'],
     ['Who chooses the quality while watching?', ['The player', 'The author', 'The database'], 'Only the player knows how fast the last piece came.'],

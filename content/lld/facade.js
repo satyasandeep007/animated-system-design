@@ -27,12 +27,19 @@ lesson({
   use: ['Several callers repeat the same steps', 'A library with fifty classes when you need three calls', 'A clean edge around old code'],
   avoid: ['A facade that grows into a class that does everything', 'Hiding errors. The caller must know what failed'],
   say: 'The controllers call one OrderFacade.placeOrder. It reserves stock, charges, and books shipping. The controllers stay thin and the steps cannot be done in the wrong order.',
-  code: { title: 'One method for the common case', text: `class Stock { reserve(item: string) { return item !== 'sofa'; } }
+  code: { title: 'One method for the common case', text: `// Three parts that the rest of the program does not want to know.
+class Stock { reserve(item: string) { return item !== 'sofa'; } }
 class Payment { charge(amount: number) { return 'pay-' + amount; } }
 class Shipping { book(item: string) { return 'truck for ' + item; } }
 
+// One simple door in front of them.
 class OrderFacade {
-  constructor(private stock = new Stock(), private payment = new Payment(), private shipping = new Shipping()) {}
+  constructor(
+    private stock = new Stock(),
+    private payment = new Payment(),
+    private shipping = new Shipping(),
+  ) {}
+  // The right steps in the right order, in one place.
   placeOrder(item: string, amount: number) {
     if (!this.stock.reserve(item)) return item + ' is sold out';
     const receipt = this.payment.charge(amount);

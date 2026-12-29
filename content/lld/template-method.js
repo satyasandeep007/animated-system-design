@@ -30,23 +30,31 @@ lesson({
   use: ['The order must always be the same', 'Several versions share most steps', 'Frameworks: "write these two methods and we do the rest"'],
   avoid: ['Children that change the order', 'Long family trees. If in doubt, take a strategy'],
   say: 'All imports go through the same steps: read, check, save, report. That order lives in the base class, so no import can skip the check. Each format only writes parse(). If I needed to mix steps freely, I would hand in strategies instead.',
-  code: { title: 'One recipe, two reports', text: `abstract class Report {
+  code: { title: 'One recipe, two reports', text: `// The steps are always the same. Only some parts differ.
+abstract class Report {
   run(): string {                          // the recipe
     const rows = this.load();
     const text = this.format(rows);
     this.beforeSave();                     // a hook: does nothing by default
     return 'saved ' + text;
   }
+  // The same for all reports.
   private load() { return [['tea', 3], ['cup', 9]]; }
   protected abstract format(rows: (string | number)[][]): string;   // must be written
   protected beforeSave() {}                // may be written
 }
 
+// Fills in only the missing step.
 class CsvReport extends Report {
+  // Commas between the values.
   protected format(rows: (string | number)[][]) { return rows.map(r => r.join(',')).join(';'); }
 }
+
+// Fills in the missing step and also uses the hook.
 class LoudReport extends Report {
+  // Only the names, in big letters.
   protected format(rows: (string | number)[][]) { return rows.map(r => String(r[0]).toUpperCase()).join(' '); }
+  // Runs just before saving.
   protected beforeSave() { console.log('checking twice'); }
 }
 

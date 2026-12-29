@@ -32,8 +32,10 @@ lesson({
   say: 'The export goes through millions of rows. I hand out an iterator that loads 1,000 at a time with a cursor. The code that writes the file is a simple loop, memory stays small, and if someone stops halfway we have not read the rest.',
   code: { title: 'Pages that look like one list', text: `const all = ['Asha', 'Ben', 'Chen', 'Dia', 'Eli'];
 let calls = 0;
+// Pretend to load one page from a server.
 function fetchPage(from: number, size: number) { calls++; return all.slice(from, from + size); }
 
+// Looks like one long list, but loads the next page only when it is needed.
 function* users(size = 2) {
   for (let from = 0; ; from += size) {
     const page = fetchPage(from, size);
