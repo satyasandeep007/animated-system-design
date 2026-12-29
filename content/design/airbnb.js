@@ -3,7 +3,7 @@
   // ---------- The system, used by the Architecture and Failures tabs ----------
   const system = {
     label: 'Architecture diagram. Press a box to read what it does.',
-    size: [[960, 510], [390, 606]],
+    size: [[960, 520], [390, 606]], grid: true,
     nodes: {
       guest: { name: 'Guest app', kind: 'client', at: [72, 152], tall: [60, 40], about: 'Web and mobile. It keeps one idempotency key per booking attempt, so a double tap or a retry can never create two bookings.' },
       host: { name: 'Host app', kind: 'client', at: [72, 372], tall: [330, 40], about: 'Where hosts add homes, set prices and open or block nights.' },
@@ -101,13 +101,13 @@
   ];
 
   // ---------- Two guests, one home ----------
-  const NIGHT = { open: ['#12362a', '#6ff2be', '#f3f5ee', 'open'], held: ['#5b431f', '#ffd3a3', '#ffd3a3', 'held'], booked: ['#14b87a', '#6ff2be', '#06100d', 'booked'], double: ['#5a2318', '#ff8266', '#ff8266', 'sold twice'] };
+  const NIGHT = { open: ['var(--raised)', 'var(--edge)', 'var(--ink)', 'open'], held: ['var(--wait-soft)', 'var(--wait)', 'var(--ink)', 'held'], booked: ['var(--ok-soft)', 'var(--ok)', 'var(--ink)', 'booked'], double: ['var(--bad-soft)', 'var(--bad)', 'var(--ink)', 'sold twice'] };
   const calendar = (s, tall) => {
     const [w, h] = tall ? [366, 258] : [440, 286], [fill, line, ink, word] = NIGHT[s.nights], cw = (w - 48) / 3, ch = tall ? 70 : 92, top = -h / 2 + 46;
     const cell = (d, i) => { const x = -w / 2 + 16 + i * (cw + 8); return `<rect x="${x}" y="${top}" width="${cw}" height="${ch}" rx="10" fill="${fill}" stroke="${line}" stroke-width="2"/><text x="${x + cw / 2}" y="${top + ch * .5}" font-size="${tall ? 26 : 34}" style="fill:${ink}">${d}</text><text x="${x + cw / 2}" y="${top + ch * .82}" font-size="13" style="fill:${ink}">${word}</text>`; };
-    const y = top + ch + 12, lock = s.lock ? `<rect x="${-w / 2 + 16}" y="${y}" width="${w - 32}" height="30" rx="15" fill="#ffd3a3"/><g transform="translate(${-w / 2 + 38} ${y + 15})" fill="none" stroke="#06100d" stroke-width="2.4"><rect x="-7" y="-2" width="14" height="10" rx="2" fill="#06100d"/><path d="M-4 -2V-5A4 4 0 0 1 4 -5V-2"/></g><text x="8" y="${y + 20}" font-size="14" style="fill:#06100d">${s.lock}</text>` : s.info ? `<text x="0" y="${y + 20}" font-size="14" style="fill:#a7bcb2">${s.info}</text>` : '';
-    const ry = y + 44, row = (r, i) => `<rect x="${-w / 2 + 16}" y="${ry + i * 38}" width="${w - 32}" height="32" rx="8" fill="${r ? (r[2] ? '#5a2318' : '#1b5a45') : 'none'}" stroke="${r ? 'none' : '#1e362d'}" stroke-dasharray="${r ? '' : '5 5'}"/>` + (r ? `<text x="${-w / 2 + 30}" y="${ry + i * 38 + 21}" font-size="14" style="text-anchor:start">${r[0]}</text><text x="${w / 2 - 30}" y="${ry + i * 38 + 21}" font-size="14" style="text-anchor:end">${r[1]}</text>` : '');
-    return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="18" fill="#0b1813" stroke="#ffd3a3" stroke-width="1.8"/><text x="0" y="${-h / 2 + 29}" font-size="15">Goa home, nights of January</text>${[12, 13, 14].map(cell).join('')}${lock}${[0, 1].map(i => row(s.rows[i], i)).join('')}`;
+    const y = top + ch + 12, lock = s.lock ? `<rect x="${-w / 2 + 16}" y="${y}" width="${w - 32}" height="30" rx="15" fill="var(--sun)"/><g transform="translate(${-w / 2 + 38} ${y + 15})" fill="none" stroke="#1c2447" stroke-width="2.4"><rect x="-7" y="-2" width="14" height="10" rx="2" fill="#1c2447"/><path d="M-4 -2V-5A4 4 0 0 1 4 -5V-2"/></g><text x="8" y="${y + 20}" font-size="14" style="fill:#1c2447">${s.lock}</text>` : s.info ? `<text x="0" y="${y + 20}" font-size="14" style="fill:var(--mute)">${s.info}</text>` : '';
+    const ry = y + 44, row = (r, i) => `<rect x="${-w / 2 + 16}" y="${ry + i * 38}" width="${w - 32}" height="32" rx="8" fill="${r ? (r[2] ? 'var(--bad-soft)' : 'var(--ok-soft)') : 'none'}" stroke="${r ? 'none' : 'var(--edge)'}" stroke-dasharray="${r ? '' : '5 5'}"/>` + (r ? `<text x="${-w / 2 + 30}" y="${ry + i * 38 + 21}" font-size="14" style="text-anchor:start">${r[0]}</text><text x="${w / 2 - 30}" y="${ry + i * 38 + 21}" font-size="14" style="text-anchor:end">${r[1]}</text>` : '');
+    return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="18" fill="var(--panel)" stroke="var(--wait)" stroke-width="1.8"/><text x="0" y="${-h / 2 + 29}" font-size="15">Goa home, nights of January</text>${[12, 13, 14].map(cell).join('')}${lock}${[0, 1].map(i => row(s.rows[i], i)).join('')}`;
   };
   const race = {
     label: 'Two guests booking the same three nights at the same moment',
@@ -217,6 +217,25 @@ COMMIT;` } },
     id: 'airbnb', title: 'Airbnb', line: 'Two guests, one home, the same nights. Only one booking may win.',
     idea: 'Search may be a few seconds old. A booking must be right the first time.',
     foot: 'A study design with example numbers. Not affiliated with Airbnb, and not a description of its real systems.',
+    how: [
+      ['Start with one server and one SQL database', 'Tables for homes, users, nights and bookings. Search with a WHERE on place and dates. For a few thousand homes this is a real product, and you should say so.'],
+      ['Photos slow everything down', 'They are most of the bytes. Move them to object storage, put a CDN in front, and let hosts upload with signed links.'],
+      ['Search outgrows SQL', 'Map area, dates, price, filters and ranking in one query is too much. Copy homes into a search index and accept that it runs a few seconds behind.'],
+      ['Two people want the same night', 'One row for each home and night with a unique key. A short transaction locks the nights and holds them for 10 minutes. This part must never use a copy.'],
+      ['Paying takes time', 'Never keep a database lock while the bank thinks. Hold the nights, ask the bank, then confirm in a second short transaction.'],
+      ['Everybody else has to know', 'An outbox row is saved with the booking and goes to Kafka. Workers update the search index, the calendar copy and the cache, and send the messages.'],
+    ],
+    oops: [
+      ['Checking free nights in the search index', 'It can be seconds old. Show with the index, but decide with the SQL database.'],
+      ['One big transaction with the card payment inside', 'The rows stay locked for seconds. Use a hold with an end time and two short transactions.'],
+      ['Saving a booking only as start and end date', 'Then no unique key can stop two that overlap. One row per night can, or an exclusion rule in Postgres.'],
+    ],
+    quiz: [
+      ['Search shows a home as free, but it was booked 2 seconds ago. Is that a bug?', ['No, booking checks the real database', 'Yes, search must always be exact', 'Yes, the cache is broken'], 'The copy may be late. The decision never uses the copy.'],
+      ['What stops two guests from booking the same night?', ['One row per home and night, changed in a transaction', 'A fast search index', 'The CDN'], 'Only one of the two transactions can change the row from open to held.'],
+      ['The guest closes the app while paying. What happens to the nights?', ['The hold ends after 10 minutes and they are free again', 'They stay blocked for ever', 'They are sold'], 'A hold has an end time, so nothing has to be cleaned up by hand.'],
+    ],
+    remember: ['Search may be late, booking must be exact.', 'Hold, pay, confirm: two short transactions.', 'One row per night makes double booking impossible.'],
     tabs: [
       { id: 'overview', name: 'Overview', blocks: [
         { type: 'hero', src: '../../content/design/airbnb.svg', alt: 'Two travellers want the same home for the same three nights. One gets the nights and walks in. The other is offered the home next door.' },
