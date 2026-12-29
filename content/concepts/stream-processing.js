@@ -1,0 +1,85 @@
+lesson({
+  id: 'stream-processing', title: 'Batch and stream', line: 'All at night, or each one as it comes',
+  idea: 'A batch job works on a finished pile. A stream job works on data that never ends, so it needs windows.',
+  stage: sketch({
+    label: 'Clicks counted by a nightly job and by a stream job',
+    map: ['clicks log files batch', '. stream report .', 'w1 w2 . .'],
+    tall: ['clicks log files', 'stream . batch', 'w1 report w2'],
+    boxes: { clicks: ['client:Clicks', 'People click on adverts all day.'], log: ['queue:Kafka', 'Every click, in order.'], files: ['store:Files', 'All clicks of a day, cheap to keep.'], batch: ['service:Batch job', 'Runs at night over the whole day.'], stream: ['service:Stream job', 'Always running. Adds each click to its window.'], report: ['store:Report', 'What people look at.'], w1: 'cells:10:00 =', w2: 'cells:10:01 =' },
+    wires: 'clicks-log log-files files-batch batch-report log-stream stream-report stream-w1 stream-w2',
+    flows: [
+      { name: 'Batch', steps: [
+        ['Collect all day', 'Nothing is counted yet.', 'clicks>log>files=clicks', 'files ok 900 million'],
+        ['Count at 2 at night', 'Many machines each take a part, then the parts are added up.', 'files>batch=whole day', 'batch wait 40 minutes'],
+        ['Ready in the morning', 'Exact, but it is about yesterday.', 'batch>report=totals', 'report ok yesterday'],
+      ] },
+      { name: 'Stream', steps: [
+        ['A click at 10:00:12', 'It goes into the window of 10:00.', 'clicks>log>stream>w1=a', 'w1 = *a'],
+        ['Two more', 'One belongs to the next minute.', 'clicks>log>stream>w1=b | stream>w2=c', 'w1 = a *b; w2 = *c'],
+        ['The minute is over', 'The window closes and the number goes out.', 'stream>report=10:00 has 2', 'report ok 1 minute old; w1 = a b'],
+      ] },
+      { name: 'A late click', steps: [
+        ['A phone was in a tunnel', 'It clicked at 10:00:50, and the click arrives at 10:01:20.', '~clicks>log>stream=d, 10:00:50', 'w1 = a b; w2 = c; stream wait late'],
+        ['It belongs to 10:00', 'What counts is when it happened, not when it came.', 'stream>w1=d', 'w1 = a b *d'],
+        ['Correct the report', 'We keep windows open for some minutes. What comes later still is fixed by the batch job at night.', 'stream>report=10:00 has 3', 'report ok corrected'],
+      ] },
+      { name: 'The job crashes', steps: [
+        ['It saves its state often', 'The counts and the place in the log, together. That is a checkpoint.', 'log>stream=up to 500', 'stream ok saved at 500'],
+        ['Crash at 530', 'What was counted since then is gone.', '!log>stream=530', 'stream down'],
+        ['Start at the checkpoint', 'Load the counts of 500 and read from 501 again. Nothing is counted twice.', '~log>stream=from 501', 'stream ok same result'],
+      ] },
+    ],
+  }),
+  points: [
+    ['Batch', 'Simple, cheap and exact. But the answer is hours old.'],
+    ['Stream', 'The answer is seconds old. But it must deal with late data, crashes and memory.'],
+    ['Windows', 'Fixed (each minute), sliding (the last 5 minutes, again and again) or session (until someone is quiet).'],
+    ['Event time', 'When it happened on the phone. Processing time is when it reached you.'],
+  ],
+  use: ['Batch: bills, monthly reports, training data', 'Stream: fraud checks, live dashboards, alarms, feeds'],
+  avoid: ['A stream job when once a day is enough', 'Counting by arrival time and wondering about strange numbers'],
+  say: 'Clicks go into Kafka. A stream job counts them in one-minute windows by event time, waits two minutes for late ones, and saves checkpoints. For bills I use a nightly batch job over the raw files, because there the number has to be exact and may be late.',
+  story: [
+    ['🧺', 'Laundry on Sunday', 'You collect all week and wash everything at once. That saves work, but your shirt from Monday is dirty until Sunday.'],
+    ['🍽️', 'Dishes after each meal', 'You wash each plate at once. Always clean, but you are always at the sink.'],
+    ['✉️', 'The late postcard', 'A card about your summer trip arrives in October. It belongs in the summer album, not in October.'],
+  ],
+  link: 'Laundry is batch, dishes are stream, and the postcard is a late event: sort it by when it happened.',
+  why: 'Companies want to know things: how many clicks, which payment looks strange, what is popular. Asking the main database would slow it down. So events are collected and counted elsewhere. The question is only how fresh the answer must be, because freshness costs work.',
+  how: [
+    ['Collect events in a log', 'Kafka keeps them for days. Several jobs can read the same events.'],
+    ['Batch: split, count, join', 'Each machine counts its own files, then the results for each key come together. This idea is called map and reduce.'],
+    ['Stream: keep state', 'The job holds a count for each key and window in memory and on disk.'],
+    ['Close windows at the right moment', 'A watermark says "I think I have seen everything up to 10:01". Then the window of 10:00 may close.'],
+    ['Survive crashes', 'Save counts and the read position together. After a crash load both and go on.'],
+    ['Write results safely', 'Write "10:00 = 3" and not "add 1". Then writing twice does no harm.'],
+  ],
+  example: ['Counting advert clicks', ['900 million clicks a day are about 10,000 a second.', 'Batch: 900 million x 200 bytes = 180 GB. 20 machines read 100 MB a second each: 90 seconds for reading.', 'Stream: 10,000 a second is easy work for 2 or 3 machines, but they run all day.', 'State: 1 million adverts x 5 open windows x 50 bytes = 250 MB.', 'Live numbers come from the stream, the bill from the batch.']],
+  real: [
+    ['Flink, Kafka Streams', 'Stream jobs with state and event time.'],
+    ['Spark', 'Batch, and streams as many small batches.'],
+    ['Fraud checks', 'A card used in two countries within ten minutes must be noticed now, not tomorrow.'],
+  ],
+  words: [
+    ['Window', 'A piece of time in which events are counted together.'],
+    ['Watermark', 'The guess up to which moment all events have arrived.'],
+    ['Checkpoint', 'A saved state from which a job can go on after a crash.'],
+    ['Backfill', 'Running old data through a job again, for example after fixing a bug.'],
+  ],
+  oops: [
+    ['"Real time for everything"', 'Ask who acts on it, and how fast. A report that is read on Mondays can be a batch.'],
+    ['Forgetting late events', 'Phones go offline. Say how long you wait and what happens after that.'],
+  ],
+  quiz: [
+    ['An event from 10:00 arrives at 10:05. Where does it belong?', ['In the window of 10:00', 'In the window of 10:05', 'Nowhere'], 'What counts is when it happened.'],
+    ['A monthly bill has to be exact and is sent on the 1st. What do you use?', ['A batch job', 'Only a live counter', 'A cache'], 'There is time, and all data is there.'],
+    ['After a crash the job starts at its checkpoint. Why is nothing counted twice?', ['Counts and position were saved together', 'Kafka deletes read events', 'The users click again'], 'The counts are also the old ones from that same moment.'],
+  ],
+  remember: ['Batch: a finished pile. Stream: never finished.', 'Use the time when it happened.', 'Checkpoints save counts and position together.'],
+  questions: [
+    ['What are lambda and kappa architecture?', 'Lambda runs batch and stream side by side: fast numbers now, exact ones later, but the logic is written twice. Kappa uses only the stream, and to correct something it reads the log again from the start.'],
+    ['How do you find the top 10 out of millions of keys?', 'Each machine keeps its own top list, then one place joins them. If memory is short, use an estimate such as count-min sketch.'],
+    ['What if one key gets most of the events?', 'Split it: key plus a random number from 0 to 9, count the ten parts apart, and add them up at the end.'],
+  ],
+  more: ['pub-sub', 'queues', 'cqrs', 'observability'],
+});
