@@ -57,6 +57,41 @@ console.log(order.do('ship'));
 try { order.do('cancel'); } catch (e) { console.log((e as Error).message); }`, out: `paid
 shipped
 Cannot cancel when shipped` },
+  story: [
+    ['🚦', 'A traffic light', 'Red, green, yellow. What happens next depends on where it is now.'],
+    ['📱', 'The same button', 'Press the side button: if the phone is off it starts, if it is on it goes to sleep. One button, different results.'],
+    ['🙅', 'Some things are not possible', 'You cannot answer a call when there is none. In that state the button does not exist.'],
+  ],
+  link: 'Each situation is a state object. The button is a method, and the state decides what it does and which state comes next.',
+  why: 'Many things go through stages: orders, machines, calls. With flags such as isPaid, isShipped and isCancelled, you get mixes that make no sense, and each method begins with a row of ifs. With states there is always exactly one, and each knows what is allowed.',
+  how: [
+    ['Draw the states first', 'Boxes and arrows: draft, paid, shipped, delivered, cancelled. Do this in the interview.'],
+    ['One interface with all actions', 'pay(), ship(), cancel().'],
+    ['One class for each state', 'Paid.ship() moves on to Shipped. Draft.ship() says "pay first".'],
+    ['The object passes calls on', 'order.ship() calls this.state.ship(this).'],
+    ['The state sets the next one', 'order.state = new Shipped(). The change is written where it happens.'],
+  ],
+  example: ['Flags or states', ['3 flags give 2 x 2 x 2 = 8 mixes.', 'Only 4 make sense. "Cancelled and shipped" is one of the other 4.', 'With states only the 4 real ones exist.', 'New state "returned": one class and one new arrow from delivered.', 'All other states stay as they are.']],
+  real: [
+    ['Orders and payments', 'A payment that was refunded cannot be captured again.'],
+    ['TCP connections', 'Listen, established, closed: a state machine that is decades old.'],
+    ['Games', 'A figure that stands, runs, jumps or falls.'],
+  ],
+  words: [
+    ['State machine', 'A set of states and the allowed ways between them.'],
+    ['Transition', 'Going from one state to another.'],
+    ['Guard', 'A condition that must be true for a transition.'],
+  ],
+  oops: [
+    ['A class per state for something with two states', 'An enum and a small table of allowed steps is often clearer.'],
+    ['Forgetting the database', 'Two servers can change one order. Save with WHERE state = "paid", so only one wins.'],
+  ],
+  quiz: [
+    ['Where is it decided that a draft cannot be shipped?', ['In the draft state', 'In each caller', 'In the database only'], 'Each state answers for itself.'],
+    ['What is wrong with several true/false flags?', ['They allow mixes that make no sense', 'They take too much memory', 'They cannot be saved'], 'One state field can only have one value at a time.'],
+    ['What should you do first in an interview?', ['Draw the states and arrows', 'Write the classes', 'Choose a database'], 'The drawing shows missing cases before you write code.'],
+  ],
+  remember: ['Always exactly one state.', 'The state decides what is allowed and what comes next.', 'Draw it before you write it.'],
   questions: [
     ['How do you store this in a database?', 'One status column, and updates that name the old status: UPDATE ... SET status = shipped WHERE id = 7 AND status = paid. Zero rows changed means someone was faster.'],
     ['Who decides the next state?', 'Either the current state or the machine that holds the table. Pick one and keep it in one place.'],

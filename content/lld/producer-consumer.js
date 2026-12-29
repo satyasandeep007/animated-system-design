@@ -72,6 +72,41 @@ put d
   done b
   done c
   done d` },
+  story: [
+    ['🍞', 'A bakery', 'The baker puts bread on a shelf. The seller takes bread from the shelf.'],
+    ['📚', 'The shelf has 10 places', 'If it is full, the baker takes a break. If it is empty, the seller waits.'],
+    ['🤝', 'They need not meet', 'One can be quick for a while and the other slow. The shelf evens it out.'],
+  ],
+  link: 'The baker is a producer, the seller a consumer, and the shelf is a buffer with a limit.',
+  why: 'One part makes work and another does it, and their speeds differ. If they are tied together, the faster one always waits. A buffer lets both run freely. The limit matters just as much: without it a fast producer fills the memory until the program dies.',
+  how: [
+    ['A queue with a limit', 'For example 100 places, guarded by a lock.'],
+    ['put(): full? Wait', 'The producer sleeps until there is room, adds the item and wakes a consumer.'],
+    ['take(): empty? Wait', 'The consumer sleeps until there is something, takes it and wakes a producer.'],
+    ['Check again after waking up', 'Use while and not if. Someone else may have been faster.'],
+    ['Finish cleanly', 'At the end send a special "done" item for each consumer, so they do not wait for ever.'],
+  ],
+  example: ['How many consumers?', ['Producer: 200 pictures a second. One consumer needs 20 ms, so 50 a second.', '200 / 50 = 4 consumers just to keep up. Take 5.', 'A rush of 400 a second for 2 seconds: 800 come in, 500 are done, 300 wait.', 'With 100 places the shelf is soon full and the producer has to slow down.', 'That is on purpose: memory stays small. Want no slowing down? Then the buffer needs 300 places.']],
+  real: [
+    ['Thread pools', 'Tasks wait in a queue and a fixed number of threads take them.'],
+    ['Go channels', 'make(chan Job, 100) is exactly this.'],
+    ['Kafka and SQS', 'The same idea between machines.'],
+  ],
+  words: [
+    ['Bounded buffer', 'A queue with a maximum size.'],
+    ['Backpressure', 'The producer is slowed down because the consumer cannot keep up.'],
+    ['Condition variable', 'A way to sleep until someone says "something changed".'],
+  ],
+  oops: [
+    ['A queue without a limit', 'It hides the problem until the memory is full. Always set a limit and say what happens then.'],
+    ['Checking in a loop without sleeping', 'It burns a whole processor core for nothing. Wait until you are woken up.'],
+  ],
+  quiz: [
+    ['The buffer is full. What should the producer do?', ['Wait, or refuse the new work', 'Make the buffer bigger for ever', 'Delete the oldest without telling'], 'Both keep memory under control. Which one is right depends on the product.'],
+    ['Why "while (empty) wait()" and not "if"?', ['Someone else may have taken the item first', 'while is faster', 'if is not allowed there'], 'After waking up you must look again.'],
+    ['Consumers are always slower than the producer. Does a larger buffer help?', ['No, it only fills up later', 'Yes, it solves it', 'Yes, if it is very large'], 'You need more or faster consumers.'],
+  ],
+  remember: ['A buffer between two speeds.', 'It always needs a limit.', 'Full: wait. Empty: wait. Then check again.'],
   questions: [
     ['Why "while" and not "if" around the wait?', 'After waking up, someone else may already have taken the free place. Always check again.'],
     ['How many workers?', 'For heavy calculation, about the number of cores. For work that mostly waits on the network, many more. Measure.'],

@@ -58,6 +58,42 @@ async function demo() {
 }
 demo();`, out: `unsafe: 50 (should be 20)
 with a mutex: 20` },
+  story: [
+    ['🍪', 'The last cookie', 'Two children look into the jar at the same time. Both see one cookie. Both reach in.'],
+    ['💥', 'Trouble', 'Each was sure there was one left, and each was right when they looked.'],
+    ['🔑', 'One key for the jar', 'Whoever has the key may look and take. The other waits. Now "look and take" is one step.'],
+  ],
+  link: 'The jar is shared data, the clash is a race condition, and the key is a mutex.',
+  why: 'Threads run at the same time and can be stopped between any two steps. Even count = count + 1 is three steps: read, add, write. If another thread comes in between, one change is lost. It happens rarely, so tests miss it and customers find it.',
+  how: [
+    ['Find the shared data', 'What do several threads read and change? A counter, a map, a balance.'],
+    ['Find the steps that belong together', 'Check and change must not be split. That is the critical section.'],
+    ['Lock, work, unlock', 'Take the lock before and give it back after, also when there is an error (finally).'],
+    ['Hold it briefly', 'No network calls and no disk while you hold it. Everyone else is waiting.'],
+    ['Several locks? Always the same order', 'If all take A before B, nobody can wait in a circle.'],
+  ],
+  example: ['Two threads add one', ['count is 5. Thread 1 reads 5. Thread 2 reads 5.', 'Thread 1 writes 6. Thread 2 writes 6.', 'Two additions, but the count went up by one.', 'With a lock: thread 2 waits, reads 6 and writes 7.', '1 million additions without a lock can easily lose thousands.']],
+  real: [
+    ['Java', 'synchronized, ReentrantLock, AtomicInteger.'],
+    ['Go', 'sync.Mutex, and a race detector that you switch on in tests.'],
+    ['JavaScript', 'Has one thread, but after each await others may have run. So check and change can still be split.'],
+  ],
+  words: [
+    ['Race condition', 'The result depends on who is faster.'],
+    ['Critical section', 'The steps that only one may do at a time.'],
+    ['Deadlock', 'Each waits for the lock the other one holds.'],
+    ['Atomic', 'Happens as one step that cannot be split.'],
+  ],
+  oops: [
+    ['Locking only the write', 'The read before it must be inside as well, or you decide with old data.'],
+    ['One lock for the whole program', 'Correct but slow. Use one lock per account or per item when many threads wait.'],
+  ],
+  quiz: [
+    ['if (stock > 0) stock = stock - 1. What must be inside the lock?', ['The check and the change', 'Only the change', 'Only the check'], 'Between the two another thread could take the last item.'],
+    ['Thread 1 holds A and wants B. Thread 2 holds B and wants A. What is it?', ['A deadlock', 'A race condition', 'Normal waiting'], 'Neither can go on. Take locks always in the same order.'],
+    ['Your app runs on three servers. Does a mutex protect the stock?', ['No, it works inside one process only', 'Yes', 'Only at night'], 'Use the database: UPDATE ... SET stock = stock - 1 WHERE stock > 0.'],
+  ],
+  remember: ['Check and change belong together.', 'Hold a lock briefly and always give it back.', 'It works in one process only.'],
   questions: [
     ['JavaScript has one thread. Why does it need this?', 'One thread runs one piece at a time, but every await is a door where another request can come in. Checks before an await may be false after it.'],
     ['What four things make a deadlock?', 'Only one can hold it, you hold one while waiting for another, nobody can take it from you, and the waiting forms a circle. Break any one of them, usually with a fixed order.'],

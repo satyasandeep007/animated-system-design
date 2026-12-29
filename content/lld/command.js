@@ -47,6 +47,41 @@ editor.do(new Type(doc, ' world'));
 editor.undo(); console.log(doc.text);
 editor.redo(); console.log(doc.text);`, out: `Hello
 Hello world` },
+  story: [
+    ['📝', 'A note for the kitchen', 'The waiter does not cook. He writes "two soups, table 4" and puts the note on the rail.'],
+    ['📌📌📌', 'Notes can wait', 'They hang in a row, are done one by one, and can be counted in the evening.'],
+    ['↩️', 'Take it back', '"Table 4 changed their mind." The note says what was ordered, so it can be undone.'],
+  ],
+  link: 'The note is a command object, the waiter is the invoker and the cook is the receiver.',
+  why: 'A normal method call happens and is gone. You cannot store it, put it in a queue or take it back. If you turn "do this" into an object, you can keep it, send it, repeat it and undo it. That is how the undo button in every editor works.',
+  how: [
+    ['One interface', 'Command { do(), undo() }.'],
+    ['Each action is a class', 'AddText knows the text and the place. do() inserts it, undo() removes it.'],
+    ['A history keeps them', 'run(cmd): do it and put it on the "done" stack.'],
+    ['Undo', 'Take the last from "done", call undo(), put it on the "undone" stack.'],
+    ['Redo', 'Take the last from "undone", do it again and put it back on "done". A new action empties "undone".'],
+  ],
+  example: ['Typing with undo', ['Type "Hi": done = [Hi]. Type " Bob": done = [Hi, Bob]. Text: "Hi Bob".', 'Undo: done = [Hi], undone = [Bob]. Text: "Hi".', 'Redo: "Hi Bob" again.', 'Undo, then type " Asha": undone is emptied.', 'Redo now does nothing, because the old future is gone.']],
+  real: [
+    ['Editors', 'Undo and redo in text, pictures and drawings.'],
+    ['Job queues', 'A message such as "resize picture 7" is a command that travels.'],
+    ['Database migrations', 'Each has an up and a down.'],
+  ],
+  words: [
+    ['Invoker', 'The one who starts the command, such as a button.'],
+    ['Receiver', 'The one who does the real work.'],
+    ['Macro', 'Several commands packed into one.'],
+  ],
+  oops: [
+    ['Undo that computes instead of remembering', 'After "delete", the old text must be kept in the command, or it cannot come back.'],
+    ['Undo for things outside your program', 'A sent mail cannot be undone. Many apps wait a few seconds before they really send.'],
+  ],
+  quiz: [
+    ['What must DeleteText remember for its undo?', ['The deleted text and its place', 'Only the length', 'Nothing'], 'Otherwise the text is lost.'],
+    ['You undo twice and then type something new. What happens to redo?', ['It is emptied', 'It still works', 'It undoes the new text'], 'The old steps no longer fit the new text.'],
+    ['Why can a command be put into a queue?', ['It is an object with all the data it needs', 'It is a very fast call', 'It has no data'], 'It can be saved, sent and done later by someone else.'],
+  ],
+  remember: ['Turn an action into an object.', 'Then you can store, queue, repeat and undo it.', 'Two stacks make undo and redo.'],
   questions: [
     ['What if an action cannot be undone?', 'Save a copy of the old state before it (the memento pattern), do an opposite action, or ask for confirmation first.'],
     ['How do you limit the memory?', 'Keep the last 100 commands, or join small ones, such as single letters typed quickly.'],
