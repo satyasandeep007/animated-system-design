@@ -1,0 +1,83 @@
+lesson({
+  id: 'encryption', title: 'Encryption and hashing', line: 'Lock it, seal it or grind it up',
+  idea: 'Encryption can be undone with a key. A hash can never be undone. A signature proves who wrote it.',
+  stage: sketch({
+    label: 'A browser and a server agreeing on a key while someone listens',
+    map: ['browser wire server', '. spy vault'],
+    tall: ['browser . server', '. wire .', 'spy . vault'],
+    boxes: { browser: ['client:Browser', 'Knows which companies it trusts to sign certificates.'], wire: ['edge:The network', 'Wifi, providers, cables. Assume that someone is listening.'], server: ['service:Server', 'Has a private key that never leaves it.'], spy: ['client:Listener', 'Sees everything that passes, but not what is inside.'], vault: ['store:Database', 'Holds password hashes and encrypted fields.'] },
+    wires: 'browser-wire wire-server wire-spy server-vault',
+    flows: [
+      { name: 'HTTPS', steps: [
+        ['Who are you?', 'The server shows a certificate: its name and public key, signed by a company the browser trusts.', 'server>wire>browser=certificate', 'browser ok real shop'],
+        ['Agree on a shared key', 'Both mix a secret of their own with what the other sends. The listener sees the messages and still cannot work out the key.', 'browser>wire>server>wire>browser=mix', 'browser ok key K; server ok key K; spy wait cannot tell'],
+        ['Now use the shared key', 'Fast encryption with one key for both sides.', 'browser>wire>server=x7#q!2', 'server ok reads it'],
+        ['The listener gets noise', 'It sees that you talk with the shop, but not about what.', '!wire>spy=x7#q!2', 'spy bad only noise'],
+      ] },
+      { name: 'Save a password', steps: [
+        ['A new password arrives', 'Over HTTPS, so nobody could read it on the way.', 'browser>wire>server=password', 'server wait hashing'],
+        ['Add salt and grind it up', 'A slow function makes a fixed piece of text from it. It cannot be turned back.', 'server>vault=salt + hash', 'vault ok no password'],
+        ['Log in later', 'Do the same with what was typed and compare the two results.', 'vault>server=salt + hash', 'server ok same result'],
+        ['The table is stolen', 'The thief must guess, and each guess is slow.', '', 'vault bad stolen; server ok still hard'],
+      ] },
+      { name: 'Sign a message', steps: [
+        ['Make a seal', 'The server signs "order 7 is paid" with its private key.', 'server>wire>browser=text + seal', 'browser wait real?'],
+        ['Check the seal', 'With the public key, which everybody may have.', '', 'browser ok real'],
+        ['Someone changes it', 'One letter is different, and the seal does not fit any more.', '!wire>browser=order 8 + seal', 'browser bad fake'],
+      ] },
+    ],
+  }),
+  points: [
+    ['One key or two', 'One shared key (AES) is fast. Two keys, public and private, solve the question of how to get the shared key to the other side.'],
+    ['On the way and at rest', 'HTTPS protects data that travels. Disk and field encryption protect data that lies somewhere.'],
+    ['End to end', 'Only the two people can read it. The server in the middle cannot.'],
+    ['Keys are the real secret', 'Keep them in a key service such as KMS, not in the code, and change them now and then.'],
+  ],
+  use: ['HTTPS everywhere, also between your own services', 'Slow hashes for passwords', 'Signatures for tokens, webhooks and downloads'],
+  avoid: ['Inventing your own method', 'Encrypting passwords. Hash them', 'Keys in the repository'],
+  say: 'All traffic uses TLS. Passwords are hashed with argon2 and a salt. Very private fields, such as ID numbers, are encrypted with a key from a key service, so a copy of the database alone is useless. Webhooks carry a signature, so we know who sent them.',
+  story: [
+    ['🔐', 'A box with a lock', 'You lock a letter in. Whoever has the key can open it. That can be undone.'],
+    ['🥤', 'A smoothie', 'From the same fruit you always get the same smoothie. But nobody can make the fruit out of it again.'],
+    ['🕯️', 'A wax seal', 'Everyone can read the letter. The seal shows who wrote it and that nobody opened it.'],
+  ],
+  link: 'The locked box is encryption, the smoothie is a hash, and the wax seal is a signature.',
+  why: 'Data passes through networks you do not own and lies on disks that can be stolen. You cannot stop everyone from looking, but you can make what they see useless. For that you must pick the right tool, because the three do different things and are often mixed up.',
+  how: [
+    ['Encrypt with one key', 'Lock and unlock with the same key. Fast enough for whole films. The question is how the other side gets the key.'],
+    ['Two keys', 'What the public key locks, only the private key opens. Slow, so it is used only for the start.'],
+    ['HTTPS uses both', 'Slow keys to prove who the server is and agree on a secret, then a fast shared key for all data.'],
+    ['Hash', 'Any text becomes a short one of fixed length. The same text gives the same result, and one changed letter gives something completely different.'],
+    ['Passwords need a slow hash and salt', 'Salt makes equal passwords look different. Slow means that a thief can try thousands a second, not billions.'],
+    ['Sign', 'Hash the message and lock the hash with the private key. Everyone can check it with the public key.'],
+  ],
+  example: ['How long to guess a stolen password?', ['8 small letters: 26^8 = about 200 billion possibilities.', 'Fast hash, 10 billion guesses a second on a graphics card: 20 seconds.', 'Slow hash, 10,000 guesses a second: 240 days.', 'With salt, this has to be done again for every single user.', 'The same password, protected a million times better by the right hash.']],
+  real: [
+    ['The lock in the browser', 'TLS on every page.'],
+    ['WhatsApp and Signal', 'End to end: the keys are only on the phones.'],
+    ['Git', 'Every commit has a hash as its name, so a change is noticed at once.'],
+  ],
+  words: [
+    ['Symmetric', 'The same key locks and unlocks.'],
+    ['Public and private key', 'A pair. One may be known by all, the other by nobody.'],
+    ['Certificate', 'A public key and a name, signed by someone you trust.'],
+    ['HMAC', 'A seal made with a shared secret. Common for webhooks.'],
+  ],
+  oops: [
+    ['"We encrypt the passwords"', 'Then someone has the key and can read them all. Hash them.'],
+    ['"Base64 protects it"', 'That is only another way to write it. Anyone can turn it back.'],
+    ['Comparing seals with ===', 'Use a comparison that always takes the same time, so nobody can guess it letter by letter.'],
+  ],
+  quiz: [
+    ['How should a password be saved?', ['As a slow hash with salt', 'Encrypted with AES', 'In Base64'], 'Nobody should ever be able to read it again, not even you.'],
+    ['A webhook says it comes from your payment company. How do you know?', ['Check its signature', 'Look at the text', 'Trust it, it uses HTTPS'], 'HTTPS protects the way, but anyone can call your address.'],
+    ['Why does HTTPS not use the two keys for all data?', ['They are far too slow', 'They are not safe', 'Browsers do not know them'], 'They only help to agree on a fast shared key.'],
+  ],
+  remember: ['Encrypt: can be undone. Hash: cannot. Sign: proves who.', 'Passwords: slow hash plus salt.', 'The key is the secret, so keep it in a safe place.'],
+  questions: [
+    ['How do you change a key without downtime?', 'Save the number of the key next to the data. New data uses the new key, old data can still be read with the old one, and a job writes it again step by step.'],
+    ['What is envelope encryption?', 'Each file has its own data key. That key is itself locked by a master key in a key service. To change the master key you only lock the small keys again, not all files.'],
+    ['What does encryption at rest protect against?', 'A stolen disk or backup. It does not help when someone gets in through your app, because the app can read the data.'],
+  ],
+  more: ['authentication', 'web-request', 'payments', 'whatsapp'],
+});
