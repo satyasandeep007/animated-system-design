@@ -190,5 +190,11 @@ lesson({
     ['What about a group with a million people?', 'That is a channel, not a chat. Do not send to everyone. Save once and let each phone read when it opens the channel.'],
     ['How many connections can one server hold?', 'Hundreds of thousands, because most are quiet. The limits are memory, open files, and how many reconnect at once after a crash.'],
   ],
+  pushback: [
+    ['Connections grow 10 times. What breaks first?', 'Not the messages but the reconnects. After a network blip millions of phones come back at once. Spread them with random waits, keep sessions in a fast store so any server can take a phone, and limit how fast one server accepts new connections.'],
+    ['A chat server dies with 300,000 phones on it. What happens?', 'The phones reconnect to other servers and ask for everything after the number they have. Nothing is lost, because messages were saved before they were sent. Delivery ticks may be a few seconds late.'],
+    ['A country says its users\' messages must stay inside the country. What changes?', 'Give each user a home region and store their chats there. A chat between two countries is the hard case: store it where it started, or in both, and let legal decide. Encryption on the phone helps, because the servers never see the text.'],
+    ['How do you add message edits without breaking old phones?', 'Old phones must not crash on a type they do not know. Add a new message type with a fallback text such as "this message was edited, update the app". Ship reading it first, wait until most phones have that version, then let phones send it.'],
+  ],
   more: ['realtime', 'queues', 'idempotency', 'notifications'],
 });

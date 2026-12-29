@@ -156,5 +156,11 @@ lesson({
     ['How do you handle pages built with JavaScript?', 'Load them normally first. If there is hardly any text, put them in a second, much smaller line that uses a real browser. That costs perhaps 50 times more.'],
     ['How do you notice that something is wrong?', 'Watch pages per second, share of errors by site, share of new links, and the age of important pages. If new links suddenly reach 100%, the filter is broken or you are in a trap.'],
   ],
+  pushback: [
+    ['You must crawl 10 times more pages in the same time. What breaks first?', 'Politeness, not machines. You may only hit each site so fast, so you need many more sites in flight at once. That means a bigger frontier split by host, and more DNS caching.'],
+    ['A worker crashes with 10,000 URLs in progress. What happens?', 'Each URL taken from the frontier has a lease. When the lease ends, the URL goes back. Fetching a page twice wastes a little, and the content store keeps one copy per hash.'],
+    ['How do you avoid traps, such as a calendar with endless next pages?', 'Limit depth and pages per site, notice URLs that only differ in a number, and compare content hashes. A site that keeps giving new URLs with the same content goes on a slow list.'],
+    ['What does it cost, and how do you plan it?', 'Mostly bandwidth and storage. Recrawl a page as often as it changes: news every hour, old pages every month. That one rule saves more than any faster machine.'],
+  ],
   more: ['bloom-filter', 'queues', 'rate-limiting', 'search-index'],
 });

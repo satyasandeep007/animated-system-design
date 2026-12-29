@@ -175,5 +175,11 @@ lesson({
     ['How do you release a new version of a service safely?', 'Give it to 1% of the traffic, compare errors and how many plays start, and go back by itself if they get worse.'],
     ['What is chaos testing?', 'Switching off machines or whole regions on purpose, first small and during the day, to prove that plan B works.'],
   ],
+  pushback: [
+    ['A whole cloud region goes down on a Friday night. What happens?', 'Users are moved to another region by DNS. That region must already have the spare room, so each region runs with enough space for the load of a lost one. Test it on purpose by switching a region off now and then.'],
+    ['A new show starts and 10 times more people press play in the same minute. What breaks?', 'The start of playback: login, the licence check and the first request for the video. Load the show onto the CDN boxes the day before, scale the licence service up for the launch, and let the home page fall back to a stored list if ranking is slow.'],
+    ['Which number tells you something is wrong?', 'Plays started per second, compared with the same time last week. A drop means something is broken even when no service shows an error. Then time to start and rebuffering.'],
+    ['How do you release changes to hundreds of services safely?', 'An automatic canary: send a small share of traffic to the new version, compare its numbers with the old one, and roll back by itself if they are worse. Set timeouts and retries so a slow service does not drag the others down.'],
+  ],
   more: ['cdn', 'youtube', 'circuit-breaker', 'replication'],
 });

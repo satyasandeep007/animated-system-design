@@ -482,3 +482,15 @@ footer { padding-block: 24px 48px; color: var(--mute); font-size: 15px; }
 .plan { gap: 40px; } .plan h2:focus { outline: none; } .plan > .talk { margin-top: 0; } .plan > .block > .jobs { max-width: 860px; }
 .hello > .btn { display: block; text-align: center; margin-top: 14px; }
 .then { padding-top: 18px; font-weight: 700; }
+/* Try it first: the design attempt on a design problem */
+.attempt { display: grid; gap: 22px; max-width: 900px; }
+.attempt .prompt { font: 600 23px/1.3 Fredoka, sans-serif; background: var(--soft); border-radius: 18px; padding: 16px 20px; margin: 0; }
+.attempt .timer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.attempt .timer output { font: 600 40px/1 Fredoka, sans-serif; min-width: 4.2ch; font-variant-numeric: tabular-nums; }
+.attempt .timer output.late { color: var(--bad); }
+.attempt .notes { display: grid; gap: 6px; font-weight: 700; }
+.attempt textarea { width: 100%; box-sizing: border-box; font: 500 16px/1.5 Nunito, system-ui, sans-serif; color: var(--ink); background: var(--raised); border: 2px solid var(--edge); border-radius: 14px; padding: 12px 14px; resize: vertical; }
+.attempt select { min-height: 40px; font: inherit; color: var(--ink); background: var(--raised); border: 2px solid var(--edge); border-radius: 10px; padding: 2px 8px; }
+.attempt h3 { margin: 0; }
+.attempt .total, .attempt .history { margin: 0; color: var(--mute); }
+.attempt [data-save] { justify-self: start; }

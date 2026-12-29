@@ -35,6 +35,7 @@ export const paths = [
   { name: 'New to system design', line: 'The ideas everything else is built on', ids: ['web-request', 'latency', 'scaling', 'load-balancing', 'caching', 'sql-vs-nosql', 'indexing', 'replication', 'queues', 'rate-limiting', 'url-shortener'] },
   { name: 'HLD round soon', line: 'A focused run before a design interview', ids: ['hld-interview', 'estimation', 'caching', 'sharding', 'consistency', 'idempotency', 'pub-sub', 'ticket-sale', 'whatsapp', 'twitter', 'mock-interview', 'cheat-sheet'] },
   { name: 'LLD round soon', line: 'Classes, patterns and working code', ids: ['lld-interview', 'class-relations', 'single-responsibility', 'dependency-inversion', 'strategy', 'state', 'observer', 'factory', 'lru-cache', 'parking-lot', 'splitwise'] },
+  { name: 'SDE3 and tech lead', line: 'Run it, change it safely and defend every choice', ids: ['hld-interview', 'estimation', 'transactions', 'consistency', 'idempotency', 'outbox', 'saga', 'circuit-breaker', 'observability', 'deployments', 'multi-region', 'payments', 'notifications', 'mock-interview'] },
   { name: 'Money and correctness', line: 'Never lose it, never do it twice', ids: ['transactions', 'idempotency', 'outbox', 'saga', 'distributed-locks', 'encryption', 'ticket-sale', 'payments'] },
 ];
 
@@ -44,13 +45,13 @@ export const study = {
   hld: [
     ['hld-interview', 1], ['web-request', 2], ['protocols', 3], ['latency', 2], ['estimation', 1], ['scaling', 1], ['load-balancing', 1],
     ['proxies', 3], ['api-gateway', 3], ['api-styles', 2], ['pagination', 3], ['caching', 1], ['cache-writes', 2], ['cdn', 2], ['sql-vs-nosql', 1],
-    ['indexing', 1], ['url-shortener', 1], ['choosing-a-database', 2], ['transactions', 2], ['replication', 1], ['sharding', 1],
-    ['consistent-hashing', 2], ['consistency', 1], ['cap', 2], ['distributed-locks', 2], ['ticket-sale', 1], ['airbnb', 2], ['queues', 1],
-    ['pub-sub', 1], ['notifications', 2], ['idempotency', 1], ['outbox', 2], ['payments', 2], ['rate-limiting', 1], ['circuit-breaker', 2],
+    ['indexing', 1], ['url-shortener', 1], ['choosing-a-database', 2], ['transactions', 1], ['replication', 1], ['sharding', 1],
+    ['consistent-hashing', 2], ['consistency', 1], ['cap', 2], ['distributed-locks', 1], ['ticket-sale', 1], ['airbnb', 2], ['queues', 1],
+    ['pub-sub', 1], ['notifications', 2], ['idempotency', 1], ['outbox', 1], ['payments', 1], ['rate-limiting', 1], ['circuit-breaker', 2],
     ['realtime', 2], ['whatsapp', 1], ['cache-stampede', 2], ['twitter', 1], ['unique-ids', 2], ['autocomplete', 2], ['geo-index', 2], ['uber', 2],
     ['object-storage', 3], ['youtube', 2], ['instagram', 3], ['file-drive', 3], ['search-index', 3], ['bloom-filter', 3], ['web-crawler', 3],
-    ['netflix', 3], ['authentication', 3], ['encryption', 3], ['saga', 3], ['cqrs', 3], ['stream-processing', 3], ['microservices', 3],
-    ['service-discovery', 3], ['leader-election', 3], ['deployments', 3], ['multi-region', 3], ['observability', 3], ['mock-interview', 1],
+    ['netflix', 3], ['authentication', 2], ['encryption', 3], ['saga', 1], ['cqrs', 2], ['stream-processing', 2], ['microservices', 2],
+    ['service-discovery', 3], ['leader-election', 2], ['deployments', 1], ['multi-region', 1], ['observability', 1], ['mock-interview', 1],
     ['cheat-sheet', 1],
   ],
   lld: [

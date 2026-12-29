@@ -81,7 +81,7 @@ lesson({
       ['Compare every night', 'Their file against our ledger. This finds what everything else has missed.', 'files check fix'],
     ],
   },
-  ideas: [['Write first, then call', 'If the plan is saved, every crash can be repaired.'], ['Unknown is a state', 'A timeout is neither yes nor no. Keep it open until someone who knows has answered.'], ['A ledger', 'Rows are added, never changed. A mistake is corrected with a new row.'], ['Whole numbers', 'Money is counted in the smallest unit, with its currency. Never in decimals such as 0.1.']],
+  ideas: [['Write first, then call', 'If the plan is saved, every crash can be repaired.'], ['Unknown is a state', 'A timeout is neither yes nor no. Keep it open until someone who knows has answered.'], ['A ledger', 'Rows are added, never changed. A mistake is corrected with a new row.'], ['Whole numbers', 'Money is counted in the smallest unit, with its currency. Never in decimals such as 0.1.'], ['Authorise, then capture', 'First keep the amount on the card, take it when the goods ship. A hold that is never taken ends by itself after some days.'], ['Paid is not the end', 'Money can still go back weeks later through a refund or a dispute. The states must allow it.']],
   hard: sketch({
     label: 'A payment service and a card company when the answer is lost',
     map: ['shop pay bank', '. db .'],
@@ -130,6 +130,10 @@ lesson({
   "amount": 50000,
   "refunded": 0
 }`, rules: ['Reads the main database, not a copy that may be behind.'] },
+    { verb: 'POST', path: '/v1/payments/{id}/capture', title: 'Capture', why: 'Take money that was only kept on the card, for example when the parcel ships.', via: ['Payment API', 'Payments', 'Card company'], ask: `Idempotency-Key: capture-o7-1
+
+{ "amount": 45000 }`, get: `200 OK
+{ "id": "pay_31", "status": "paid", "captured": 45000 }`, rules: ['Only from "authorized". Capturing less than was kept is allowed, more is not.', 'A hold ends by itself after some days, so capture in time or ask again.', 'The ledger rows are written at capture, not at the hold.'] },
     { verb: 'POST', path: '/v1/payments/{id}/refunds', title: 'Refund', why: 'A new movement, not a change of the old one.', via: ['Payment API', 'Payments', 'Ledger'], ask: `Idempotency-Key: refund-o7-1
 
 { "amount": 20000, "reason": "one item missing" }`, get: `202 Accepted
@@ -139,10 +143,11 @@ lesson({
 { "event_id": "ev_9", "type": "charge.succeeded", "key": "order-7-try-1" }`, get: '200 OK', rules: ['Check the signature and the time before you read anything else.', 'Save event_id as unique, answer 200 quickly, then do the work.', 'Messages can come late, twice and in the wrong order.'] },
   ],
   tables: [
-    { name: 'payments', cols: [['id', 'bigint', 'PK'], ['order_id', 'bigint'], ['key', 'text'], ['amount', 'bigint'], ['currency', 'text'], ['status', 'text'], ['updated_at', 'timestamp']], note: 'key is unique. status: created, processing, paid, failed.' },
+    { name: 'payments', cols: [['id', 'bigint', 'PK'], ['order_id', 'bigint'], ['key', 'text'], ['amount', 'bigint'], ['currency', 'text'], ['status', 'text'], ['updated_at', 'timestamp']], note: 'key is unique. status: created, processing, authorized, paid, failed, partly_refunded, refunded, disputed. Only moves the state machine allows.' },
     { name: 'ledger_entries', cols: [['id', 'bigint', 'PK'], ['movement_id', 'bigint'], ['account_id', 'bigint', 'accounts'], ['amount', 'bigint'], ['at', 'timestamp']], note: 'All rows with one movement_id add up to zero. Never updated, never deleted.' },
     { name: 'accounts', cols: [['id', 'bigint', 'PK'], ['name', 'text'], ['currency', 'text']], note: 'Customer money, seller 12, our fees, card company.' },
     { name: 'refunds', cols: [['id', 'bigint', 'PK'], ['payment_id', 'bigint', 'payments'], ['amount', 'bigint'], ['status', 'text']] },
+    { name: 'disputes', cols: [['id', 'bigint', 'PK'], ['payment_id', 'bigint', 'payments'], ['amount', 'bigint'], ['reason', 'text'], ['status', 'text'], ['respond_by', 'timestamp']], note: 'A customer asked their bank for the money back. The bank takes it first, then we send proof before respond_by.' },
     { name: 'webhook_events', cols: [['event_id', 'text', 'PK'], ['body', 'json'], ['done_at', 'timestamp']], note: 'Saved first, handled after.' },
   ],
   stores: [['Postgres with a synchronous copy', 'Payments and ledger', 'Transactions, unique keys, and nothing lost when a machine dies'], ['Kafka through an outbox', 'Paid, refunded', 'Receipts and orders hear about it for sure'], ['Object storage that cannot be changed', 'Daily files, old webhooks', 'Proof for later'], ['Read copy', 'History and reports', 'Keeps heavy questions away from payments']],
@@ -160,6 +165,7 @@ lesson({
     ['Treating a timeout as "failed"', 'The user pays again and is charged twice. Unknown is its own state.'],
     ['Keeping card numbers', 'Let a payment company collect them on its own form. You only keep a token. That saves you most of the strict rules.'],
     ['Saving money as 499.99 in a float', 'Use whole numbers in the smallest unit, plus the currency.'],
+    ['Treating "paid" as the end', 'Refunds and disputes can take money back weeks later. Give them their own states and their own ledger rows.'],
   ],
   words: [
     ['Double-entry ledger', 'Every movement is written twice, out of one account and into another. The sum is always zero.'],
@@ -179,7 +185,17 @@ lesson({
     ['How do you pay sellers?', 'A nightly job adds up what each one has earned and is allowed to receive, writes a payout with a key such as seller-12-2027-01-04, and sends it. If it runs twice, the key stops the second.'],
     ['How would you switch between two card companies?', 'Choose before the first call and save the choice with the payment. Only a clear "no" allows trying the other one. After a timeout, stay and ask.'],
     ['What if the amount in their file is different?', 'Do not change the old rows. Put the difference on a "to check" account, so the books still add up, and let a person decide.'],
+    ['A customer disputes a payment with their bank. What happens in your system?', 'The bank takes the money back first and tells us by webhook. Move the payment to "disputed", write ledger rows that take the money from the seller account and a fee, and collect proof such as the delivery record before the deadline. If we win, more rows give it back.'],
+    ['A customer pays in dollars and the seller gets rupees. Where does the rate come from?', 'Quote a rate, lock it for a few minutes and save it with the payment. The ledger keeps both amounts with their currencies and a row for the exchange difference. Never work out a rate again later, because it will have moved.'],
+    ['The same key arrives twice at the same moment. What stops a double charge?', 'The first request saves the key in a unique column before calling the bank. The second hits the unique key, sees that the first is still running, and gets 409 "still working". It must never call the bank itself.'],
+    ['How much of PCI DSS do you have to follow?', 'As little as possible. If the card form comes from the card company and you only keep a token, card numbers never touch your servers, and most of the rules do not apply to you. Store the number yourself and every system it passes through is in scope.'],
     ['How do you test this?', 'With a fake card company that is slow, answers twice, or drops the answer after charging. Kill our server at every step and check that the books match at the end.'],
+  ],
+  pushback: [
+    ['Payments grow 10 times. What breaks first?', 'The ledger rows of our own accounts, such as the fee account. Every payment adds to it and changes its balance, so it becomes a hot row. Split it into several sub-accounts and add them up for reports, or update its balance in batches from the rows.'],
+    ['How do you move payments out of the old monolith without losing money?', 'Never in one step. First copy every write to the new ledger and compare balances every night. Then send a small share of new payments through the new service, while old ones finish in the old system. Keep reconciliation across both until they agree for weeks.'],
+    ['Which numbers do you alert on?', 'Payments stuck in processing for more than a few minutes, the success rate per card company and per method, and differences from reconciliation, which must be zero or explained. A drop in success for one bank is often the first sign of trouble on their side.'],
+    ['What do auditors and the law ask of you?', 'A ledger nobody can change, a record of who made every manual fix, card numbers kept out of your systems so PCI DSS covers less, and in India, payment data stored in India. Design for these from the first day, because adding them later is a rewrite.'],
   ],
   more: ['idempotency', 'transactions', 'outbox', 'saga'],
 });

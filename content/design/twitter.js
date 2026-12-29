@@ -153,5 +153,11 @@ lesson({
     ['How do trends work?', 'Count words in a moving window over the event stream, and compare with what is normal for each word. "Good morning" is frequent, but it is not news.'],
     ['How big is all this memory?', '800 ids of 8 bytes are about 6.4 KB. For 100 million active people that is around 640 GB before overhead and copies, so tens of machines, not thousands.'],
   ],
+  pushback: [
+    ['A huge event makes reads 10 times bigger overnight. What breaks first?', 'The timeline cache and the hottest posts. Keep a post read by millions in the memory of every server for a few seconds, protect the cache from a stampede, and switch off extras such as live counters under load. Shed the least important work first.'],
+    ['How do you move from fan-out on read to fan-out on write without stopping the site?', 'Build timelines in the background for active users while reads still use the old way. Compare both answers for a sample of users. Then switch reads per group behind a flag, and keep the old path until the numbers match.'],
+    ['Which numbers do you promise and watch?', 'Time from a post to its followers\' timelines, for example 99% within 5 seconds, and timeline read latency. Alert when the fan-out queue grows, because that is the first sign of late posts, long before anyone complains.'],
+    ['What does this cost, and where do you save?', 'Memory for timelines is the big one. Keep timelines only for people active in the last month and build the rest when they come back. That one rule can cut the memory by more than half.'],
+  ],
   more: ['pub-sub', 'pagination', 'instagram', 'caching'],
 });

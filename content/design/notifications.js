@@ -172,5 +172,11 @@ lesson({
     ['How do you stop ten messages about one thing?', 'Wait a minute and join them: "Asha and 9 others liked your photo". Use one key for each person and photo.'],
     ['How do you test templates in 12 languages?', 'Render every template with example data in the build, and fail if a value is missing or a text is too long for an SMS.'],
   ],
+  pushback: [
+    ['Volume grows 10 times. What breaks first?', 'The outside providers, not our servers. Email and SMS companies have rate limits. Keep a queue per provider and per priority, send at the rate they allow, and move to a second provider when one is slow. Login codes go first, marketing goes last.'],
+    ['A provider says "sent", but users never get the SMS. How do you find out?', 'Track delivery reports from the provider and, for login codes, how many users type the code in. A drop in that share for one country and one provider is your alarm. Move that route to another provider.'],
+    ['How do you avoid sending a promotion twice to 10 million people after a crash?', 'Give each message a key made of campaign and user, save it before sending, and skip keys that were already sent. A provider can still send twice in rare cases, so this is best effort, which is fine for marketing.'],
+    ['What does the law ask of you here?', 'Consent and a way to opt out of marketing, quiet hours, and in India registered templates and sender ids for SMS. Keep these rules in one place that every channel asks before it sends, and keep a record of what was sent to whom.'],
+  ],
   more: ['queues', 'idempotency', 'rate-limiting', 'circuit-breaker'],
 });

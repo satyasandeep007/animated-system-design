@@ -155,5 +155,11 @@ Cache-Control: public, max-age=300
     ['How do you make it personal?', 'Keep the last searches of a person on the phone or in a small store, and mix them in front in the browser. The shared part still comes from the CDN.'],
     ['How do you know it is any good?', 'Measure how often a suggestion is picked, at which place, and how many letters it saved. Try changes on a small group first.'],
   ],
+  pushback: [
+    ['Queries grow 10 times. What breaks first?', 'The servers that hold the trie in memory. Add more copies, split by the first letters of the prefix, and cache answers for the most common short prefixes, which are most of the traffic.'],
+    ['How do you remove an offensive suggestion within minutes?', 'Keep a block list that every server checks before it answers, so removal does not wait for the next build of the trie. Then remove it from the data for the next build.'],
+    ['How fresh must suggestions be, and what does that cost?', 'Rebuilding every hour is cheap. Trending topics need minutes, so add a small trie for the last hour from a stream and merge the two answers. That second path is only worth it if fresh trends matter to the product.'],
+    ['Which numbers tell you it works?', 'Latency at p99, under about 100 ms so it feels instant, and how often people pick a suggestion. Fewer picks after a release means the ranking got worse, even if nothing is slow.'],
+  ],
   more: ['search-index', 'caching', 'stream-processing', 'cdn'],
 });

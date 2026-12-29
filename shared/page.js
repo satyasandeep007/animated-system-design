@@ -20,7 +20,7 @@
     test: b => `<div class="test">${b.items.map(([q, , because], n) => `<section class="ask" data-n="${n}"><h3>${esc(q)}</h3><div></div><p hidden></p></section>`).join('')}<div class="score" aria-live="polite"></div></div>`,
     hero: b => `<div class="hero"><img src="${b.src}" alt="${esc(b.alt)}" width="1200" height="500"></div>`,
     facts: b => `<div class="facts">${b.items.map(([n, t]) => `<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('')}</div>`,
-    contents: () => `<div class="cards">${tabs.slice(1).map(t => `<a class="card" href="#${t.id}"><h3>${esc(t.name)}</h3><p>${esc(t.line)}</p></a>`).join('')}</div>`,
+    contents: () => `<div class="cards">${tabs.filter(t => t.id !== 'overview' && t.id !== 'try').map(t => `<a class="card" href="#${t.id}"><h3>${esc(t.name)}</h3><p>${esc(t.line)}</p></a>`).join('')}</div>`,
     cards: b => `<div class="cards">${b.items.map(i => Array.isArray(i) ? (i.length > 2 ? { tag: i[0], title: i[1], text: i[2] } : { title: i[0], text: i[1] }) : i).map(i => `<div class="card">${i.tag ? `<span class="tag">${esc(i.tag)}</span>` : ''}<h3>${esc(i.title)}</h3><p>${esc(i.text)}</p></div>`).join('')}</div>`,
     lists: b => `<div class="two">${b.items.map(([t, list, mood]) => `<div class="list ${mood || ''}"><h3>${esc(t)}</h3><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`,
     table: b => `<div class="scroll"><table class="stack"><thead><tr>${b.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r, n) => `<tr${b.pick === n ? ' class="pickme"' : ''}>${r.map((c, k) => `<td data-l="${esc(b.head[k])}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
@@ -34,6 +34,7 @@
     schema: b => `<div class="schema">${b.tables.map(t => `<section data-table="${t.name}"><h3>${t.name}</h3><ul>${t.cols.map(([n, type, k]) => `<li>${n}<span>${k === 'PK' ? '<b>key</b> ' : k ? `<button type="button" data-to="${k}">${k}</button> ` : ''}${type}</span></li>`).join('')}</ul>${t.note ? `<p>${esc(t.note)}</p>` : ''}</section>`).join('')}</div>`,
     questions: b => `<div>${b.items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`,
     clock: b => `<div class="clock">${b.items.map(([m, t, d]) => `<div style="--m:${m}"><b>${esc(t)}</b><span>${m} min. ${esc(d)}</span></div>`).join('')}</div>`,
+    attempt: b => `<div class="attempt"><p class="prompt">${esc(b.prompt)}</p><div class="timer"><output aria-live="off">45:00</output><button type="button" class="btn main" data-go>Start</button><button type="button" class="btn" data-mins="45">45 min</button><button type="button" class="btn" data-mins="60">60 min</button></div><ol class="how">${b.steps.map(([t, x]) => `<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ol><label class="notes">Your design, in words or as a list of boxes<textarea rows="10" placeholder="Scope, numbers, API, tables, boxes, the hard part, failures..."></textarea></label><h3>Score yourself, 1 to 4</h3><div class="scroll"><table class="stack rubric"><thead><tr><th>Area</th><th>A 4 looks like</th><th>Your score</th></tr></thead><tbody>${RUBRIC.map(([a, four], n) => `<tr><td data-l="Area">${esc(a)}</td><td data-l="A 4 looks like">${esc(four)}</td><td data-l="Your score"><select data-n="${n}" aria-label="${esc(a)}"><option value="">-</option>${[1, 2, 3, 4].map(k => `<option>${k}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div><p class="total" aria-live="polite"></p><button type="button" class="btn" data-save>Save this attempt</button><p class="history"></p></div>`,
     pitch: b => `<blockquote>${esc(b.text)}</blockquote><button type="button" class="copy" data-text="${esc(b.text)}">Copy</button>`,
     links: b => `<div class="cards">${b.ids.map(id => COURSE.items[id]).map(i => `<a class="card" href="${url(i.id)}"><h3>${esc(i.title)}</h3><p>${esc(i.line)}</p></a>`).join('')}</div>`,
   };
@@ -63,6 +64,38 @@
         if (all) { party(); progress.pass(L.id); if (!progress.done(L.id)) { progress.toggle(L.id); mark(); } }
       });
       fill();
+    },
+    attempt(box) {
+      const KEY = 'system-design-tries', out = box.querySelector('output'), go = box.querySelector('[data-go]'), notes = box.querySelector('textarea');
+      const picks = [...box.querySelectorAll('select')], total = box.querySelector('.total'), history = box.querySelector('.history');
+      let all = {};
+      try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage may be blocked */ }
+      const mine = all[L.id] ||= { notes: '', tries: [] };
+      const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* the page still works */ } };
+      let left = 45 * 60, tick = null;
+      const show = () => { out.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; out.classList.toggle('late', left === 0); };
+      const stop = () => { clearInterval(tick); tick = null; go.textContent = 'Start'; };
+      go.addEventListener('click', () => {
+        if (tick) return stop();
+        go.textContent = 'Pause';
+        tick = setInterval(() => { left = Math.max(0, left - 1); show(); if (!left) stop(); }, 1000);
+      });
+      box.querySelectorAll('[data-mins]').forEach(x => x.addEventListener('click', () => { stop(); left = +x.dataset.mins * 60; show(); }));
+      notes.value = mine.notes;
+      notes.addEventListener('input', () => { mine.notes = notes.value; keep(); });
+      const sum = () => {
+        const got = picks.map(p => +p.value).filter(Boolean);
+        total.textContent = got.length ? `${got.reduce((a, b) => a + b, 0)} of ${got.length * 4} so far. SDE3: mostly 3s and a 4 on the hard part. Lead: 3s everywhere, 4s on tradeoffs and lead level.` : '';
+      };
+      const past = () => { history.textContent = mine.tries.length ? 'Your attempts: ' + mine.tries.map(t => `${t.date} scored ${t.score} of ${t.of}`).join(', ') + '. Try it again in a week.' : ''; };
+      box.addEventListener('change', sum);
+      box.querySelector('[data-save]').addEventListener('click', () => {
+        const got = picks.map(p => +p.value).filter(Boolean);
+        if (!got.length) { total.textContent = 'Pick a score for at least one area first.'; return; }
+        mine.tries.push({ date: progress.now(), score: got.reduce((a, b) => a + b, 0), of: got.length * 4 });
+        keep(); past(); total.textContent = 'Saved.';
+      });
+      show(); sum(); past();
     },
     stage(box, b, tab) { box.querySelector('.mount').stage = b; (stages[tab] ||= []).push(box.querySelector('.mount')); },
     live(box, b, tab) { const m = box.querySelector('.live-mount'); m.live = b.data; (stages[tab] ||= []).push(m); },
@@ -127,9 +160,24 @@
   };
   const wall = l => l.board ? [DONE('whiteboard', 'Whiteboard', 'The whole design on one board, as you would draw it', [{ type: 'board', title: 'The whole design on one board', lead: 'This is what you draw in the interview. Press "Draw it step by step" to see in which order, and what to say.', data: onBoard(l) }])] : [];
   const DONE = (id, name, line, list) => ({ id, name, line, blocks: list });
+  // The scorecard for a design attempt. The same one is in the guide "How to run an HLD interview"
+  const RUBRIC = [
+    ['Scope', 'Narrowed to 3 or 4 features and agreed with the interviewer'], ['Numbers', 'Only numbers that change a choice, and the choice is said'],
+    ['API and data', 'Idempotency, keys and indexes chosen on purpose'], ['Big picture', 'One request walked from start to end, no box without a reason'],
+    ['Hard part', 'Two options compared, one picked, its cost named'], ['Failures', 'Covered before being asked, with what users notice'],
+    ['Running it', 'SLOs, alerts and a safe rollout, without being asked'], ['Tradeoffs', 'Every big choice comes with what it costs'],
+    ['Lead level', 'What breaks at 10x, how to move from the old system, cost and team lines'],
+  ];
+  // The first tab of a design problem: design it yourself, with a clock, before you look
+  const attempt = l => DONE('try', 'Try it first', 'Design it yourself with a clock, then compare', [{ type: 'attempt', title: 'Design it before you look', lead: 'Set a clock, talk out loud and write your design below. Then open the design, compare, and score yourself honestly.', prompt: `Design ${l.title}. ${l.line}`, steps: [
+    ['Scope, 5 min', 'Ask what to build and what to leave out. Agree on 3 or 4 features.'], ['Numbers, 5 min', 'Only the ones that change a choice.'], ['API and data, 5 min', 'The main calls and tables, with keys.'],
+    ['Big picture, 10 min', 'Boxes, and one request from start to end.'], ['Hard part, 15 to 20 min', 'Find what makes this system special. Compare two ways, pick one.'],
+    ['Run it, 5 to 10 min', 'What breaks, what users see, what you alert on, how you release.'], ['Grow it, 5 min', 'What breaks at 10 times the load, and how you get there from an old system.'],
+  ] }]);
 
   const last = l => l.quiz ? [DONE('quiz', 'Quiz', 'Check that it stuck', [{ type: 'test', title: 'Quick quiz', items: l.quiz }, { type: 'keep', name: 'Remember this', items: l.remember }, ...more(l.more)])] : [];
   const grow = l => DONE('build', 'Build it up', 'Start with one server and add only what is needed', [{ type: 'how', title: 'Start small, then fix what breaks', lead: 'This is also a good order for the interview. Each step answers a problem in the step before.', items: l.how }]);
+  const hardball = l => l.pushback ? [{ type: 'questions', title: 'Pushback: the senior follow-ups', lead: 'What a senior or lead interviewer asks next. Answer out loud before you open one.', items: l.pushback }] : [];
   const slips = l => l.oops ? [{ type: 'oops', title: 'Common mistakes', lead: 'What people often do, and what is better.', items: l.oops }] : [];
   const terms = l => l.words ? [{ type: 'words', title: 'Words to use', lead: 'These are the names interviewers know. Use them when you explain your design.', items: l.words }] : [];
   const layouts = {
@@ -161,7 +209,7 @@
       DONE('code', 'Code', '', [{ type: 'code', title: 'The full solution', lead: 'Read it in JavaScript or TypeScript. Both do the same and print the same.', name: l.id + '.ts', text: l.code.text, out: l.code.out, js: JS.code }, ...(l.also ? [{ type: 'code', title: l.also.title, lead: l.also.lead, name: l.also.name + '.ts', text: l.also.text, out: l.also.out, js: JS.also }] : [])]),
       DONE('interview', 'Interview', '', [...terms(l), ...slips(l), { type: 'questions', title: 'Follow-up questions', lead: 'Answer out loud before you open one.', items: l.questions }]),
       ...last(l)],
-    design: l => l.tabs ? l.tabs.flatMap(t => t.id === 'overview' ? [t, ...wall(l)] : t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...terms(l), ...slips(l)] }] : [t]).concat(last(l)) : [
+    design: l => [attempt(l)].concat(l.tabs ? l.tabs.flatMap(t => t.id === 'overview' ? [t, ...wall(l)] : t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...hardball(l), ...terms(l), ...slips(l)] }] : [t]).concat(last(l)) : [
       DONE('overview', 'Overview', '', [{ type: 'stage', title: 'The hard part', lead: l.problem, ...l.hard, flows: l.hard.flows.slice(0, 1) }, { type: 'facts', items: l.facts }, { type: 'contents', title: 'What is in each tab' }]),
       ...wall(l),
       DONE('scope', 'Scope', 'What we build, the targets, and how big it gets', [{ type: 'cards', title: 'What we are building', items: l.needs }, { type: 'table', title: 'What "good" means here', head: ['Quality', 'Target', 'Why'], rows: l.targets }, sizing(l.size)]),
@@ -171,8 +219,8 @@
       DONE('apis', 'APIs', 'Endpoints with requests, responses and rules', [{ type: 'api', title: 'The contract', items: l.apis }]),
       DONE('data', 'Data', 'Tables, and why each store was chosen', [{ type: 'schema', title: 'The tables', tables: l.tables }, { type: 'table', title: 'Which store and why', head: ['Store', 'Holds', 'Why this one'], rows: l.stores }]),
       DONE('failures', 'Failures', 'Break a part and see what people notice', [{ type: 'stage', title: 'Break something', ...l.system, flows: l.system.faults }]),
-      DONE('interview', 'Interview', 'The pitch, the tradeoffs and follow-up questions', [{ type: 'pitch', title: 'The 30-second pitch', text: l.pitch }, { type: 'table', title: 'The tradeoffs to say out loud', head: ['We chose', 'Instead of', 'And we accept'], rows: l.tradeoffs }, { type: 'questions', title: 'Questions you will get', items: l.questions }, ...terms(l), ...slips(l)]),
-      ...last(l)],
+      DONE('interview', 'Interview', 'The pitch, the tradeoffs and follow-up questions', [{ type: 'pitch', title: 'The 30-second pitch', text: l.pitch }, { type: 'table', title: 'The tradeoffs to say out loud', head: ['We chose', 'Instead of', 'And we accept'], rows: l.tradeoffs }, { type: 'questions', title: 'Questions you will get', items: l.questions }, ...hardball(l), ...terms(l), ...slips(l)]),
+      ...last(l)]),
   };
   const tabs = layouts[me.track](L), many = tabs.length > 1;
 
