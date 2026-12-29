@@ -1,21 +1,121 @@
+<div align="center">
+
+<a href="https://satyasandeep007.github.io/system-design/"><img src="./shared/preview.png" alt="Learn system design by watching it work. HLD and LLD, free and open source." width="820"></a>
+
 # System design course
 
-A free, friendly course on high level and low level design that you can watch. Every lesson starts with an everyday story, plays the idea step by step, shows it with real numbers, and ends with a short quiz.
+**A free course on high level and low level design that you can watch.**<br>
+100+ animated lessons, a whiteboard for every big system, code that runs, and 300+ interview questions.
 
-[![Two travellers want the same home for the same three nights](./content/design/airbnb.svg)](https://satyasandeep007.github.io/system-design/)
+[![Checks](https://github.com/satyasandeep007/system-design/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/satyasandeep007/system-design/actions/workflows/check.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-2563eb)](./LICENSE)
+[![Pull requests welcome](https://img.shields.io/badge/pull_requests-welcome-16a34a)](./CONTRIBUTING.md)
 
-### [Open the course](https://satyasandeep007.github.io/system-design/)
+### [▶ Open the course](https://satyasandeep007.github.io/system-design/)
 
-- **New to this?** Start with the [two week study plan](https://satyasandeep007.github.io/system-design/guides/study-plan/)
-- **Learn** the HLD and LLD concepts one by one, or follow a learning path
-- **Draw the whiteboard:** every HLD problem has [one big board](https://satyasandeep007.github.io/system-design/design/uber/#whiteboard) with scope, numbers, APIs, architecture, tables and failures. It draws itself step by step and tells you what to say
-- **Watch it being coded:** every LLD problem is [written live](https://satyasandeep007.github.io/system-design/code/lru-cache/#live), from the problem as a comment to running code, with the thinking behind each step
-- **Practise** whole systems such as Uber and WhatsApp, and class design problems such as a parking lot
-- **Interview soon?** Read a [sample interview](https://satyasandeep007.github.io/system-design/guides/mock-interview/), then answer the [question bank](https://satyasandeep007.github.io/system-design/#questions) aloud
-- **Look up a word** in the [dictionary](https://satyasandeep007.github.io/system-design/#words)
-- **Keep track:** finished lessons are remembered in your browser. There is no account and nothing is sent anywhere
+[Where to start](#where-to-start) · [How to study a lesson](#how-to-study-a-lesson) · [Two week plan](#the-two-week-plan) · [All lessons](#all-lessons) · [Contribute](#add-or-fix-a-lesson)
+
+</div>
+
+## What is this?
+
+System design is hard to learn from still pictures, because the interesting part is what **moves**: a request, a copy of the data, a message that arrives twice. So here every idea plays in front of you, one step at a time.
+
+<div align="center">
+<a href="https://satyasandeep007.github.io/system-design/concepts/caching/"><img src="./.github/images/lesson.gif" alt="The caching lesson playing. The app asks Redis and finds nothing, asks the database, saves a copy, and the next reader gets the answer in 1 ms." width="760"></a>
+<br>
+<sub>From the <a href="https://satyasandeep007.github.io/system-design/concepts/caching/">caching lesson</a>. On the site you can pause, step back, change the speed and press any box to read what it does.</sub>
+</div>
+
+<br>
+
+It covers both kinds of design interview:
+
+- **High level design (HLD):** how large systems fit together. Caches, queues, databases, and whole products such as Uber and WhatsApp.
+- **Low level design (LLD):** how the code inside is shaped. Clean classes, SOLID, design patterns, and problems such as a parking lot.
+
+You do not need to know any of it before you start. There is no account and nothing to install, and your progress stays in your own browser.
+
+## Where to start
+
+| You are... | Go here |
+| --- | --- |
+| 🌱 **New to system design** | [Opening a website](https://satyasandeep007.github.io/system-design/concepts/web-request/), then follow the [first path](#four-learning-paths) below |
+| 🗓️ **Preparing with some time left** | The [two week study plan](https://satyasandeep007.github.io/system-design/guides/study-plan/), about 90 minutes a day |
+| ⏰ **In an interview this week** | The [three day version](https://satyasandeep007.github.io/system-design/guides/study-plan/) at the end of the study plan |
+| 🌙 **In an interview tomorrow** | [How to run an HLD interview](https://satyasandeep007.github.io/system-design/guides/hld-interview/), [a sample interview](https://satyasandeep007.github.io/system-design/guides/mock-interview/) and the [cheat sheet](https://satyasandeep007.github.io/system-design/guides/cheat-sheet/) |
+| 🎯 **Here to practise** | The [question bank](https://satyasandeep007.github.io/system-design/#questions). Answer aloud first, then check |
+| 🔎 **Stuck on a word** | The [dictionary](https://satyasandeep007.github.io/system-design/#words) |
+
+### Four learning paths
+
+Go from left to right and stop whenever you like.
+
+**New to system design.** The ideas everything else is built on.<br>
+[Opening a website](https://satyasandeep007.github.io/system-design/concepts/web-request/) → [Latency and throughput](https://satyasandeep007.github.io/system-design/concepts/latency/) → [Scaling](https://satyasandeep007.github.io/system-design/concepts/scaling/) → [Load balancing](https://satyasandeep007.github.io/system-design/concepts/load-balancing/) → [Caching](https://satyasandeep007.github.io/system-design/concepts/caching/) → [SQL and NoSQL](https://satyasandeep007.github.io/system-design/concepts/sql-vs-nosql/) → [Database indexes](https://satyasandeep007.github.io/system-design/concepts/indexing/) → [Replication](https://satyasandeep007.github.io/system-design/concepts/replication/) → [Message queues](https://satyasandeep007.github.io/system-design/concepts/queues/) → [Rate limiting](https://satyasandeep007.github.io/system-design/concepts/rate-limiting/) → [URL shortener](https://satyasandeep007.github.io/system-design/design/url-shortener/)
+
+**HLD round soon.** A focused run before a design interview.<br>
+[How to run an HLD interview](https://satyasandeep007.github.io/system-design/guides/hld-interview/) → [Rough numbers](https://satyasandeep007.github.io/system-design/guides/estimation/) → [Caching](https://satyasandeep007.github.io/system-design/concepts/caching/) → [Sharding](https://satyasandeep007.github.io/system-design/concepts/sharding/) → [Consistency models](https://satyasandeep007.github.io/system-design/concepts/consistency/) → [Idempotency](https://satyasandeep007.github.io/system-design/concepts/idempotency/) → [Pub/sub and Kafka](https://satyasandeep007.github.io/system-design/concepts/pub-sub/) → [Ticket sale](https://satyasandeep007.github.io/system-design/design/ticket-sale/) → [WhatsApp](https://satyasandeep007.github.io/system-design/design/whatsapp/) → [Twitter / X](https://satyasandeep007.github.io/system-design/design/twitter/) → [A sample interview](https://satyasandeep007.github.io/system-design/guides/mock-interview/) → [Cheat sheet](https://satyasandeep007.github.io/system-design/guides/cheat-sheet/)
+
+**LLD round soon.** Classes, patterns and working code.<br>
+[How to run an LLD interview](https://satyasandeep007.github.io/system-design/guides/lld-interview/) → [Class diagrams](https://satyasandeep007.github.io/system-design/lld/class-relations/) → [Single responsibility](https://satyasandeep007.github.io/system-design/lld/single-responsibility/) → [Dependency inversion](https://satyasandeep007.github.io/system-design/lld/dependency-inversion/) → [Strategy](https://satyasandeep007.github.io/system-design/lld/strategy/) → [State](https://satyasandeep007.github.io/system-design/lld/state/) → [Observer](https://satyasandeep007.github.io/system-design/lld/observer/) → [Factory](https://satyasandeep007.github.io/system-design/lld/factory/) → [LRU cache](https://satyasandeep007.github.io/system-design/code/lru-cache/) → [Parking lot](https://satyasandeep007.github.io/system-design/code/parking-lot/) → [Splitwise](https://satyasandeep007.github.io/system-design/code/splitwise/)
+
+**Money and correctness.** Never lose it, never do it twice.<br>
+[Transactions and locks](https://satyasandeep007.github.io/system-design/concepts/transactions/) → [Idempotency](https://satyasandeep007.github.io/system-design/concepts/idempotency/) → [Outbox pattern](https://satyasandeep007.github.io/system-design/concepts/outbox/) → [Saga pattern](https://satyasandeep007.github.io/system-design/concepts/saga/) → [Distributed locks](https://satyasandeep007.github.io/system-design/concepts/distributed-locks/) → [Encryption and hashing](https://satyasandeep007.github.io/system-design/concepts/encryption/) → [Ticket sale](https://satyasandeep007.github.io/system-design/design/ticket-sale/) → [Payment system](https://satyasandeep007.github.io/system-design/design/payments/)
+
+## How to study a lesson
+
+1. **Read the story.** Every concept starts with something from daily life. Caching is a sticky note that saves you a walk to the library.
+2. **Play the animation twice.** First just watch. The second time, stop before each step and guess what comes next.
+3. **Close the page and explain it.** Aloud, in your own words, for one minute. Where you get stuck is what to read again.
+4. **Do the quiz.** Get everything right and the lesson is marked as done.
+5. **Come back** after one day, three days and a week. Two minutes are enough.
+
+## The two week plan
+
+| Days | Topic | Lessons |
+| --- | --- | --- |
+| 1&nbsp;and&nbsp;2 | How the web works | [Opening a website](https://satyasandeep007.github.io/system-design/concepts/web-request/), [TCP, UDP and HTTP](https://satyasandeep007.github.io/system-design/concepts/protocols/), [Latency and throughput](https://satyasandeep007.github.io/system-design/concepts/latency/), [Scaling](https://satyasandeep007.github.io/system-design/concepts/scaling/), [Load balancing](https://satyasandeep007.github.io/system-design/concepts/load-balancing/), [Forward and reverse proxy](https://satyasandeep007.github.io/system-design/concepts/proxies/) |
+| 3&nbsp;and&nbsp;4 | Fast answers and good APIs | [Caching](https://satyasandeep007.github.io/system-design/concepts/caching/), [Cache write patterns](https://satyasandeep007.github.io/system-design/concepts/cache-writes/), [CDN](https://satyasandeep007.github.io/system-design/concepts/cdn/), [REST, GraphQL and gRPC](https://satyasandeep007.github.io/system-design/concepts/api-styles/), [Pagination](https://satyasandeep007.github.io/system-design/concepts/pagination/), [Login and tokens](https://satyasandeep007.github.io/system-design/concepts/authentication/) |
+| 5&nbsp;and&nbsp;6 | Data | [SQL and NoSQL](https://satyasandeep007.github.io/system-design/concepts/sql-vs-nosql/), [Database indexes](https://satyasandeep007.github.io/system-design/concepts/indexing/), [Transactions and locks](https://satyasandeep007.github.io/system-design/concepts/transactions/), [Replication](https://satyasandeep007.github.io/system-design/concepts/replication/), [Sharding](https://satyasandeep007.github.io/system-design/concepts/sharding/), [Consistency models](https://satyasandeep007.github.io/system-design/concepts/consistency/) |
+| 7 | Your first whole system | [How to run an HLD interview](https://satyasandeep007.github.io/system-design/guides/hld-interview/), [Rough numbers](https://satyasandeep007.github.io/system-design/guides/estimation/), [URL shortener](https://satyasandeep007.github.io/system-design/design/url-shortener/) |
+| 8&nbsp;and&nbsp;9 | Background work and failure | [Message queues](https://satyasandeep007.github.io/system-design/concepts/queues/), [Pub/sub and Kafka](https://satyasandeep007.github.io/system-design/concepts/pub-sub/), [Idempotency](https://satyasandeep007.github.io/system-design/concepts/idempotency/), [Outbox pattern](https://satyasandeep007.github.io/system-design/concepts/outbox/), [Rate limiting](https://satyasandeep007.github.io/system-design/concepts/rate-limiting/), [Circuit breaker and retries](https://satyasandeep007.github.io/system-design/concepts/circuit-breaker/) |
+| 10&nbsp;and&nbsp;11 | Classes | [How to run an LLD interview](https://satyasandeep007.github.io/system-design/guides/lld-interview/), [Single responsibility](https://satyasandeep007.github.io/system-design/lld/single-responsibility/), [Dependency inversion](https://satyasandeep007.github.io/system-design/lld/dependency-inversion/), [Strategy](https://satyasandeep007.github.io/system-design/lld/strategy/), [State](https://satyasandeep007.github.io/system-design/lld/state/), [Observer](https://satyasandeep007.github.io/system-design/lld/observer/), [LRU cache](https://satyasandeep007.github.io/system-design/code/lru-cache/), [Parking lot](https://satyasandeep007.github.io/system-design/code/parking-lot/) |
+| 12&nbsp;and&nbsp;13 | Large systems | [Ticket sale](https://satyasandeep007.github.io/system-design/design/ticket-sale/), [WhatsApp](https://satyasandeep007.github.io/system-design/design/whatsapp/), [Twitter / X](https://satyasandeep007.github.io/system-design/design/twitter/), [Payment system](https://satyasandeep007.github.io/system-design/design/payments/) |
+| 14 | A trial run | [A sample interview](https://satyasandeep007.github.io/system-design/guides/mock-interview/), [Cheat sheet](https://satyasandeep007.github.io/system-design/guides/cheat-sheet/), [Uber](https://satyasandeep007.github.io/system-design/design/uber/) |
+
+The [full plan](https://satyasandeep007.github.io/system-design/guides/study-plan/) adds a tip for each day.
+
+## What is inside
+
+| Part | What you learn | What each lesson gives you |
+| --- | --- | --- |
+| [**Guides**](https://satyasandeep007.github.io/system-design/#guides) | How to run the interview, size a system and pick a database | Short reads to use before and between the lessons |
+| [**HLD concepts**](https://satyasandeep007.github.io/system-design/#concepts) | The building blocks of large systems | A story, an animation, an example with numbers, when to use it, what to say, a quiz |
+| [**HLD problems**](https://satyasandeep007.github.io/system-design/#design) | Whole systems, each built around its hardest part | A whiteboard, scope, architecture, APIs, data, failures, interview questions |
+| [**LLD concepts**](https://satyasandeep007.github.io/system-design/#lld) | Clean classes, SOLID and design patterns | The same as an HLD concept, plus code that runs |
+| [**LLD problems**](https://satyasandeep007.github.io/system-design/#code) | Class design problems from start to finish | Requirements, the thinking, the classes, the solution coded live in TypeScript, follow-up questions |
+
+### One whiteboard for every big system
+
+Each HLD problem ends up on one board, the way you would draw it in the interview. Press **Draw it step by step** and it builds itself in order and tells you what to say at each point.
+
+<div align="center">
+<a href="https://satyasandeep007.github.io/system-design/design/uber/#whiteboard"><img src="./.github/images/whiteboard.png" alt="The Uber whiteboard: scope, numbers, APIs, architecture, tables, the hard part, failures, trade-offs and a summary" width="820"></a>
+<br>
+<sub>The <a href="https://satyasandeep007.github.io/system-design/design/uber/#whiteboard">Uber board</a>. Open it to zoom in, go full screen or watch it being drawn.</sub>
+</div>
+
+### Watch it being coded
+
+Every LLD problem is also [written live](https://satyasandeep007.github.io/system-design/code/lru-cache/#live), from the problem as a comment to running code, with the thinking behind each step.
 
 ## All lessons
+
+<details>
+<summary><b>Show the full list, with a link to every lesson</b></summary>
+
+<br>
 
 <!-- lessons -->
 
@@ -62,17 +162,35 @@ Class design problems with code you can run.
 
 <!-- end -->
 
+</details>
+
 ## Run it on your computer
 
 ```bash
 git clone https://github.com/satyasandeep007/system-design.git
 ```
 
-Then open `index.html` in a browser. There is nothing to install.
+Then open `index.html` in a browser. It is plain HTML, CSS and JavaScript, so there is nothing to install or build.
 
 ## Add or fix a lesson
 
-A lesson is one file in `content/`. [CONTRIBUTING.md](./CONTRIBUTING.md) shows how to write one and how to check it. Code samples are run by the checker, so what a page says they print is what they print.
+Found a mistake, or want to explain something better? Pull requests are welcome.
+
+| Path | What is there |
+| --- | --- |
+| `content/` | The lessons, one file each. This is what you edit |
+| `course.mjs` | The order of the lessons and the learning paths |
+| `shared/` | The animation player, the whiteboard, the quiz and the styles |
+| `build.mjs` | Makes the pages, the question bank and the lesson list above |
+| `check.mjs` | Finds broken diagrams, dead links and code that does not print what the page says |
+
+You need Node 24 or newer for the last two:
+
+```bash
+node check.mjs && node build.mjs
+```
+
+[CONTRIBUTING.md](./CONTRIBUTING.md) shows how to write a lesson and describe a diagram.
 
 ## The tutor
 
@@ -82,4 +200,4 @@ The button in the corner opens an AI tutor that has read every lesson and knows 
 
 These are study designs with example numbers. They are not affiliated with the companies they are named after and do not describe their real systems.
 
-[MIT license](./LICENSE). Made by [Satya Sandeep](https://www.satyasandeep.in).
+[MIT license](./LICENSE). Made by [Satya Sandeep](https://www.satyasandeep.in). If the course helped you, a ⭐ helps others find it.
