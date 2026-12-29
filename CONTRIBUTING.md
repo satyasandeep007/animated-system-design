@@ -5,10 +5,10 @@ Every lesson is one file in `content/<track>/`. There is nothing to install. You
 | Track | Folder | What a lesson has |
 | --- | --- | --- |
 | Guides | `content/guides` | Any blocks you like |
-| HLD concepts | `content/concepts` | Diagram, what to know, when to use it, what to say, questions |
-| HLD problems | `content/design` | Scope, size, architecture, hard part, APIs, data, failures, interview |
+| HLD concepts | `content/concepts` | Story, diagram, how it works, an example with numbers, when to use it, what to say, quiz |
+| HLD problems | `content/design` | Scope, size, how it grows, architecture, hard part, APIs, data, failures, interview, quiz |
 | LLD concepts | `content/lld` | The same as a concept, plus code that runs |
-| LLD problems | `content/code` | Requirements, classes, a full solution, follow-up questions |
+| LLD problems | `content/code` | Requirements, the thinking, classes, a full solution, follow-up questions, quiz |
 
 ## Steps
 
@@ -30,6 +30,23 @@ Every lesson is one file in `content/<track>/`. There is nothing to install. You
 5. Commit your lesson together with the pages that `build.mjs` made. Keep commits small: one lesson or one fix each.
 
 To fix a typo, edit the file in `content/`, run `node build.mjs` and commit. Do not edit the `index.html` files, `content/catalog.js` or `content/questions.js`.
+
+## The teaching parts
+
+A reader who has never heard of the topic should understand it from your page alone. The checker tells you if one of these is missing.
+
+| Field | What to write | Used in |
+| --- | --- | --- |
+| `story` | Three pictures from everyday life: `[emoji, title, text]` | Concepts |
+| `link` | One sentence that connects the story to the topic | Concepts |
+| `why` | A few sentences: what goes wrong without it | Concepts |
+| `how` | The steps, in order: `[title, text]` | All but guides |
+| `example` | A small calculation or case with real values: `[title, [line, line, line]]` | Concepts |
+| `real` | Where people meet it | Concepts |
+| `words` | New words, each explained in one line. They also go into the dictionary | Concepts |
+| `oops` | What people often say, and what is better | All but guides |
+| `quiz` | `[question, [right answer, wrong, wrong], why]`. The right one comes first, the page mixes them | All but guides |
+| `remember` | Three short lines to take away | All but guides |
 
 ## How to describe a diagram
 
