@@ -131,6 +131,13 @@ The hold has ended` },
     ['Seats as part of the hall', 'The chair F7 exists once. But F7 on Friday at 8 pm is sold separately from F7 on Saturday.'],
     ['Payment comes after the hold has ended', 'Check the hold again when confirming. If the seat is gone, give the money back.'],
   ],
+  words: [
+    ['Seat lock', 'Another name for the hold: a seat kept for one person for a short time.'],
+    ['Concurrency', 'Many people doing things at the same moment.'],
+    ['Expiry (TTL)', 'The time after which a hold no longer counts.'],
+    ['Lazy expiration', 'Checking whether a hold is over only when someone asks. No timer is needed.'],
+    ['All or nothing', 'Every seat or none. In a database this is a transaction.'],
+  ],
   quiz: [
     ['Three seats are wanted and one was just taken. What do you do?', ['Hold none and say so', 'Hold the two that are free', 'Wait for the third'], 'People want to sit together. All or none.'],
     ['Why an end time and not a timer?', ['It still works after a restart', 'It is more exact', 'It uses more memory'], 'Timers live in memory and die with the program.'],

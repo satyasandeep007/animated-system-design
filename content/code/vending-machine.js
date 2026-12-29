@@ -25,8 +25,8 @@ lesson({
   needs: ['Take money, let the customer choose, give the item and the change', 'Handle: not enough money, sold out, cancel', 'Never take money without giving something', 'Staff can refill it'],
   ask: ['Which coins and notes?', 'Card payments too?', 'What if there is no change left?', 'One item per payment, or several?'],
   classes: [
-    ['VendingMachine', 'class', ['state', 'money', 'slots'], ['insert(amount)', 'choose(code)', 'cancel()'], 'Passes every action to the current state.'],
-    ['State', 'interface', [], ['insert, choose, cancel'], 'One answer for each action, in every state.'],
+    ['VendingMachine', 'class', ['state', 'money', 'slots'], ['insertMoney(amount)', 'selectItem(code)', 'cancel()'], 'Passes every action to the current state.'],
+    ['State', 'interface', [], ['insertMoney, selectItem, cancel'], 'One answer for each action, in every state.'],
     ['Waiting, HasMoney', 'classes', [], [], 'Each only knows its own rules.'],
     ['Slot', 'type', ['name, price, count'], [], ''],
   ],
@@ -58,22 +58,22 @@ type Slot = { name: string; price: number; count: number };
 //@ 2
 // What can happen to the machine. Each state answers in its own way.
 interface State {
-  insert(m: Machine, amount: number): string;
-  choose(m: Machine, code: string): string;
-  cancel(m: Machine): string;
+  insertMoney(m: VendingMachine, amount: number): string;
+  selectItem(m: VendingMachine, code: string): string;
+  cancel(m: VendingMachine): string;
 }
 
 //@ 4
 // Nobody has paid yet.
 const waiting: State = {
   // The first money: from now on the other state answers.
-  insert(m, amount) {
+  insertMoney(m, amount) {
     m.money = amount;
     m.state = hasMoney;
     return 'you have ' + amount;
   },
   // Without money a choice only shows the price.
-  choose(m, code) {
+  selectItem(m, code) {
     return 'price is ' + m.slot(code).price;
   },
   // There is nothing to give back.
@@ -86,12 +86,12 @@ const waiting: State = {
 // Someone has paid and may choose.
 const hasMoney: State = {
   // More money is added to what is there.
-  insert(m, amount) {
+  insertMoney(m, amount) {
     m.money += amount;
     return 'you have ' + m.money;
   },
   // Check everything first, then change things.
-  choose(m, code) {
+  selectItem(m, code) {
     const slot = m.slot(code);
     if (slot.count === 0) return slot.name + ' is sold out';
     if (m.money < slot.price) return 'add ' + (slot.price - m.money);
@@ -114,7 +114,7 @@ const hasMoney: State = {
 
 //@ 1
 // The box itself. It asks its state what to do.
-class Machine {
+class VendingMachine {
 //@ 1-2
 
 //@ 3
@@ -130,18 +130,18 @@ class Machine {
   }
 
   // The three buttons. They only pass the question on.
-  insert(amount: number) { return this.state.insert(this, amount); }
-  choose(code: string) { return this.state.choose(this, code); }
+  insertMoney(amount: number) { return this.state.insertMoney(this, amount); }
+  selectItem(code: string) { return this.state.selectItem(this, code); }
   cancel() { return this.state.cancel(this); }
 //@ 1
 }
 //@ 7
 
-const m = new Machine(new Map([['A1', { name: 'cola', price: 30, count: 1 }]]));
-console.log(m.choose('A1'));                       // no money: only the price
-console.log(m.insert(20), '|', m.choose('A1'));    // not enough
-console.log(m.insert(30), '|', m.choose('A1'));    // enough, with change
-console.log(m.insert(50), '|', m.choose('A1'), '|', m.cancel()); // sold out, so take it back`, out: `price is 30
+const m = new VendingMachine(new Map([['A1', { name: 'cola', price: 30, count: 1 }]]));
+console.log(m.selectItem('A1')); // no money: only the price
+console.log(m.insertMoney(20), '|', m.selectItem('A1')); // not enough
+console.log(m.insertMoney(30), '|', m.selectItem('A1')); // enough, with change
+console.log(m.insertMoney(50), '|', m.selectItem('A1'), '|', m.cancel()); // sold out, so take it back`, out: `price is 30
 you have 20 | add 10
 you have 50 | cola and 20 back
 you have 50 | cola is sold out | 50 back` },
@@ -156,6 +156,12 @@ you have 50 | cola is sold out | 50 back` },
     ['Booleans such as hasMoney and isSoldOut', 'They allow mixes that make no sense. One state field cannot.'],
     ['Taking the money before checking the change', 'If you cannot give change, say so before the item falls.'],
     ['Money as a decimal number', '0.1 + 0.2 is not exactly 0.3 in a computer. Count in whole cents or paise.'],
+  ],
+  words: [
+    ['State pattern', 'Each state is an object that knows what every button does in it.'],
+    ['Finite state machine', 'A fixed set of states and the allowed ways between them.'],
+    ['Transition', 'Going from one state to another.'],
+    ['Context', 'The object whose state changes. Here it is the machine.'],
   ],
   quiz: [
     ['Someone presses a button without paying. Who answers?', ['The waiting state', 'The slot', 'The payment company'], 'Each state has an answer for each action.'],

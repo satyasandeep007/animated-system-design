@@ -18,7 +18,7 @@ lesson({
   needs: ['allow(user) answers yes or no', 'A limit per user', 'Bursts up to a set size', 'Little memory, also with a million users', 'Tell the caller how long to wait'],
   ask: ['Is a short burst fine, or must it be smooth?', 'One server or many?', 'Different limits for different plans?', 'What should happen if the limiter itself fails?'],
   classes: [
-    ['RateLimiter', 'interface', [], ['allow(user): Answer'], 'All that callers know.'],
+    ['RateLimiter', 'interface', [], ['allow(user): RateLimitResult'], 'All that callers know.'],
     ['TokenBucketLimiter', 'class', ['size, perSecond', 'buckets: Map'], ['allow(user)'], 'Two numbers per user.'],
     ['SlidingWindowLimiter', 'class', ['limit, windowMs', 'times: Map'], ['allow(user)'], 'Exact, but keeps a time for every call.'],
   ],
@@ -44,10 +44,10 @@ lesson({
 // wait.
 
 //@ 2
-type Answer = { ok: boolean; retryAfterMs: number };
+type RateLimitResult = { ok: boolean; retryAfterMs: number };
 
 // The program knows only this. How we count can change.
-interface RateLimiter { allow(user: string): Answer; }
+interface RateLimiter { allow(user: string): RateLimitResult; }
 
 //@ 1-1
 class Limiter {
@@ -61,7 +61,7 @@ class TokenBucketLimiter implements RateLimiter {
 
   // Fill the bucket for the time that has passed, then try to take a token.
 //@ 4
-  allow(user: string): Answer {
+  allow(user: string): RateLimitResult {
     const now = this.now();
     const b = this.buckets.get(user) ?? { tokens: this.size, at: now }; // a new user starts full
     b.tokens = Math.min(this.size, b.tokens + (now - b.at) / 1000 * this.perSecond);
@@ -86,7 +86,7 @@ class SlidingWindowLimiter implements RateLimiter {
   constructor(private limit: number, private windowMs: number, private now: () => number) {}
 
   // Forget old times, then count what is left.
-  allow(user: string): Answer {
+  allow(user: string): RateLimitResult {
     const now = this.now();
     const recent = (this.times.get(user) ?? []).filter(t => t > now - this.windowMs);
     const ok = recent.length < this.limit;
@@ -122,6 +122,13 @@ window ok ok ok no | wait 3000 | 2 s later no no no` },
     ['A timer that fills all buckets each second', 'A million users mean a million updates a second for nothing. Work it out when someone calls.'],
     ['Date.now() deep in the code', 'Hand in a clock, or your tests have to wait for real.'],
     ['A map that only grows', 'A bucket that is full again can be thrown away. A new one is the same.'],
+  ],
+  words: [
+    ['Token bucket', 'Tokens drip in, each request takes one. Allows short bursts.'],
+    ['Leaky bucket', 'Requests leave at an even speed. Smooths out bursts.'],
+    ['Fixed window', 'Count for each full minute. Simple, but lets through double at the edge.'],
+    ['Sliding window log', 'Remember the time of each request. This is the second one we wrote.'],
+    ['Retry-After', 'The HTTP header that says how long to wait. It goes with status 429.'],
   ],
   quiz: [
     ['Size 5, 1 token a second. The bucket is empty, and 3 seconds pass. How many calls may come through at once?', ['3', '5', '1'], 'Three tokens have come in since then.'],

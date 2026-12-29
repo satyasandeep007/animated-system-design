@@ -4,7 +4,7 @@ lesson({
   stage: sketch({
     label: 'A scheduler with tasks sorted by time and two workers',
     map: ['app sched clock', '. heap .', 'w1 ready w2'],
-    boxes: { app: 'client:Your code', sched: ['service:Scheduler', 'Looks only at the first task.'], clock: ['edge:Clock', 'Handed in from outside, so tests can move it.'], heap: ['cells:By time =', 'A heap: the earliest task is always in front.'], ready: ['queue:Ready to run', 'Tasks whose time has come.'], w1: 'service:Worker 1', w2: 'service:Worker 2' },
+    boxes: { app: 'client:Your code', sched: ['service:Scheduler', 'Looks only at the first task.'], clock: ['edge:Clock', 'Handed in from outside, so tests can move it.'], heap: ['cells:By time =', 'A min heap: the earliest task is always in front.'], ready: ['queue:Ready to run', 'Tasks whose time has come.'], w1: 'service:Worker 1', w2: 'service:Worker 2' },
     wires: 'app-sched sched-clock sched-heap heap-ready ready-w1 ready-w2',
     flows: [
       { name: 'Wait and run', steps: [
@@ -28,7 +28,7 @@ lesson({
   needs: ['Run a task once at a time', 'Run a task again and again', 'Cancel a task', 'A failing task must not stop the others', 'Wait without using the processor'],
   ask: ['How exact must it be: a second or a millisecond?', 'What if a task is still running when its next turn comes?', 'Must tasks survive a restart?', 'One machine or many?'],
   classes: [
-    ['Scheduler', 'class', ['heap', 'clock'], ['at(time, run)', 'every(ms, run)', 'cancel(id)', 'tick()'], 'tick() runs all that is due and returns when to come back.'],
+    ['TaskScheduler', 'class', ['heap', 'clock'], ['schedule(time, run)', 'every(ms, run)', 'cancel(id)', 'tick()'], 'tick() runs all that is due and returns when to come back.'],
     ['Task', 'type', ['id, time, run', 'every?', 'cancelled'], [], ''],
     ['MinHeap', 'class', ['items'], ['push', 'pop', 'peek'], 'The smallest is in front. Adding and taking cost about log n steps.'],
   ],
@@ -55,7 +55,7 @@ lesson({
 // Run tasks at a certain time, some of them again and again. Tasks can be cancelled.
 
 //@ 2
-// A heap: the smallest item is always in front. Adding and taking are quick.
+// A min heap: the smallest item is always in front. Adding and taking are quick.
 class MinHeap<T> {
   private a: T[] = [];
   constructor(private before: (x: T, y: T) => boolean) {}
@@ -102,7 +102,7 @@ type Task = { id: number; time: number; run: () => void; every?: number; cancell
 
 //@ 1
 // Knows all tasks and runs them when their time has come.
-class Scheduler {
+class TaskScheduler {
 //@ 1-4
 
 //@ 5
@@ -114,7 +114,7 @@ class Scheduler {
 
 //@ 6
   // Run once at this time. Returns a number to cancel it with.
-  at(time: number, run: () => void, every?: number) {
+  schedule(time: number, run: () => void, every?: number) {
     const task: Task = { id: this.nextId++, time, run, every };
     this.tasks.set(task.id, task);
     this.heap.push(task);
@@ -123,7 +123,7 @@ class Scheduler {
 
   // Run again and again, the first time after one round.
   every(ms: number, run: () => void) {
-    return this.at(this.now() + ms, run, ms);
+    return this.schedule(this.now() + ms, run, ms);
   }
 
 //@ 7
@@ -152,11 +152,11 @@ class Scheduler {
 //@ 9
 
 let now = 0;
-const s = new Scheduler(() => now);
-s.at(50, () => console.log(now, 'mail'));
-s.at(10, () => { throw new Error('no network'); });
+const s = new TaskScheduler(() => now);
+s.schedule(50, () => console.log(now, 'mail'));
+s.schedule(10, () => { throw new Error('no network'); });
 const backup = s.every(30, () => console.log(now, 'backup'));
-const never = s.at(40, () => console.log('never seen'));
+const never = s.schedule(40, () => console.log('never seen'));
 s.cancel(never);
 // Do not wait, jump from task to task.
 for (let next = s.tick(); next !== undefined && next <= 60; next = s.tick()) now = next;
@@ -178,6 +178,13 @@ left: undefined` },
     ['while (true) { if (due) run(); }', 'This uses a whole processor core for waiting. Sleep until the time of the first task.'],
     ['Not waking up for an earlier task', 'A new task for 10:02 has to shorten the sleep until 10:03. This bug is found in many first solutions.'],
     ['One slow task blocks everything', 'Run tasks in a pool of workers and set a time limit.'],
+  ],
+  words: [
+    ['Priority queue', 'A list from which you always take the most important item first.'],
+    ['Min heap', 'The usual way to build it. The smallest item is on top, and adding takes O(log n).'],
+    ['Fixed rate', 'The next run is planned from the time the last one was due.'],
+    ['Fixed delay', 'The next run is planned from the time the last one ended.'],
+    ['Worker pool', 'Some workers that share all jobs.'],
   ],
   quiz: [
     ['Why is looking at the first task enough?', ['It is the earliest, so if it is not due, none is', 'The others are not ready', 'There is only one task'], 'This saves all the other looks.'],

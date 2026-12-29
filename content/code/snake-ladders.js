@@ -124,6 +124,11 @@ winner: Asha` },
     ['Math.random() inside the game', 'Then you cannot test it. Hand the dice in from outside.'],
     ['No check of the board', 'A jump from 10 to 20 and one from 20 to 10 would go round for ever. Check at the start.'],
   ],
+  words: [
+    ['Dependency injection', 'The dice is handed in from outside, so a test can choose the numbers.'],
+    ['Single responsibility', 'The board knows the jumps, the dice the numbers, the game the turns.'],
+    ['Entity', 'A thing from the problem that becomes a class, such as player or board.'],
+  ],
   quiz: [
     ['A player is on 97 and rolls a 5. The roll must be exact. What happens?', ['They stay on 97', 'They win', 'They go to 98'], '97 + 5 = 102 is beyond 100.'],
     ['Why hand in the dice?', ['So a test can choose the rolls', 'To save memory', 'To make it more random'], 'The same reason as with clocks: control what is random.'],

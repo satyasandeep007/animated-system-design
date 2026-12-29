@@ -117,6 +117,11 @@ winner: X` },
     ['Forgetting the draw', 'If the number of moves is N x N and nobody has won, it is a draw. Check for the win first, because the last move can win.'],
     ['Checking the diagonals on every move', 'Only cells with row = col are on one, and only cells with row + col = N - 1 are on the other.'],
   ],
+  words: [
+    ['Encapsulation', 'The board is private, so every move goes through play() and its checks.'],
+    ['O(1)', 'The work stays the same, however big the board is.'],
+    ['Time and space tradeoff', 'A few counters more, and no need to look through whole rows.'],
+  ],
   quiz: [
     ['On a 3 x 3 board the count of row 1 is +3. What does it mean?', ['X has won', 'O has won', 'The row is empty'], 'Three times +1. For O it would be -3.'],
     ['Which cell lies on both diagonals of a 3 x 3 board?', ['The middle', 'Every corner', 'None'], 'Row 1, column 1: row = col, and 1 + 1 = 2 = N - 1.'],

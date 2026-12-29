@@ -31,7 +31,7 @@ lesson({
   classes: [
     ['Entry', 'interface', ['name'], ['size()'], 'What files and folders have in common.'],
     ['FileNode', 'class', ['text'], ['size()'], 'A leaf.'],
-    ['Folder', 'class', ['children: Map<name, Entry>'], ['size()'], 'A map, so finding a name takes one step.'],
+    ['Directory', 'class', ['children: Map<name, Entry>'], ['size()'], 'A map, so finding a name takes one step.'],
     ['FileSystem', 'class', ['root'], ['mkdir, write, read', 'list, size, find'], 'The only class that knows about paths.'],
   ],
   why: [
@@ -70,7 +70,7 @@ class FileNode implements Entry {
 }
 
 // A folder has entries, and those can be folders again.
-class Folder implements Entry {
+class Directory implements Entry {
   children = new Map<string, Entry>();
   constructor(public name: string) {}
   // Ask each child. A folder asks its own children in turn.
@@ -91,7 +91,7 @@ class FileSystem {
 //@ 1-2
 
 //@ 3
-  private root = new Folder('');
+  private root = new Directory('');
 
   // Make a folder, and the folders above it if they are missing.
 //@ 6
@@ -105,7 +105,7 @@ class FileSystem {
   write(path: string, text: string) {
     const { folder, name } = this.parent(path);
     const old = folder.children.get(name);
-    if (old instanceof Folder) throw new Error(path + ' is a folder');
+    if (old instanceof Directory) throw new Error(path + ' is a folder');
     if (old instanceof FileNode) old.text = text;
     else folder.children.set(name, new FileNode(name, text));
   }
@@ -125,7 +125,7 @@ class FileSystem {
 //@ 7
   list(path: string) {
     return [...this.walk(split(path)).children.values()]
-      .map(e => e instanceof Folder ? e.name + '/' : e.name)
+      .map(e => e instanceof Directory ? e.name + '/' : e.name)
       .sort();
   }
 
@@ -137,9 +137,9 @@ class FileSystem {
 //@ 3
   // Search the whole tree. The rule says which files we want.
 //@ 8
-  *find(rule: (f: FileNode) => boolean, at: Folder = this.root, path = ''): Generator<string> {
+  *find(rule: (f: FileNode) => boolean, at: Directory = this.root, path = ''): Generator<string> {
     for (const e of at.children.values()) {
-      if (e instanceof Folder) yield* this.find(rule, e, path + '/' + e.name);
+      if (e instanceof Directory) yield* this.find(rule, e, path + '/' + e.name);
       else if (e instanceof FileNode && rule(e)) yield path + '/' + e.name;
     }
   }
@@ -155,13 +155,13 @@ class FileSystem {
 
 //@ 4
   // Go down one folder at a time, from the root.
-  private walk(parts: string[], create = false): Folder {
+  private walk(parts: string[], create = false): Directory {
     let here = this.root;
     for (const part of parts) {
       let next = here.children.get(part);
-      if (!next && create) here.children.set(part, next = new Folder(part));
+      if (!next && create) here.children.set(part, next = new Directory(part));
       if (!next) throw new Error('not found: ' + part);
-      if (!(next instanceof Folder)) throw new Error('not a folder: ' + part);
+      if (!(next instanceof Directory)) throw new Error('not a folder: ' + part);
       here = next;
     }
     return here;
@@ -197,6 +197,12 @@ not a folder: plan.txt` },
     ['Storing the full path in each file', 'Then renaming a folder means changing everything under it. Keep only the name, and the place gives the path.'],
     ['Cutting the path again in each method', 'One walk() for all. Otherwise "//" or a slash at the end works in one place and not in another.'],
     ['Moving a folder into itself', 'Before a move, check that the target is not inside the folder. Else that part of the tree is lost.'],
+  ],
+  words: [
+    ['Composite pattern', 'A file and a directory can be used in the same way.'],
+    ['Path traversal', 'Walking down the path part by part.'],
+    ['Recursion', 'A method that calls itself, here for each directory inside.'],
+    ['Generator', 'A function that gives out results one by one.'],
   ],
   quiz: [
     ['A folder is renamed. How many files must be changed?', ['None', 'All in it', 'Only the large ones'], 'Files know only their own name.'],

@@ -1,5 +1,5 @@
 lesson({
-  id: 'meeting-rooms', title: 'Meeting room scheduler', line: 'Two meetings clash when each starts before the other ends',
+  id: 'meeting-rooms', title: 'Meeting room scheduler', line: 'Two meetings overlap when each starts before the other ends',
   idea: 'One line of logic does most of the work: a.start < b.end and b.start < a.end.',
   stage: sketch({
     label: 'Meetings placed into two rooms',
@@ -16,9 +16,9 @@ lesson({
   needs: ['Book a room for a time and a number of people', 'Never book a room twice at the same time', 'Pick a room for the user', 'Cancel a meeting'],
   ask: ['Do meetings repeat every week?', 'Do rooms need extras, such as a screen?', 'Are there different time zones?', 'Time to clean between meetings?'],
   classes: [
-    ['Scheduler', 'class', ['rooms'], ['book(who, slot, people)', 'cancel(meeting)'], ''],
+    ['MeetingScheduler', 'class', ['rooms'], ['book(who, slot, people)', 'cancel(meeting)'], ''],
     ['Room', 'class', ['name, seats', 'meetings, sorted by start'], ['isFree(slot)', 'add(meeting)'], ''],
-    ['Slot', 'type', ['start', 'end (not included)'], [], 'Saying that the end is not included removes a whole group of bugs.'],
+    ['TimeSlot', 'type', ['start', 'end (not included)'], [], 'Saying that the end is not included removes a whole group of bugs.'],
   ],
   why: [
     ['Sorted meetings', 'With binary search you only need to compare with the neighbours. The code below checks them all, which is fine for one room and one day.'],
@@ -29,7 +29,7 @@ lesson({
     // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
     steps: [
       ['Write the problem down', 'I ask: may one meeting end at 11 and the next start at 11? Yes. So the end does not belong to the meeting.'],
-      ['When do two meetings clash?', 'I draw two bars. They touch if each one starts before the other one ends. It is one line, and everything else needs it.'],
+      ['When do two meetings overlap?', 'I draw two bars. They touch if each one starts before the other one ends. It is one line, and everything else needs it.'],
       ['A room', 'A room has its own list of meetings and answers one question: are you free then?'],
       ['Book', 'I sort the rooms from small to large. So the first one that fits and is free is also the smallest. Two people do not get the big hall.'],
       ['How many rooms do we need?', 'This is the usual next question. I walk through the day: a start is +1, an end is -1. The highest number is the answer.'],
@@ -41,11 +41,11 @@ lesson({
 // twice at the same time.
 
 //@ 2
-type Slot = { start: number; end: number }; // the end does not belong to it
-type Meeting = Slot & { who: string };
+type TimeSlot = { start: number; end: number }; // the end does not belong to it
+type Meeting = TimeSlot & { who: string };
 
 // Two slots clash if each one starts before the other one ends.
-const clash = (a: Slot, b: Slot) => a.start < b.end && b.start < a.end;
+const overlaps = (a: TimeSlot, b: TimeSlot) => a.start < b.end && b.start < a.end;
 
 //@ 3
 // One room with its meetings.
@@ -54,8 +54,8 @@ class Room {
   constructor(readonly name: string, readonly seats: number) {}
 
   // Free means: no meeting clashes with this slot.
-  isFree(s: Slot) {
-    return !this.meetings.some(m => clash(m, s));
+  isFree(s: TimeSlot) {
+    return !this.meetings.some(m => overlaps(m, s));
   }
 
   // Check again here, so a room can never be booked twice.
@@ -73,7 +73,7 @@ class Room {
 
 //@ 1
 // Finds a room for you.
-class Scheduler {
+class MeetingScheduler {
 //@ 1-3
 
 //@ 4
@@ -85,7 +85,7 @@ class Scheduler {
   }
 
   // Take the first room that is big enough and free.
-  book(who: string, slot: Slot, people: number) {
+  book(who: string, slot: TimeSlot, people: number) {
     if (slot.start >= slot.end) throw new Error('It must end after it starts');
     const room = this.rooms.find(r => r.seats >= people && r.isFree(slot));
     if (!room) return who + ': no room';
@@ -97,7 +97,7 @@ class Scheduler {
 //@ 5
 
 // How many rooms are needed at the busiest moment? A start is +1, an end is -1.
-function roomsNeeded(slots: Slot[]) {
+function minMeetingRooms(slots: TimeSlot[]) {
   const events = slots
     .flatMap(s => [[s.start, 1], [s.end, -1]])
     .sort((a, b) => a[0] - b[0] || a[1] - b[1]); // at the same time, ends come first
@@ -110,19 +110,19 @@ function roomsNeeded(slots: Slot[]) {
 }
 //@ 6
 
-const s = new Scheduler([new Room('Blue', 10), new Room('Red', 4)]);
+const s = new MeetingScheduler([new Room('Blue', 10), new Room('Red', 4)]);
 console.log(s.book('Asha', { start: 9, end: 11 }, 3));
 console.log(s.book('Ben', { start: 10, end: 12 }, 3));  // Red is taken, so Blue
 console.log(s.book('Chen', { start: 10, end: 11 }, 2)); // both are taken
 console.log(s.book('Asha', { start: 11, end: 12 }, 2)); // Red is free again at 11
 const day = [{ start: 9, end: 11 }, { start: 10, end: 12 }, { start: 11, end: 13 }];
-console.log('rooms needed:', roomsNeeded(day));`, out: `Asha: Red
+console.log('rooms needed:', minMeetingRooms(day));`, out: `Asha: Red
 Ben: Blue
 Chen: no room
 Asha: Red
 rooms needed: 2` },
   how: [
-    ['When do two meetings clash?', 'A starts before B ends, and B starts before A ends. Draw it once and you will never forget it.'],
+    ['When do two meetings overlap?', 'A starts before B ends, and B starts before A ends. Draw it once and you will never forget it.'],
     ['Leave out the end', '10 to 11 and 11 to 12 do not clash. So the end is not part of the meeting: start < end of the other, with < and not <=.'],
     ['Let the room answer', 'room.isFree(slot) looks at its own meetings. Nobody else needs to know how they are stored.'],
     ['Choose a room', 'Of all that are free and big enough, take the smallest. The large ones stay free for large groups.'],
@@ -132,6 +132,12 @@ rooms needed: 2` },
     ['Listing every way to clash', 'Starts inside, ends inside, covers all, ... You will forget one. The short rule covers them all.'],
     ['Saving local time', 'Save the moment in UTC, plus the time zone of the meeting for those that repeat.'],
     ['Checking and saving in two steps', 'Two people both see "free". Do both under one lock or in one database step.'],
+  ],
+  words: [
+    ['Interval overlap', 'Two times that share at least one moment.'],
+    ['Half-open interval', 'The start belongs to it, the end does not. Written as [9, 11).'],
+    ['Sweep line', 'Going through all starts and ends in order and counting.'],
+    ['Best fit', 'The smallest room that is big enough.'],
   ],
   quiz: [
     ['One meeting is 10 to 11. Which one clashes?', ['10:30 to 11:30', '11 to 12', '9 to 10'], '10:30 is before 11, and 10 is before 11:30.'],

@@ -134,6 +134,13 @@ floor 3 gets L2` },
     ['Forgetting the direction of a call', 'Someone who wants to go down should not be picked up on the way up. Ask if the floor buttons have two directions.'],
     ['The lift chooses for the building', 'A lift knows only itself. The dispatcher sees all.'],
   ],
+  words: [
+    ['SCAN', 'Go on in one direction and serve all stops, then turn round. Also called the elevator algorithm.'],
+    ['LOOK', 'Like SCAN, but turn at the last wanted floor and not at the end of the building.'],
+    ['Hall call and car call', 'A button on the floor, and a button inside the elevator.'],
+    ['Dispatching', 'Choosing which elevator goes to a call.'],
+    ['Starvation', 'Someone waits for ever because others are always served first.'],
+  ],
   quiz: [
     ['The lift is at 3, going up, with stops at 5, 1 and 8. In which order?', ['5, 8, 1', '1, 5, 8', '5, 1, 8'], 'First everything on the way up, then turn.'],
     ['What is wrong with always choosing the nearest stop?', ['Some people may wait for ever', 'It needs too much memory', 'It breaks the motor'], 'New calls close by keep coming in between.'],

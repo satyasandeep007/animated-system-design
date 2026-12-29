@@ -20,7 +20,7 @@ lesson({
   ask: ['Are there groups?', 'More than one currency?', 'What happens to the last cent when 100 is split by 3?', 'Can an expense be edited later?'],
   classes: [
     ['Expense', 'type', ['paidBy', 'amount (cents)', 'parts: Map<person, cents>'], [], 'The parts always add up to the amount.'],
-    ['Split', 'type', [], ['(amount) => parts'], 'Equal, exact, percent. A strategy.'],
+    ['SplitStrategy', 'type', [], ['(amount) => shares'], 'Equal, exact, percent. A strategy.'],
     ['Group', 'class', ['expenses'], ['add(expense)', 'balances()', 'settle()'], 'Balances are worked out from the expenses.'],
   ],
   why: [
@@ -46,23 +46,23 @@ lesson({
 
 //@ 2
 // All money is in whole cents, so nothing is lost by rounding.
-type Parts = Map<string, number>; // person to cents
-type Split = (amount: number) => Parts;
+type Shares = Map<string, number>; // person to cents
+type SplitStrategy = (amount: number) => Shares;
 
 //@ 3
 // Everyone pays the same. The first few take the spare cents.
-const equally = (people: string[]): Split => amount => {
+const equally = (people: string[]): SplitStrategy => amount => {
   const base = Math.floor(amount / people.length);
   const extra = amount % people.length;
   return new Map(people.map((p, i) => [p, base + (i < extra ? 1 : 0)]));
 };
 
 //@ 4
-// Someone typed in the parts, so check that they add up.
-const exactly = (parts: Record<string, number>): Split => amount => {
-  const sum = Object.values(parts).reduce((a, b) => a + b, 0);
-  if (sum !== amount) throw new Error('Parts add up to ' + sum + ', not ' + amount);
-  return new Map(Object.entries(parts));
+// Someone typed in the shares, so check that they add up.
+const exactly = (shares: Record<string, number>): SplitStrategy => amount => {
+  const sum = Object.values(shares).reduce((a, b) => a + b, 0);
+  if (sum !== amount) throw new Error('Shares add up to ' + sum + ', not ' + amount);
+  return new Map(Object.entries(shares));
 };
 
 //@ 1
@@ -71,11 +71,11 @@ class Group {
 //@ 1-4
 
 //@ 5
-  private expenses: { paidBy: string; amount: number; parts: Parts }[] = [];
+  private expenses: { paidBy: string; amount: number; shares: Shares }[] = [];
 
   // Save one expense with the part of each person.
-  add(paidBy: string, amount: number, split: Split) {
-    this.expenses.push({ paidBy, amount, parts: split(amount) });
+  add(paidBy: string, amount: number, split: SplitStrategy) {
+    this.expenses.push({ paidBy, amount, shares: split(amount) });
   }
 
   // Plus means you get money back, minus means you owe.
@@ -85,7 +85,7 @@ class Group {
     const change = (p: string, by: number) => b.set(p, (b.get(p) ?? 0) + by);
     for (const e of this.expenses) {
       change(e.paidBy, e.amount);
-      for (const [person, part] of e.parts) change(person, -part);
+      for (const [person, part] of e.shares) change(person, -part);
     }
     return b;
   }
@@ -124,12 +124,12 @@ try {
 Chen pays Asha 4000
 Chen pays Ben 1000
 3334 + 3333 + 3333
-Parts add up to 400, not 500` },
+Shares add up to 400, not 500` },
   how: [
     ['Take a real evening', 'Asha pays 900 for three. Ben pays 300 for himself and Asha. Work it out by hand first.'],
     ['See what is the truth', 'The list of expenses. Balances can always be worked out from it, so do not save them as a second truth.'],
     ['One number per person', 'Paid minus own share. Asha: 900 - 300 - 150 = +450. Ben: 300 - 300 - 150 = -150. Chen: -300. The sum is always 0.'],
-    ['Ways to split are strategies', 'Equal, exact, percent. Each takes the amount and returns the parts, which must add up exactly.'],
+    ['Ways to split are strategies', 'Equal, exact, percent. Each takes the amount and returns the shares, which must add up exactly.'],
     ['Settle with few payments', 'The one who owes most pays the one who gets most. One of them is then at zero. Repeat. That needs at most N - 1 payments.'],
   ],
   oops: [
@@ -137,12 +137,18 @@ Parts add up to 400, not 500` },
     ['Losing a cent', '100.00 split by 3 is 33.34, 33.33 and 33.33. Someone gets the extra cent, and the sum stays right.'],
     ['"My way always gives the fewest payments"', 'It gives few. Finding the true minimum is a hard problem. Say that honestly.'],
   ],
+  words: [
+    ['Simplify debts', 'Fewer payments that end in the same balances. This is how the Splitwise app calls it.'],
+    ['Greedy algorithm', 'Always take the best next step. Here: the biggest debt and the biggest credit.'],
+    ['Net balance', 'What you paid minus your share.'],
+    ['Minor units', 'Cents or paise as whole numbers, so nothing is lost by rounding.'],
+  ],
   quiz: [
     ['What is the sum of all balances in a group?', ['0', 'The total spent', 'The number of people'], 'What one person gets back, others owe.'],
-    ['10,000 paise split by 3. Which result is right?', ['3334, 3333, 3333', '3333, 3333, 3333', '3333.33 three times'], 'The parts must add up to 10,000.'],
+    ['10,000 paise split by 3. Which result is right?', ['3334, 3333, 3333', '3333, 3333, 3333', '3333.33 three times'], 'The shares must add up to 10,000.'],
     ['How many payments does the simple method need for 5 people at most?', ['4', '10', '5'], 'Each payment brings at least one person to zero, and the last one does it for two.'],
   ],
-  remember: ['Expenses are the truth, balances are worked out.', 'Whole cents, and the parts add up exactly.', 'Biggest debt to biggest credit, again and again.'],
+  remember: ['Expenses are the truth, balances are worked out.', 'Whole cents, and the shares add up exactly.', 'Biggest debt to biggest credit, again and again.'],
   questions: [
     ['Is this the smallest number of payments?', 'Not always. The greedy way needs at most N - 1 payments. Finding the true minimum is NP-hard, because you must find groups that add up to zero. For a few friends, greedy is fine.'],
     ['How do you add currencies?', 'Keep one balance per currency. Convert only when settling, and save the rate that was used.'],

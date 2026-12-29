@@ -137,7 +137,7 @@ class Board {
 //@ 7
 
   // Can any piece of the other side reach the king?
-  inCheck(white: boolean) {
+  isInCheck(white: boolean) {
     const king = [...this.squares].find(([, p]) => p.letter === 'K' && p.white === white)![0];
     return [...this.squares].some(([s, p]) =>
       p.white !== white && p.targets(this, parse(s)).some(t => name(t) === king));
@@ -161,13 +161,13 @@ class Game {
     if (!piece || piece.white !== this.whiteTurn) return 'not your piece';
     if (!piece.targets(this.board, parse(from)).some(t => name(t) === to)) return 'not possible';
     const undo = this.board.move(parse(from), parse(to));
-    if (this.board.inCheck(this.whiteTurn)) {
+    if (this.board.isInCheck(this.whiteTurn)) {
       undo();
       return 'your king would be in check';
     }
     this.undos.push(undo);
     this.whiteTurn = !this.whiteTurn;
-    return this.board.inCheck(this.whiteTurn) ? 'check' : 'ok';
+    return this.board.isInCheck(this.whiteTurn) ? 'check' : 'ok';
   }
 
   // Take back the last move.
@@ -207,6 +207,13 @@ ok` },
     ['Piece.canMove() that also checks turns and check', 'Then each piece needs the whole game. Let it return its squares, and let the game decide.'],
     ['A class for each square with colour and position', 'A square is two numbers. The colour is only for drawing.'],
     ['Forgetting that a move can expose your own king', 'That is the test interviewers like most. Try the move and look.'],
+  ],
+  words: [
+    ['Polymorphism', 'One call, targets(), and each kind of piece answers in its own way.'],
+    ['Command pattern', 'A move saved so that it can be taken back.'],
+    ['Checkmate', 'The king is in check and no move helps.'],
+    ['Stalemate', 'No legal move, but also no check. The game is a draw.'],
+    ['Castling, en passant, promotion', 'The three special rules that are left out at first.'],
   ],
   quiz: [
     ['Which three pieces can share one class?', ['Rook, bishop and queen', 'King, queen and pawn', 'Pawn, knight and rook'], 'They all slide. Only the directions differ.'],

@@ -4,7 +4,7 @@ lesson({
   stage: sketch({
     label: 'A topic with messages and two groups reading at their own speed',
     map: ['prod topic email', '. offsets stats'],
-    boxes: { prod: 'client:Order service', topic: ['cells:Topic: orders =', 'Only grows at the end. Reading removes nothing.'], offsets: ['cells:Bookmarks = E:0 S:0', 'One number per group. It moves only after the work is confirmed.'], email: 'service:Email group', stats: 'service:Stats group' },
+    boxes: { prod: 'client:Order service', topic: ['cells:Topic: orders =', 'Only grows at the end. Reading removes nothing.'], offsets: ['cells:Bookmarks = E:0 S:0', 'One number per consumer group. It moves only after the work is confirmed.'], email: 'service:Email group', stats: 'service:Stats group' },
     wires: 'prod-topic topic-email topic-stats ?email-offsets ?stats-offsets',
     flows: [{ name: 'Publish and read', steps: [
       ['Three orders', 'Added at the end.', 'prod>topic=a, b, c', 'topic = a b c'],
@@ -139,6 +139,14 @@ stats again: a` },
     ['Deleting a message once it is read', 'The next group would miss it. The bookmark moves, and the messages stay.'],
     ['Committing before the work', 'If it crashes, the message is lost for good. Work first, then commit.'],
     ['One bad message blocks everything', 'After some tries put it in a side topic and go on.'],
+  ],
+  words: [
+    ['Consumer group', 'Readers who share the work. Each message goes to one of them.'],
+    ['Partition', 'One part of a topic. The order is kept only inside it.'],
+    ['Offset', 'The place of a message in its partition.'],
+    ['Commit', 'Saving how far the group has read.'],
+    ['At-least-once delivery', 'No message is lost, but one can arrive twice.'],
+    ['Retention', 'How long messages are kept.'],
   ],
   quiz: [
     ['Two groups read one topic with 10 messages. How many does each get?', ['10', '5', 'It depends on the speed'], 'Each group has its own bookmark.'],

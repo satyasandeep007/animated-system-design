@@ -1,6 +1,6 @@
 lesson({
   id: 'lru-cache', title: 'LRU cache', line: 'A full cache drops what was used longest ago',
-  idea: 'A map finds an item at once and a linked list remembers the order. Together, get and put take the same short time however big it is.',
+  idea: 'A map finds an item at once and a linked list remembers the order. Together, get and put take the same short time however big it is, O(1).',
   stage: sketch({
     label: 'An LRU cache with room for three items',
     map: ['code cache map', '. order gone'],
@@ -18,7 +18,7 @@ lesson({
   ask: ['Is the limit a number of items or a number of bytes?', 'Do items also expire?', 'Will several threads use it?'],
   classes: [
     ['Node', 'class', ['key, value', 'prev, next'], [], 'Keeps the key too, so that when a node is dropped we know what to delete from the map.'],
-    ['LRUCache', 'class', ['limit', 'map: Map<key, Node>', 'head, tail'], ['get(key)', 'put(key, value)'], 'Head and tail are empty helper nodes, so there are no special cases at the ends.'],
+    ['LRUCache', 'class', ['capacity', 'map: Map<key, Node>', 'head, tail'], ['get(key)', 'put(key, value)'], 'Head and tail are empty helper nodes, so there are no special cases at the ends.'],
   ],
   why: [
     ['Why both', 'A map alone does not know the order. A list alone is slow to search.'],
@@ -35,7 +35,7 @@ lesson({
       ['Two small helpers', 'Everything I do with the list is one of two moves: take a node out, or put it in front. I write them once, so get and put stay short.'],
       ['get', 'Look in the map. Not there: undefined. There: it was just used, so I move it to the front.'],
       ['put', 'Three cases: the key exists, the cache is full, or there is room. I handle the first two and then all three end the same way.'],
-      ['Try it', 'I use a limit of 3 and say aloud what I expect. A was read, so B is the oldest and must go.'],
+      ['Try it', 'I use a capacity of 3 and say aloud what I expect. A was read, so B is the oldest and must go.'],
     ],
     text: `//@ 1
 // Problem: an LRU cache
@@ -63,8 +63,8 @@ class LRUCache<K, V> {
   private tail = new Node<K, V>(null as K, null as V); // empty helper on the oldest side
 
   // Start with an empty list: the two helpers point at each other.
-  constructor(private limit: number) {
-    if (limit < 1) throw new Error('The limit must be at least 1');
+  constructor(private capacity: number) {
+    if (capacity < 1) throw new Error('The capacity must be at least 1');
     this.head.next = this.tail;
     this.tail.prev = this.head;
   }
@@ -75,8 +75,8 @@ class LRUCache<K, V> {
   get(key: K): V | undefined {
     const node = this.map.get(key);
     if (!node) return undefined;
-    this.unlink(node);
-    this.toFront(node);
+    this.remove(node);
+    this.addToFront(node);
     return node.value;
   }
 
@@ -86,26 +86,26 @@ class LRUCache<K, V> {
   put(key: K, value: V) {
     const old = this.map.get(key);
     if (old) {
-      this.unlink(old);
-    } else if (this.map.size === this.limit) {
+      this.remove(old);
+    } else if (this.map.size === this.capacity) {
       const oldest = this.tail.prev;
-      this.unlink(oldest);
+      this.remove(oldest);
       this.map.delete(oldest.key); // this is why a node keeps its key
     }
     const node = new Node(key, value);
     this.map.set(key, node);
-    this.toFront(node);
+    this.addToFront(node);
   }
 
 //@ 5
   // Take a node out: its two neighbours now point at each other.
-  private unlink(n: Node<K, V>) {
+  private remove(n: Node<K, V>) {
     n.prev.next = n.next;
     n.next.prev = n.prev;
   }
 
   // Put a node right behind the head, on the newest side.
-  private toFront(n: Node<K, V>) {
+  private addToFront(n: Node<K, V>) {
     n.prev = this.head;
     n.next = this.head.next;
     this.head.next.prev = n;
@@ -143,6 +143,14 @@ undefined 1` },
     ['Updating an old key without moving it', 'put on an existing key is also a use. Change the value and move it to the front.'],
     ['Dropping the node but not the map entry', 'The map then grows for ever. That is why the node also holds its key.'],
     ['Only naming the ready-made solution', 'LinkedHashMap in Java or Map in JavaScript can do it. Mention it, then show that you know how it works inside.'],
+  ],
+  words: [
+    ['LRU', 'Least recently used: the item that was not touched for the longest time goes first.'],
+    ['Eviction', 'Throwing something out to make room.'],
+    ['Doubly linked list', 'Each item knows the one before and the one after it.'],
+    ['Dummy (sentinel) node', 'An empty node at the start or end, so there are no special cases.'],
+    ['O(1)', 'The work stays the same, however many items there are.'],
+    ['LFU', 'Least frequently used: another rule, where the item with the fewest uses goes.'],
   ],
   quiz: [
     ['Limit 2. put A, put B, get A, put C. Who is dropped?', ['B', 'A', 'C'], 'A was read after B was added, so B is the oldest.'],
