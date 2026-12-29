@@ -150,6 +150,13 @@ Idempotency-Key: 5f1c...
     ['Holding seats in the memory of a server', 'It crashes, and nobody knows who has what. The hold belongs in the database.'],
     ['Selling when the payment starts', 'Many payments fail. Hold first, sell after the money is there.'],
   ],
+  words: [
+    ['Virtual waiting room', 'A line in front of the shop that lets in only as many people as the system can serve.'],
+    ['Seat hold', 'A seat kept for one person for some minutes. Also called a temporary lock.'],
+    ['Overselling', 'Selling more than there is.'],
+    ['Hot row', 'One row that very many people want to change at the same moment.'],
+    ['Conditional update', 'Change the row only if it still looks as expected. Also called compare and set.'],
+  ],
   quiz: [
     ['What is the waiting room for?', ['It lets in only as many as the shop can handle', 'It makes more seats', 'It checks the cards'], 'Everything behind it then sees a calm, steady stream.'],
     ['The map shows F7 as free, but holding it fails. Is that a bug?', ['No, the map is a copy and the database decides', 'Yes, the map must be exact', 'Yes, the seat is broken'], 'Someone was a second faster. Show a kind message and refresh the map.'],

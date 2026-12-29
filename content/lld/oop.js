@@ -32,18 +32,26 @@ lesson({
   say: 'I keep state private and change it through methods that check the rules. Callers depend on a small interface, so I can add a new payment method without touching the checkout.',
   code: { title: 'All four in one place', text: `interface PaymentMethod { pay(amount: number): string; }   // abstraction
 
+// Nobody can change the balance from outside.
 class Wallet implements PaymentMethod {
   constructor(private balance: number) {}                  // encapsulation
+  // The only way to take money out, with its check.
   pay(amount: number) {
     if (amount > this.balance) return 'not enough money';
     this.balance -= amount;
     return 'paid, ' + this.balance + ' left';
   }
 }
+
+// Another way to pay, behind the same interface.
 class Card implements PaymentMethod {
+  // The card company does the work.
   pay(amount: number) { return 'charged ' + amount; }
 }
+
+// Everything a card can do, and a bit more.
 class CashbackCard extends Card {                          // inheritance
+  // Use the normal card, then add the cashback.
   pay(amount: number) { return super.pay(amount) + ', ' + amount / 10 + ' back'; }
 }
 

@@ -161,6 +161,13 @@ lesson({
     ['Keeping card numbers', 'Let a payment company collect them on its own form. You only keep a token. That saves you most of the strict rules.'],
     ['Saving money as 499.99 in a float', 'Use whole numbers in the smallest unit, plus the currency.'],
   ],
+  words: [
+    ['Double-entry ledger', 'Every movement is written twice, out of one account and into another. The sum is always zero.'],
+    ['Reconciliation', 'Comparing our books with those of the bank or card company, line by line.'],
+    ['Payment service provider (PSP)', 'The company that talks to the card networks for us.'],
+    ['Authorise and capture', 'First keep the amount on the card, later really take it.'],
+    ['Idempotency key', 'A name for one attempt to pay. The same name never charges twice.'],
+  ],
   quiz: [
     ['The card company did not answer. What is the state?', ['Processing, until we know', 'Failed', 'Paid'], 'Ask again with the same key. It will tell you what happened.'],
     ['A payment of 500 was wrong. How do you correct the ledger?', ['Add new rows that turn it around', 'Change the old row', 'Delete the old row'], 'So you can always see what happened and when.'],

@@ -137,6 +137,13 @@ lesson({
     ['"The last one wins" for conflicts', 'Someone loses an afternoon of work and is not even told. Keep both.'],
     ['Putting the change itself into the notification', 'If one message is lost, the device is wrong for ever. Send only "there is news" and let it ask from its number.'],
   ],
+  words: [
+    ['Chunking', 'Cutting a file into blocks, so only some of them have to be sent.'],
+    ['Delta sync', 'Sending only what has changed.'],
+    ['Deduplication', 'Storing equal blocks only once.'],
+    ['Content-addressed storage', 'The name of a block is the hash of its content.'],
+    ['Conflicted copy', 'Two people changed the same file offline, so both versions are kept.'],
+  ],
   quiz: [
     ['A file of 1 GB has 250 blocks, and one changed. How much is sent?', ['About 4 MB', '1 GB', '250 MB'], 'Only the block with the new hash.'],
     ['A phone was off for three weeks. How does it catch up?', ['It asks for all changes since its last number', 'It loads everything again', 'It waits for the next message'], 'The same call as after five seconds.'],

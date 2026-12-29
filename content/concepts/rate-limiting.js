@@ -31,11 +31,16 @@ lesson({
   use: ['Public APIs, login pages and anything expensive', 'Different limits per user, per IP and per action', 'Fair sharing between customers'],
   avoid: ['Only limiting by IP. A whole office can share one', 'Read, then write, in two steps. Two servers can both take the last token', 'A plain 429 with no hint when to try again'],
   say: 'The gateway runs a token bucket per API key in Redis. Checking and taking a token is one atomic script, so gateways cannot overspend. If Redis is down I let normal traffic through with a rough local limit, but keep login strict.',
-  code: { title: 'Token bucket', text: `class TokenBucket {
+  code: { title: 'Token bucket', text: `// Each request takes a token. New ones drip in all the time.
+class TokenBucket {
   private tokens: number;
   private last = 0;
-  constructor(private size: number, private perSecond: number) { this.tokens = size; }
+  // The bucket starts full.
+  constructor(private size: number, private perSecond: number) {
+    this.tokens = size;
+  }
 
+  // Fill up for the time that has passed, then take one.
   allow(now: number) { // now is in seconds
     this.tokens = Math.min(this.size, this.tokens + (now - this.last) * this.perSecond);
     this.last = now;

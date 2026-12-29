@@ -27,12 +27,16 @@ lesson({
   code: { title: 'Strategies as functions', text: `type Trip = { km: number };
 type Route = (t: Trip) => { minutes: number; cost: number };
 
+// Two ways to plan. Each one is only a function.
 const fastest: Route = t => ({ minutes: t.km * 2, cost: t.km * 12 });
 const cheapest: Route = t => ({ minutes: t.km * 4.5, cost: 20 });
 
+// It does not know how the route is found.
 class RoutePlanner {
   constructor(private route: Route) {}
+  // Change the way while the program runs.
   use(route: Route) { this.route = route; }
+  // Ask the chosen strategy and show the answer.
   plan(t: Trip) { const r = this.route(t); return r.minutes + ' min for ' + r.cost; }
 }
 

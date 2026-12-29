@@ -51,5 +51,14 @@
     return { label, grid: true, nodes, edges, flows: list, faults: broken, size: [[Math.round(wide.cols * cw), wide.rows * 100 + 20], [390, slim.rows * 86 + 8]] };
   };
 
-  W.lesson = L => { W.LESSON = L; };
+  // Live coding: a line "//@ 3" means "written in step 3", and "//@ 1-2" means "only there in steps 1 and 2".
+  // What is left after the last step is the finished solution
+  const written = text => {
+    let from = 1, to = 0;
+    return text.split('\n').flatMap(s => { const m = s.match(/^\s*\/\/@ (\d+)(?:-(\d+))?$/); if (!m) return [{ from, to, text: s }]; from = +m[1]; to = +(m[2] || 0); return []; });
+  };
+  W.lesson = L => {
+    if (L.code?.steps) { const lines = written(L.code.text); L.live = { steps: L.code.steps, lines }; L.code.text = lines.filter(l => !l.to).map(l => l.text).join('\n'); }
+    W.LESSON = L;
+  };
 }

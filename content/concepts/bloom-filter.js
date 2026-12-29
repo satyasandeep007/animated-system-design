@@ -30,25 +30,32 @@ lesson({
   use: ['Skip lookups for things that do not exist', 'Databases such as Cassandra check one before reading a file', '"Has this user seen this post?" at large scale'],
   avoid: ['When a false yes does harm, such as blocking a payment', 'When the set is small. A normal set is simpler', 'When you must list or delete the items'],
   say: 'Before I ask the database whether a short link exists, I check a Bloom filter. Random guesses are rejected in memory. A false yes costs one extra lookup, and a real link is never rejected.',
-  code: { title: 'A small Bloom filter', text: `class Bloom {
+  code: { title: 'A small Bloom filter', text: `// A row of bits. It can say "surely not" or "probably".
+class BloomFilter {
   private bits: Uint8Array;
-  constructor(private size: number, private hashes: number) { this.bits = new Uint8Array(size); }
+  // All bits are off at the start.
+  constructor(private size: number, private hashes: number) {
+    this.bits = new Uint8Array(size);
+  }
 
+  // One hash for each seed. It gives a place in the row.
   private at(word: string, seed: number) {
     let h = seed * 7919 + 17;
     for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     return h % this.size;
   }
+  // Switch on a few bits for this word.
   add(word: string) { for (let i = 0; i < this.hashes; i++) this.bits[this.at(word, i)] = 1; }
-  maybeHas(word: string) {
+  // If one of the bits is off, the word was never added.
+  mightContain(word: string) {
     for (let i = 0; i < this.hashes; i++) if (!this.bits[this.at(word, i)]) return false; // surely not
     return true; // probably
   }
 }
 
-const taken = new Bloom(1009, 3);
+const taken = new BloomFilter(1009, 3);
 ['asha', 'ben'].forEach(n => taken.add(n));
-console.log(taken.maybeHas('asha'), taken.maybeHas('ben'), taken.maybeHas('carl'));`, out: 'true true false' },
+console.log(taken.mightContain('asha'), taken.mightContain('ben'), taken.mightContain('carl'));`, out: 'true true false' },
   story: [
     ['🕺', 'A doorman with a bad memory', 'He cannot remember thousands of faces. So he only ticks: tall, red hair, glasses.'],
     ['🙅‍♂️', '"Nobody like that was here"', 'If no tall person was ticked, he is completely sure you were never here.'],

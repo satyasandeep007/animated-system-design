@@ -33,21 +33,30 @@ lesson({
   use: ['Extra behaviour around a call', 'Behaviour that you switch on for some objects only', 'Code you cannot edit'],
   avoid: ['Ten layers, where nobody can follow a call', 'Wrappers that only work in one order without saying so'],
   say: 'The repository stays simple. Caching, timing and retries are decorators with the same interface, added where the objects are created. I can switch caching off in a test by not adding it.',
-  code: { title: 'Two wrappers', text: `interface UserSource { get(id: number): string; }
+  code: { title: 'Two wrappers', text: `// All three classes below look the same from outside.
+interface UserSource { get(id: number): string; }
 
+// The real thing, and it is slow.
 class UserApi implements UserSource {
+  // Pretend to call another server.
   get(id: number) { console.log('  slow call for', id); return 'user ' + id; }
 }
+
+// A wrapper that remembers answers.
 class Caching implements UserSource {
   private saved = new Map<number, string>();
   constructor(private inner: UserSource) {}
+  // Ask the inner one only the first time.
   get(id: number) {
     if (!this.saved.has(id)) this.saved.set(id, this.inner.get(id));
     return this.saved.get(id)!;
   }
 }
+
+// A wrapper that writes down each call.
 class Logging implements UserSource {
   constructor(private inner: UserSource) {}
+  // Write a line, then pass the call on.
   get(id: number) { console.log('get', id); return this.inner.get(id); }
 }
 

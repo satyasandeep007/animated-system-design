@@ -153,6 +153,13 @@ lesson({
     ['Checking the choice of the user only at the start', 'They may switch it off while the message waits. Check again just before sending.'],
     ['"Each message is delivered exactly once"', 'You cannot promise that over a company you do not control. Say how you get close, with a key.'],
   ],
+  words: [
+    ['Fan-out', 'One event becomes many messages: one for each person and channel.'],
+    ['Dead letter queue', 'Where messages go that failed too many times.'],
+    ['Priority queue', 'Here: separate queues, so login codes never wait behind adverts.'],
+    ['Exponential backoff', 'Waiting longer after each failed try.'],
+    ['Device token', 'The address of an app on one phone. Apple (APNs) or Google (FCM) gives it out.'],
+  ],
   quiz: [
     ['Why do login codes get their own workers?', ['So a campaign cannot hold them up', 'Because they are longer', 'To save money'], 'A code that comes after ten minutes is worthless.'],
     ['The order service sends the same request twice. How many messages go out?', ['One, because of the key', 'Two', 'None'], 'order-7-shipped is unique, so the second one is ignored.'],

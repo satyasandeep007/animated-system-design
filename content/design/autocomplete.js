@@ -135,6 +135,13 @@ Cache-Control: public, max-age=300
     ['Only describing a trie', 'It is a good start, but the step that counts is saving the best answers at each beginning.'],
     ['Forgetting that answers can arrive out of order', 'The answer for "ca" may come after the one for "cak". The browser must check which one belongs to the present text.'],
   ],
+  words: [
+    ['Trie', 'A tree of letters. Each step down adds one letter to the word. Also called a prefix tree.'],
+    ['Prefix', 'The letters typed so far.'],
+    ['Top K', 'The few best answers, such as the ten most searched.'],
+    ['Precomputing', 'Working out the answers before anybody asks.'],
+    ['Debounce', 'Waiting for a short pause in typing before asking the server.'],
+  ],
   quiz: [
     ['What makes a key press so fast?', ['The 10 best are already saved for each beginning', 'A very fast sort', 'A bigger database'], 'All the work was done at night.'],
     ['Why wait 50 ms before asking?', ['Fast typing then sends fewer requests', 'So the server can rest at night', 'To make it look nicer'], 'Nobody needs the answer for a letter that was typed on the way.'],

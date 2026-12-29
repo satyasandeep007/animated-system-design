@@ -52,6 +52,7 @@ lesson({
     ['Most start-ups', 'Are faster with one well ordered program.'],
   ],
   words: [
+    ['Bounded context', 'A part of the business with its own words and its own data. A good place to split.'],
     ['Monolith', 'One program that is released as a whole.'],
     ['Modular monolith', 'One program with clear walls inside.'],
     ['Distributed monolith', 'Split into services that still have to be released together. The worst of both.'],
