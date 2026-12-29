@@ -1,4 +1,4 @@
-// Adds the voice assistant to the corner of every page. It runs in its own frame and only learns which lesson is open.
+// Adds Puff, the AI tutor, to the corner of every page. It runs in its own frame and only learns which lesson is open.
 {
   const root = new URL('../', document.currentScript.src).href;
   // Copies of this course do not get the assistant. To test one on your computer: localStorage.assistant = 'http://localhost:3100'
@@ -19,7 +19,7 @@
     }, app);
 
     frame.id = 'assistant';
-    frame.title = 'Course tutor';
+    frame.title = 'Puff, the course tutor';
     frame.allow = 'microphone; autoplay';
     frame.src = app + '/embed/system-design';
     // Hidden until it answers, so nobody sees a broken box when it cannot be reached

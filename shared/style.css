@@ -53,15 +53,17 @@ button { cursor: pointer; }
 
 header.top { padding-block: 26px 20px; }
 .talk { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
-.talk .buddy { flex: none; width: 92px; }
+.talk .puff { flex: none; width: 92px; }
 .bubble { position: relative; background: var(--raised); border: 2px solid var(--line); border-radius: 20px; padding: 14px 20px; max-width: 66ch; font-size: 19px; box-shadow: var(--shade); }
 .bubble::before { content: ""; position: absolute; left: -9px; top: calc(50% - 8px); width: 14px; height: 14px; background: inherit; border: 2px solid var(--line); border-width: 0 0 2px 2px; rotate: 45deg; }
-@media (max-width: 560px) { .talk { gap: 12px; } .talk .buddy { width: 62px; } .bubble { padding: 12px 14px; font-size: 17px; } }
+@media (max-width: 560px) { .talk { gap: 12px; } .talk .puff { width: 62px; } .bubble { padding: 12px 14px; font-size: 17px; } }
 
-/* Buddy, the little server who explains things */
-.buddy { display: block; height: auto; overflow: visible; }
-.buddy .bd { fill: var(--go); } .buddy .fc { fill: #fff; } .buddy .ey { fill: #1c2447; } .buddy .ln { fill: none; stroke: #1c2447; stroke-width: 4; stroke-linecap: round; } .buddy .lg { stroke: var(--go); stroke-width: 7; stroke-linecap: round; } .buddy .lt { fill: var(--sun); } .buddy .ck { fill: #ffb3a7; }
-.buddy .all { animation: bob 2.6s ease-in-out infinite; } .buddy .eyes { transform-origin: 60px 58px; animation: wink 4.2s infinite; } .buddy .arm { transform-origin: 102px 74px; } .buddy.hi .arm { animation: wave 1.2s ease-in-out infinite alternate; } .buddy .lt { animation: glow 1.6s infinite; }
+/* Puff, the little cloud who explains things. The outline takes the colour of the track */
+.puff { display: block; height: auto; overflow: visible; }
+.puff .bd { fill: #fff; stroke: var(--go); stroke-width: 5; stroke-linejoin: round; } .puff .sh { fill: none; stroke: color-mix(in srgb, var(--go) 22%, #fff); stroke-width: 3.5; stroke-linecap: round; }
+.puff .lg, .puff .hand, .puff .leg { fill: none; stroke: var(--go); stroke-width: 14; stroke-linecap: round; } .puff .hand { stroke: #fff; stroke-width: 6; } .puff .leg { stroke-width: 6; }
+.puff .ey { fill: #1c2447; } .puff .gl { fill: #fff; } .puff .ln { fill: none; stroke: #1c2447; stroke-width: 4; stroke-linecap: round; } .puff .lt { fill: var(--sun); } .puff .ck { fill: #ffb3a7; } .puff .rain { fill: #4b9bff; }
+.puff .all { animation: bob 2.6s ease-in-out infinite; } .puff .eyes { transform-origin: 65px 68px; animation: wink 4.2s infinite; } .puff .arm { transform-origin: 114px 84px; } .puff.hi .arm { animation: wave 1.2s ease-in-out infinite alternate; } .puff .bolt { animation: glow 1.6s infinite; }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 @keyframes wink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
 @keyframes wave { from { transform: rotate(-12deg); } to { transform: rotate(26deg); } }
@@ -127,7 +129,7 @@ header.top { padding-block: 26px 20px; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .ask p b { color: var(--ok); } .ask p.no b { color: var(--bad); }
 .score { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; min-height: 96px; }
-.score .buddy { width: 84px; }
+.score .puff { width: 84px; }
 .score p { font-size: 20px; font-weight: 700; }
 .party { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
 .party i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall 2.4s ease-in forwards; }
@@ -302,7 +304,7 @@ header.home > div > p { font-size: 19px; color: var(--mute); max-width: 56ch; }
 
 /* Live coding */
 .live { display: grid; gap: 22px; width: min(calc(100vw - 48px), 1440px); margin-left: 50%; transform: translateX(-50%); }
-.mind { display: flex; gap: 14px; align-items: flex-start; } .mind .buddy { width: 66px; flex: none; }
+.mind { display: flex; gap: 14px; align-items: flex-start; } .mind .puff { width: 66px; flex: none; }
 .says { display: grid; flex: 1; background: var(--raised); border: 2px solid var(--line); border-radius: 20px; padding: 14px 18px; box-shadow: var(--shade); }
 .says > div { grid-area: 1 / 1; visibility: hidden; } .says > .on { visibility: visible; } .says b { color: var(--go); font-size: 18px; }
 .live .steps { margin-top: 16px; } .live .steps .past strong::before { content: "✓ "; color: var(--ok); }
@@ -315,7 +317,7 @@ header.home > div > p { font-size: 19px; color: var(--mute); max-width: 56ch; }
 .live .now .tx { animation: write var(--t) both; } @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @media (min-width: 1000px) { .live { grid-template-columns: minmax(270px, 3fr) minmax(0, 9fr); } }
 @media (max-width: 999px) { .live { width: auto; margin: 0; transform: none; } .live .steps { display: none; } .desk .code { height: clamp(320px, 52vh, 560px); } }
-@media (max-width: 599px) { .code pre { font-size: 13px; } .code .ln { padding-left: 42px; } .code .ln::before { width: 28px; } .lights { display: none; } .ide-top { padding-left: 0; } .mind .buddy { width: 48px; } .mind { gap: 10px; } .says { padding: 10px 14px; font-size: 16px; line-height: 1.45; } }
+@media (max-width: 599px) { .code pre { font-size: 13px; } .code .ln { padding-left: 42px; } .code .ln::before { width: 28px; } .lights { display: none; } .ide-top { padding-left: 0; } .mind .puff { width: 48px; } .mind { gap: 10px; } .says { padding: 10px 14px; font-size: 16px; line-height: 1.45; } }
 
 /* Calculator */
 .calc { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
