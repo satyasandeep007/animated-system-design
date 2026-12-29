@@ -31,22 +31,31 @@ lesson({
   use: ['Caches spread over many servers', 'Databases that split data over machines, such as Cassandra and DynamoDB', 'Sending the same user or key to the same server'],
   avoid: ['A ring with one point per server. The load will be uneven', 'Expecting it to fix a hot key. One key still has one home', 'Using it when a simple lookup table would do'],
   say: 'I map keys to cache servers with consistent hashing and virtual nodes. When a server joins or leaves, only about 1/N of the keys move, so the database does not get a flood of misses.',
-  code: { title: 'A small ring', text: `const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+  code: { title: 'A small ring', text: `// Turns a text into a number that looks random, but is always the same for this text.
+const hash = (s: string) => {
+  let h = 2166136261;
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822519); // mix once more
+  return (h ^ (h >>> 13)) >>> 0;
+};
 
-class Ring {
+// Servers and keys on one circle. A key belongs to the next server.
+class HashRing {
   private points: [number, string][] = [];
 
+  // Each server gets 200 places, so the load is even.
   add(server: string) {
     for (let i = 0; i < 200; i++) this.points.push([hash(server + '#' + i), server]); // virtual nodes
     this.points.sort((a, b) => a[0] - b[0]);
   }
+  // Go on from the place of the key until you meet a server.
   find(key: string) {
     const h = hash(key);
     return (this.points.find(p => p[0] >= h) ?? this.points[0])[1]; // past the end, start again
   }
 }
 
-const ring = new Ring();
+const ring = new HashRing();
 ['A', 'B', 'C'].forEach(s => ring.add(s));
 const keys = Array.from({ length: 10000 }, (_, i) => 'user' + i);
 const before = keys.map(k => ring.find(k));

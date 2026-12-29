@@ -31,19 +31,27 @@ lesson({
   use: ['Things that contain things of the same kind', 'Prices of bundles that contain bundles', 'Rules such as "all of" and "any of"'],
   avoid: ['Data without a real tree', 'Putting add() on leaves, where it can only fail'],
   say: 'File and Folder both have size(). A folder adds up the sizes of its children and does not care what they are. So the code for one file also works for a whole tree. add() exists only on Folder, because a file cannot hold anything.',
-  code: { title: 'Files and folders', text: `interface Entry { name: string; size(): number; print(level?: number): void }
+  code: { title: 'Files and folders', text: `// A file and a folder can do the same things.
+interface Entry { name: string; size(): number; print(level?: number): void }
 
+// A leaf: it has no children.
 class FileEntry implements Entry {
   constructor(public name: string, private kb: number) {}
+  // A file knows its own size.
   size() { return this.kb; }
+  // One line, moved to the right by its depth.
   print(level = 0) { console.log(' '.repeat(level * 2) + this.name + ' ' + this.kb); }
 }
 
+// A branch: it holds files and other folders.
 class Folder implements Entry {
   private children: Entry[] = [];
   constructor(public name: string) {}
+  // Returns the folder, so calls can be put in a row.
   add(...items: Entry[]) { this.children.push(...items); return this; }
+  // Add up the children. A folder asks its own children.
   size() { return this.children.reduce((sum, c) => sum + c.size(), 0); }
+  // Print this folder, then everything in it one step deeper.
   print(level = 0) {
     console.log(' '.repeat(level * 2) + this.name + '/ ' + this.size());
     for (const c of this.children) c.print(level + 1);

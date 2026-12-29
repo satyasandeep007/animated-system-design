@@ -135,6 +135,14 @@ lesson({
     ['Walking deep into one site first', 'You end up in a calendar in the year 9999. Go wide, and set limits for each site.'],
     ['Looking up the address (DNS) for each page', 'That can take longer than the page. Keep the answers for a while.'],
   ],
+  words: [
+    ['URL frontier', 'The list of addresses that still have to be visited, in a good order.'],
+    ['Politeness', 'Not asking one website too often.'],
+    ['robots.txt', 'A file in which a website says what crawlers may visit.'],
+    ['Breadth-first search (BFS)', 'First all links of a page, then the links behind them.'],
+    ['Near-duplicate detection', 'Finding pages that are almost the same, for example with SimHash.'],
+    ['Spider trap', 'A site with endless links, such as a calendar that never stops.'],
+  ],
   quiz: [
     ['How do you make sure that a site gets only one request a second?', ['One line per site, handled by one fetcher', 'A very slow network', 'By asking the site each time'], 'With one owner there is nothing to agree on.'],
     ['The Bloom filter says "seen", but that is wrong. What happens?', ['A page is missed, which we accept', 'The crawler crashes', 'The page is loaded twice'], 'A few missed pages are a fair price for 60 GB instead of 4 TB.'],

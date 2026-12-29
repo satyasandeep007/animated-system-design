@@ -34,81 +34,161 @@ lesson({
     ['Try the move, then look', 'Is my king safe after it? The simplest way is to make the move, check, and take it back if not.'],
     ['Undo as a function', 'move() returns what is needed to go back. That is the command pattern in its smallest form.'],
   ],
-  code: { text: `type Square = [number, number];                               // [column, row], both 0 to 7
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'Chess is big. So I ask what we need today: moves, check and undo. Castling and the other special rules come later.'],
+      ['Squares', 'Inside I count columns and rows from 0 to 7. For people I use names such as e2. Two small helpers translate.'],
+      ['One question for each piece', '"Where could you go?" Each piece answers in its own way, so the game never asks what kind of piece it is.'],
+      ['Pieces that slide', 'Rook, bishop and queen do the same: go on until something is in the way. Only the directions are different.'],
+      ['Pieces that step', 'King and knight have a fixed list of steps. So six kinds of pieces become two classes and some lists.'],
+      ['The board', 'It moves a piece and gives back a function that takes the move back. I need that to try a move.'],
+      ['Is the king in check?', 'Find the king, then ask all pieces of the other side: can you reach this square?'],
+      ['The rules of a turn', 'Your piece? A possible move? Then do it. If your own king is in check now, take it back. This way needs no special rules.'],
+      ['Try it', 'The rook may not leave, because it protects the king. Then black takes a piece and says check, and we undo it.'],
+    ],
+    text: `//@ 1
+// Problem: chess for two players
+// Allow only legal moves, say when there is check, and take moves back.
+
+//@ 2
+type Square = [number, number]; // column and row, both from 0 to 7
+
+// Is this square on the board?
 const inside = ([c, r]: Square) => c >= 0 && c < 8 && r >= 0 && r < 8;
+// [4, 1] becomes e2
 const name = ([c, r]: Square) => 'abcdefgh'[c] + (r + 1);
+// e2 becomes [4, 1]
 const parse = (s: string): Square => ['abcdefgh'.indexOf(s[0]), Number(s[1]) - 1];
 
+//@ 3
+// Every piece can say which squares it could go to.
 interface Piece { white: boolean; letter: string; targets(b: Board, from: Square): Square[] }
 
-class Slider implements Piece {                               // rook, bishop, queen
+//@ 4
+// Rook, bishop and queen: they go on until something is in the way.
+class Slider implements Piece {
   constructor(public white: boolean, public letter: string, private dirs: Square[]) {}
+
+  // Walk in each direction, square by square.
   targets(b: Board, [c, r]: Square) {
     const out: Square[] = [];
-    for (const [dc, dr] of this.dirs)
+    for (const [dc, dr] of this.dirs) {
       for (let s: Square = [c + dc, r + dr]; inside(s); s = [s[0] + dc, s[1] + dr]) {
         const there = b.at(s);
-        if (!there || there.white !== this.white) out.push(s);
-        if (there) break;                                     // something is in the way
+        if (!there || there.white !== this.white) out.push(s); // empty, or a piece to take
+        if (there) break;
       }
+    }
     return out;
   }
 }
-class Stepper implements Piece {                              // king, knight
+
+//@ 5
+// King and knight: a fixed list of steps, and nothing can be in the way.
+class Stepper implements Piece {
   constructor(public white: boolean, public letter: string, private steps: Square[]) {}
+
+  // Keep the steps that stay on the board and do not hit an own piece.
   targets(b: Board, [c, r]: Square) {
-    return this.steps.map(([dc, dr]): Square => [c + dc, r + dr])
+    return this.steps
+      .map(([dc, dr]): Square => [c + dc, r + dr])
       .filter(s => inside(s) && b.at(s)?.white !== this.white);
   }
 }
 
-const straight: Square[] = [[1, 0], [-1, 0], [0, 1], [0, -1]], diagonal: Square[] = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+// The pieces are only different lists of directions.
+const straight: Square[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const diagonal: Square[] = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const jumps: Square[] = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+// Make one piece. A bishop would be a Slider with diagonal.
 const rook = (w: boolean) => new Slider(w, 'R', straight);
 const queen = (w: boolean) => new Slider(w, 'Q', [...straight, ...diagonal]);
 const king = (w: boolean) => new Stepper(w, 'K', [...straight, ...diagonal]);
-const knight = (w: boolean) => new Stepper(w, 'N', [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]);
+const knight = (w: boolean) => new Stepper(w, 'N', jumps);
 
+//@ 6
+// Which piece stands where.
 class Board {
   private squares = new Map<string, Piece>();
-  put(s: string, p: Piece) { this.squares.set(s, p); return this; }
-  at(s: Square) { return this.squares.get(name(s)); }
+
+  // Place a piece. Returns the board, so calls can be put in a row.
+  put(s: string, p: Piece) {
+    this.squares.set(s, p);
+    return this;
+  }
+
+  // The piece on a square, if there is one.
+  at(s: Square) {
+    return this.squares.get(name(s));
+  }
+
+  // Move a piece. Returns a function that takes the move back.
   move(from: Square, to: Square) {
     const piece = this.at(from)!, taken = this.at(to);
-    this.squares.delete(name(from)); this.squares.set(name(to), piece);
-    return () => {                                            // how to go back
+    this.squares.delete(name(from));
+    this.squares.set(name(to), piece);
+    return () => {
       this.squares.set(name(from), piece);
-      if (taken) this.squares.set(name(to), taken); else this.squares.delete(name(to));
+      if (taken) this.squares.set(name(to), taken);
+      else this.squares.delete(name(to));
     };
   }
-  inCheck(white: boolean) {
+//@ 7
+
+  // Can any piece of the other side reach the king?
+  isInCheck(white: boolean) {
     const king = [...this.squares].find(([, p]) => p.letter === 'K' && p.white === white)![0];
-    return [...this.squares].some(([s, p]) => p.white !== white && p.targets(this, parse(s)).some(t => name(t) === king));
+    return [...this.squares].some(([s, p]) =>
+      p.white !== white && p.targets(this, parse(s)).some(t => name(t) === king));
   }
+//@ 6
 }
 
+//@ 1
+// The rules: whose turn it is, and what is allowed.
 class Game {
+//@ 1-7
+
+//@ 8
   private undos: (() => void)[] = [];
   whiteTurn = true;
   constructor(private board: Board) {}
+
+  // Try the move. If the own king is in check afterwards, take it back.
   play(from: string, to: string) {
     const piece = this.board.at(parse(from));
     if (!piece || piece.white !== this.whiteTurn) return 'not your piece';
     if (!piece.targets(this.board, parse(from)).some(t => name(t) === to)) return 'not possible';
     const undo = this.board.move(parse(from), parse(to));
-    if (this.board.inCheck(this.whiteTurn)) { undo(); return 'your king would be in check'; }
+    if (this.board.isInCheck(this.whiteTurn)) {
+      undo();
+      return 'your king would be in check';
+    }
     this.undos.push(undo);
     this.whiteTurn = !this.whiteTurn;
-    return this.board.inCheck(this.whiteTurn) ? 'check' : 'ok';
+    return this.board.isInCheck(this.whiteTurn) ? 'check' : 'ok';
   }
-  undo() { const u = this.undos.pop(); if (u) { u(); this.whiteTurn = !this.whiteTurn; } }
-}
 
-const board = new Board().put('e1', king(true)).put('e2', rook(true)).put('a1', queen(true)).put('e8', rook(false)).put('h8', king(false)).put('g8', knight(false));
+  // Take back the last move.
+  undo() {
+    const u = this.undos.pop();
+    if (!u) return;
+    u();
+    this.whiteTurn = !this.whiteTurn;
+  }
+//@ 1
+}
+//@ 9
+
+const board = new Board()
+  .put('e1', king(true)).put('e2', rook(true)).put('a1', queen(true))
+  .put('e8', rook(false)).put('h8', king(false)).put('g8', knight(false));
 const game = new Game(board);
-console.log(game.play('e2', 'd2'));      // the rook protects the king from e8
-console.log(game.play('a1', 'f1'));      // the own king is in the way
-console.log(game.play('a1', 'a8'));      // a free way up the side
-console.log(game.play('e8', 'e2'));      // black takes and says check
+console.log(game.play('e2', 'd2')); // the rook protects the king from e8
+console.log(game.play('a1', 'f1')); // the own king is in the way
+console.log(game.play('a1', 'a8')); // a free way up the side
+console.log(game.play('e8', 'e2')); // black takes and says check
 game.undo();
 console.log(game.play('e8', 'a8'));`, out: `your king would be in check
 not possible
@@ -127,6 +207,13 @@ ok` },
     ['Piece.canMove() that also checks turns and check', 'Then each piece needs the whole game. Let it return its squares, and let the game decide.'],
     ['A class for each square with colour and position', 'A square is two numbers. The colour is only for drawing.'],
     ['Forgetting that a move can expose your own king', 'That is the test interviewers like most. Try the move and look.'],
+  ],
+  words: [
+    ['Polymorphism', 'One call, targets(), and each kind of piece answers in its own way.'],
+    ['Command pattern', 'A move saved so that it can be taken back.'],
+    ['Checkmate', 'The king is in check and no move helps.'],
+    ['Stalemate', 'No legal move, but also no check. The game is a draw.'],
+    ['Castling, en passant, promotion', 'The three special rules that are left out at first.'],
   ],
   quiz: [
     ['Which three pieces can share one class?', ['Rook, bishop and queen', 'King, queen and pawn', 'Pawn, knight and rook'], 'They all slide. Only the directions differ.'],

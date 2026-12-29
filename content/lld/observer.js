@@ -32,10 +32,13 @@ lesson({
   say: 'When an order is paid, the order publishes an event, and email, stock and statistics listen. Subscribing returns an unsubscribe function, and an error in one listener is caught so the others still run.',
   code: { title: 'Subscribe and unsubscribe', text: `type Listener<T> = (value: T) => void;
 
+// Something others want to hear about.
 class Subject<T> {
   private listeners = new Set<Listener<T>>();
+  // Returns a function that ends the subscription.
   subscribe(l: Listener<T>) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
-  tell(value: T) {
+  // Tell everyone. One broken listener must not stop the others.
+  notify(value: T) {
     for (const l of [...this.listeners]) {
       try { l(value); } catch (e) { console.log('one listener failed'); }
     }
@@ -47,9 +50,9 @@ const off = price.subscribe(p => console.log('chart', p));
 price.subscribe(() => { throw new Error('bug'); });
 price.subscribe(p => console.log('alert', p));
 
-price.tell(105);
+price.notify(105);
 off();
-price.tell(106);`, out: `chart 105
+price.notify(106);`, out: `chart 105
 one listener failed
 alert 105
 one listener failed

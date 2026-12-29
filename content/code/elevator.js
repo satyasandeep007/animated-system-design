@@ -28,50 +28,98 @@ lesson({
     ['step() instead of a loop', 'One small step at a time is easy to test and can take new calls in between.'],
     ['Dispatcher is separate', 'One lift does not need to know about the others.'],
   ],
-  code: { text: `type Direction = 'up' | 'down' | 'idle';
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'I ask how many lifts there are and what "good" means. We agree: do not turn around while someone ahead still waits.'],
+      ['One lift', 'A lift knows its floor, its direction and where it must stop. The stops are a set, because pressing a button twice means the same.'],
+      ['Plan one step', 'I do not write a loop that runs for ever. One call moves one floor. So a test can go step by step.'],
+      ['Open the door', 'If this floor is a stop, open here and do not move.'],
+      ['Which way?', 'Keep going the same way while there is a stop ahead. Turn only when there is none. This is the main idea.'],
+      ['Move', 'One floor up or down. If there is nothing to do, stay.'],
+      ['How good is this lift?', 'For more than one lift I need a number to compare. A lift that comes towards you is good. One that is leaving gets 20 extra.'],
+      ['Choose a lift', 'The dispatcher asks all lifts for their number and takes the smallest.'],
+      ['Try it', 'Going up to 7, someone presses 2 and 9. It must stop at 9 before it turns around.'],
+    ],
+    text: `//@ 1
+// Problem: elevators
+// People press buttons on floors. Lifts pick them up without turning around too often.
 
+//@ 2
+type Direction = 'up' | 'down' | 'idle';
+
+//@ 1
+// One lift: where it is, where it goes, and where it must stop.
 class Elevator {
-  private stops = new Set<number>();
+//@ 1-1
+
+//@ 2
+  private stops = new Set<number>(); // a set: pressing twice changes nothing
   direction: Direction = 'idle';
   constructor(readonly name: string, public floor: number) {}
 
-  call(floor: number) { this.stops.add(floor); }
+  // Someone wants to go to this floor, or waits there.
+  call(floor: number) {
+    this.stops.add(floor);
+  }
 
-  // Move one floor, or open the door. Returns the floor if it stopped.
+//@ 3
+  // One step of time: open the door here, or move one floor. Returns the floor if
+  // it stopped.
+//@ 4
   step(): number | null {
-    if (this.stops.delete(this.floor)) return this.floor;
-    const above = [...this.stops].some(f => f > this.floor), below = [...this.stops].some(f => f < this.floor);
+    if (this.stops.delete(this.floor)) return this.floor; // it was a stop: open the door
+//@ 5
+
+    // Keep the direction while there is a stop ahead. Turn only when there is none.
+    const above = [...this.stops].some(f => f > this.floor);
+    const below = [...this.stops].some(f => f < this.floor);
     if (this.direction === 'down') this.direction = below ? 'down' : above ? 'up' : 'idle';
-    else this.direction = above ? 'up' : below ? 'down' : 'idle'; // keep going up while there is a reason
+    else this.direction = above ? 'up' : below ? 'down' : 'idle';
+//@ 6
+
     if (this.direction === 'up') this.floor++;
     if (this.direction === 'down') this.floor--;
+//@ 4
     return null;
   }
-  // A lift that is coming towards you is better than one going away
+//@ 7
+
+  // How good is this lift for that floor? A small number is better.
   costFor(floor: number) {
     const gap = Math.abs(floor - this.floor);
     const towards = this.direction === 'idle' || (this.direction === 'up') === (floor >= this.floor);
-    return towards ? gap : gap + 20;
+    return towards ? gap : gap + 20; // it is leaving, so it would have to come back
   }
+//@ 1
 }
+//@ 8
 
+// Sends the best lift when someone presses a button.
 class Dispatcher {
   constructor(private lifts: Elevator[]) {}
+
+  // Compare all lifts and call the one with the smallest cost.
   call(floor: number) {
     const best = this.lifts.reduce((a, b) => b.costFor(floor) < a.costFor(floor) ? b : a);
     best.call(floor);
     return best.name;
   }
 }
+//@ 9
 
 const lift = new Elevator('L1', 5);
-lift.call(7); lift.step();
-lift.call(2); lift.call(9);
+lift.call(7);
+lift.step(); // it is on its way up now
+lift.call(2);
+lift.call(9);
 const order: number[] = [];
 for (let i = 0; i < 20; i++) { const f = lift.step(); if (f !== null) order.push(f); }
 console.log('stops at', order.join(', '));
 
-const goingUp = new Elevator('L1', 4); goingUp.call(10); goingUp.step();
+const goingUp = new Elevator('L1', 4); // close, but it is leaving
+goingUp.call(10);
+goingUp.step();
 console.log('floor 3 gets', new Dispatcher([goingUp, new Elevator('L2', 9)]).call(3));`, out: `stops at 7, 9, 2
 floor 3 gets L2` },
   how: [
@@ -85,6 +133,13 @@ floor 3 gets L2` },
     ['One loop that runs until all stops are done', 'New calls could not come in. Use small steps that a timer calls.'],
     ['Forgetting the direction of a call', 'Someone who wants to go down should not be picked up on the way up. Ask if the floor buttons have two directions.'],
     ['The lift chooses for the building', 'A lift knows only itself. The dispatcher sees all.'],
+  ],
+  words: [
+    ['SCAN', 'Go on in one direction and serve all stops, then turn round. Also called the elevator algorithm.'],
+    ['LOOK', 'Like SCAN, but turn at the last wanted floor and not at the end of the building.'],
+    ['Hall call and car call', 'A button on the floor, and a button inside the elevator.'],
+    ['Dispatching', 'Choosing which elevator goes to a call.'],
+    ['Starvation', 'Someone waits for ever because others are always served first.'],
   ],
   quiz: [
     ['The lift is at 3, going up, with stops at 5, 1 and 8. In which order?', ['5, 8, 1', '1, 5, 8', '5, 1, 8'], 'First everything on the way up, then turn.'],

@@ -35,14 +35,16 @@ lesson({
   say: 'Every request goes through a chain: login, rate limit, validation, then the handler. Each link can stop it. A new rule is a new link, and the handler stays free of checks.',
   code: { title: 'A tiny middleware chain', text: `type Req = { user?: string; count: number; item?: string };
 type Next = () => string;
-type Link = (req: Req, next: Next) => string;
+type Handler = (req: Req, next: Next) => string;
 
-const login: Link = (r, next) => r.user ? next() : '401 who are you?';
-const limit: Link = (r, next) => r.count <= 5 ? next() : '429 slow down';
-const valid: Link = (r, next) => r.item ? next() : '400 which item?';
+// Three small checks. Each one stops here or calls the next one.
+const login: Handler = (r, next) => r.user ? next() : '401 who are you?';
+const limit: Handler = (r, next) => r.count <= 5 ? next() : '429 slow down';
+const valid: Handler = (r, next) => r.item ? next() : '400 which item?';
 
-const chain = (links: Link[], end: (r: Req) => string) => (r: Req) => {
-  const go = (i: number): string => i < links.length ? links[i](r, () => go(i + 1)) : end(r);
+// Put the handlers in a row. After the last one comes the real work.
+const chain = (handlers: Handler[], end: (r: Req) => string) => (r: Req) => {
+  const go = (i: number): string => i < handlers.length ? handlers[i](r, () => go(i + 1)) : end(r);
   return go(0);
 };
 

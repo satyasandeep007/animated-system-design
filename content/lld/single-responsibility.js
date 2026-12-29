@@ -32,13 +32,19 @@ lesson({
   say: 'I ask who would ask for a change. Tax rules, layout and storage change for different reasons, so they are separate classes. The invoice itself only holds its lines and its total.',
   code: { title: 'After the split', text: `type Line = { name: string; price: number; qty: number };
 
+// Knows only its lines and the sum.
 class Invoice {
   constructor(readonly lines: Line[]) {}
+  // Price times number, for each line.
   total() { return this.lines.reduce((sum, l) => sum + l.price * l.qty, 0); }
 }
+
+// Changes only when the tax changes.
 class TaxCalculator { taxOn(i: Invoice) { return i.total() * 0.18; } }
+// Changes only when the look changes.
 class InvoicePrinter {
   constructor(private tax: TaxCalculator) {}
+  // Put the text together. It calculates nothing itself.
   print(i: Invoice) { return 'Total ' + i.total() + ', tax ' + this.tax.taxOn(i); }
 }
 

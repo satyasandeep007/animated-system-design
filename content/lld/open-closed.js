@@ -29,14 +29,17 @@ lesson({
   use: ['Rules that business people keep adding', 'Plugins, file formats, payment methods', 'The second or third time you add a branch in the same place'],
   avoid: ['An interface for something that has one version and always will', 'Guessing the future. Wait for the second case'],
   say: 'Discounts change every month, so each one is a class behind an interface, and the price service only loops over them. A new discount is a new file and its own test.',
-  code: { title: 'Discounts as a list', text: `interface Discount { apply(price: number): number; }
+  code: { title: 'Discounts as a list', text: `// A discount turns one price into another.
+interface Discount { apply(price: number): number; }
 
 const student: Discount = { apply: p => p * 0.9 };
 const festival: Discount = { apply: p => p * 0.8 };
 const member: Discount = { apply: p => p - 50 };
 
+// It never changes when a new discount is added.
 class PriceService {
   constructor(private discounts: Discount[]) {}
+  // Apply all discounts, one after the other.
   final(price: number) { return this.discounts.reduce((p, d) => d.apply(p), price); }
 }
 
