@@ -31,7 +31,7 @@
   const end = flow => { const s = flow.steps[flow.steps.length - 1], tones = [s.tone, ...Object.values(s.set || {}).map(v => v.tone)]; return tones.some(t => t === 'bad' || t === 'down') ? 'bad' : tones.includes('wait') ? 'wait' : 'ok'; };
   const parts = (L, d) => [
     ['Scope', 5, 'First I agree on what we build, and what we leave out. I ask before I draw.', `<div class="mini">${L.needs.map(([tag, t, x]) => `<p><b class="${/must/i.test(tag) ? 'must' : ''}">${esc(tag)}</b><strong>${esc(t)}</strong> ${esc(x)}</p>`).join('')}</div>`],
-    ['Numbers and targets', 4, 'Only numbers that change the design. I say aloud that they are assumptions.', `<div class="nums">${L.facts.slice(0, 3).map(([n, t]) => `<p><b>${esc(n)}</b>${esc(t.split('. ')[0].replace(/\.$/, ''))}</p>`).join('')}</div><p class="load">${esc(L.board.load || `At the busiest time about ${L.numbers[0][0]} writes and ${L.numbers[1][0]} reads. ${L.numbers[2][0]} of new data a year.`)}</p>${list(L.targets.slice(0, 4).map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`))}`],
+    ['Numbers and targets', 4, 'Only numbers that change the design. I say aloud that they are assumptions.', `<div class="nums">${L.facts.slice(0, 3).map(([n, t]) => `<p><b>${esc(n)}</b>${esc(t.split('. ')[0].replace(/\.$/, ''))}</p>`).join('')}</div><p class="load">${esc(L.board.load)}</p>${list(L.targets.slice(0, 4).map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`))}`],
     ['APIs', 3, 'The main calls. Each one becomes an arrow in the picture.', `<div class="calls">${L.apis.map(a => `<p><b class="${a.verb}">${a.verb}</b><code>${esc(a.path)}</code><span>${esc(a.title)}. ${esc(a.why)}</span></p>`).join('')}</div>`],
     ['The big picture', 10, '', `<div class="keyline">${Object.entries(NAMES).filter(([k]) => d.lines.some(l => l.kind === k)).map(([k, t]) => `<span class="${k}"><i></i>${t}</span>`).join('')}</div>${picture(d, 'Whiteboard: ' + L.title)}`],
     ['Tables', 2, 'What I store, and which key finds it. Bold is the key, an arrow points to another table.', `<div class="tabs2">${L.tables.map(t => `<section><h4>${esc(t.name)}</h4>${t.cols.map(([n, type, k]) => `<p class="${k === 'PK' ? 'pk' : ''}">${esc(n)}<span>${k && k !== 'PK' ? `→ ${esc(k)}` : esc(type)}</span></p>`).join('')}</section>`).join('')}</div>`],
@@ -54,6 +54,7 @@
       host.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do); });
       document.addEventListener('fullscreenchange', () => { host.querySelector('[data-do="full"]').textContent = document.fullscreenElement === host ? 'Close' : 'Full screen'; this.fit(); });
       new ResizeObserver(() => { if (host.clientWidth && host.clientWidth !== this.seen) { this.seen = host.clientWidth; this.fit(); } }).observe(host);
+      if (!host.requestFullscreen) host.querySelector('[data-do="full"]').hidden = true;
       this.drag();
       this.fit();
     }
@@ -67,6 +68,7 @@
     }
     drag() {
       const v = this.view; let from;
+      v.addEventListener('pointerdown', () => clearTimeout(this.pan));
       v.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && v.scrollWidth > v.clientWidth + 2) from = [e.clientX, e.clientY, v.scrollLeft, v.scrollTop]; });
       addEventListener('pointermove', e => { if (from) { e.preventDefault(); v.classList.add('drag'); v.scrollLeft = from[2] - e.clientX + from[0]; v.scrollTop = from[3] - e.clientY + from[1]; } });
       addEventListener('pointerup', () => { from = null; v.classList.remove('drag'); });
@@ -89,13 +91,13 @@
       this.host.classList.toggle('drawing', on);
     }
     finish() {
-      this.i = -1; this.playing = false; this.done = true; clearTimeout(this.timer);
+      this.i = -1; this.playing = false; this.done = true; clearTimeout(this.timer); clearTimeout(this.pan);
       this.host.querySelectorAll('.todo, .fresh').forEach(x => x.classList.remove('todo', 'fresh'));
       this.host.querySelector('.now').textContent = '';
       this.buttons();
     }
     go(i) {
-      clearTimeout(this.timer);
+      clearTimeout(this.timer); clearTimeout(this.pan);
       this.i = i;
       const s = this.steps[i], shown = new Set(this.steps.slice(0, i + 1).flatMap(x => x.ids || [])), before = new Set(this.steps.slice(0, i).flatMap(x => x.ids || []));
       this.host.querySelectorAll('.wb-z').forEach(x => { x.classList.toggle('todo', +x.dataset.z > s.z); x.classList.toggle('fresh', +x.dataset.z === s.z && !s.ids); });
@@ -106,7 +108,7 @@
       this.host.querySelector('.now').innerHTML = `<b>Minute ${s.from} to ${s.to}: ${esc(s.name)}</b> ${esc(s.say)}`;
       this.buttons();
       this.look(s.ids ? [...this.host.querySelectorAll('[data-box].fresh')] : [this.host.querySelector(`[data-z="${s.z}"]`)]);
-      if (this.playing) this.timer = setTimeout(() => i + 1 < this.steps.length ? this.go(i + 1) : this.finish(), 3200 + s.say.length * 52);
+      if (this.playing) this.timer = setTimeout(() => i + 1 < this.steps.length ? this.go(i + 1) : this.finish(), Math.max(3200 + s.say.length * 52, this.view.clientWidth < 720 ? 7000 : 0));
     }
     // Bring the new part into sight, in the frame and on the page
     look(items) {
@@ -114,9 +116,11 @@
       if (!r.length) return;
       const l = Math.min(...r.map(q => q.left)), t = Math.min(...r.map(q => q.top)), w = Math.max(...r.map(q => q.right)) - l, h = Math.max(...r.map(q => q.bottom)) - t, how = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
       this.view.scrollBy({ left: l - v.left - Math.max(16, (v.width - w) / 2), top: document.fullscreenElement === this.host ? t - v.top - Math.max(16, (v.height - h) / 2) : 0, behavior: how });
+      // Wider than the screen: show the left side first, then move to the right side
+      if (w > v.width) this.pan = setTimeout(() => this.view.scrollBy({ left: Math.max(...items.map(x => x.getBoundingClientRect().right)) - v.right + 16, behavior: how }), 3000);
       if (document.fullscreenElement === this.host) return;
-      const top = bar.height + 74, room = innerHeight - top;
-      if (t < top || t + h > innerHeight - 10) scrollBy({ top: t - top - Math.max(16, (room - h) / 2), behavior: how });
+      const low = getComputedStyle(this.host.querySelector('.wb-bar')).position === 'fixed', top = low ? 64 : bar.height + 74, room = innerHeight - top - (low ? bar.height : 0);
+      if (t < top || t + h > top + room - 10) scrollBy({ top: t - top - Math.max(16, (room - h) / 2), behavior: how });
     }
   }
   window.Whiteboard = Whiteboard;

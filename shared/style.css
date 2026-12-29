@@ -406,4 +406,10 @@ footer { padding-block: 24px 48px; color: var(--mute); font-size: 15px; }
 .wb .node .t { font: 600 17px Fredoka, sans-serif; } .wb .node .tech { font-size: 13px; font-weight: 800; fill: var(--k); } .wb .node .why { font-size: 13px; font-weight: 600; }
 .wb .node.fresh > g, .sticky.fresh > g { animation: land .5s ease-out both; } @keyframes land { from { transform: translateY(-14px) scale(.96); } }
 .sticky rect { fill: var(--wait-soft); stroke: var(--wait); stroke-width: 1.4; } .sticky text { font-size: 13.500px; font-weight: 600; fill: var(--ink); } .sticky .t { font: 600 16px Fredoka, sans-serif; }
-@media (max-width: 720px) { .wb-bar { position: static; } .wb-bar .now { flex-basis: 100%; order: 5; min-height: 6em; } }
+@media (max-width: 720px) {
+  .wb { width: auto; margin: 0; transform: none; }
+  .wb-bar { position: static; padding-inline: 0; } .wb-bar .now { flex-basis: 100%; order: -1; } .wb-bar .now:empty { display: none; } .wb-bar .zoom { margin-left: 0; }
+  /* While drawing, the words and buttons stay at the bottom of the screen */
+  .wb.drawing .wb-bar { position: fixed; inset: auto 0 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border: 0; border-top: 2px solid var(--line); box-shadow: 0 -8px 24px rgb(20 24 60 / .12); }
+  .wb.drawing .zoom { display: none; } .wb.drawing .wb-bar .btn { flex: 1 1 auto; } .wb.drawing .now { font-size: 15px; }
+}
