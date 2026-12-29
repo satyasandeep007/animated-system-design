@@ -37,66 +37,119 @@ lesson({
     ['Cancel by a mark', 'Looking for a task in the middle of a heap is slow. Mark it, and throw it away when it reaches the front.'],
     ['tick() with a clock from outside', 'A test moves the time by an hour at once and looks at what ran.'],
   ],
-  code: { text: `class MinHeap<T> {
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'Run a task at a time, some again and again, and be able to cancel. I ask how exact it must be. Some milliseconds late is fine.'],
+      ['Which task is next?', 'I always need the earliest one. Sorting the list each time is slow. A heap keeps the smallest in front, and adding is quick.'],
+      ['Put into the heap', 'Add it at the end and swap it with its parent while it comes earlier.'],
+      ['Take from the heap', 'Take the first one. The last one goes to the front and moves down until the order is right again.'],
+      ['A task', 'The time, what to do, and for repeating tasks how often.'],
+      ['Plan a task', 'Give it a number, remember it in a map and put it into the heap. A repeating task is the same thing with one more field.'],
+      ['Cancel', 'Taking something out of the middle of a heap is slow. So I only mark it and throw it away when it reaches the front.'],
+      ['Run what is due', 'Take tasks while their time has come. Plan the next run before running it, and catch errors, so one bad task stops nobody.'],
+      ['Try it', 'A task that fails, one that repeats, and one that was cancelled. Instead of waiting I jump from one time to the next.'],
+    ],
+    text: `//@ 1
+// Problem: a task scheduler
+// Run tasks at a certain time, some of them again and again. Tasks can be cancelled.
+
+//@ 2
+// A heap: the smallest item is always in front. Adding and taking are quick.
+class MinHeap<T> {
   private a: T[] = [];
   constructor(private before: (x: T, y: T) => boolean) {}
+
+  // Look at the first one without taking it.
   peek() { return this.a[0]; }
+//@ 3
+
+  // Add at the end, then move it up while it comes before its parent.
   push(x: T) {
     this.a.push(x);
-    for (let i = this.a.length - 1; i > 0;) {                 // move up
+    for (let i = this.a.length - 1; i > 0;) {
       const parent = (i - 1) >> 1;
       if (!this.before(this.a[i], this.a[parent])) break;
-      [this.a[i], this.a[parent]] = [this.a[parent], this.a[i]]; i = parent;
+      [this.a[i], this.a[parent]] = [this.a[parent], this.a[i]];
+      i = parent;
     }
   }
+//@ 4
+
+  // Take the first one. The last one goes to the front and moves down.
   pop() {
     const top = this.a[0], last = this.a.pop()!;
     if (this.a.length) {
       this.a[0] = last;
-      for (let i = 0; ;) {                                    // move down
+      for (let i = 0; ;) {
         let small = i;
-        for (const child of [2 * i + 1, 2 * i + 2])
+        for (const child of [2 * i + 1, 2 * i + 2]) {
           if (child < this.a.length && this.before(this.a[child], this.a[small])) small = child;
+        }
         if (small === i) break;
-        [this.a[i], this.a[small]] = [this.a[small], this.a[i]]; i = small;
+        [this.a[i], this.a[small]] = [this.a[small], this.a[i]];
+        i = small;
       }
     }
     return top;
   }
+//@ 2
 }
 
+//@ 5
+// "every" is only there for tasks that repeat.
 type Task = { id: number; time: number; run: () => void; every?: number; cancelled?: boolean };
 
+//@ 1
+// Knows all tasks and runs them when their time has come.
 class Scheduler {
+//@ 1-4
+
+//@ 5
+  // Earlier times first. At the same time, the one that was added first.
   private heap = new MinHeap<Task>((x, y) => x.time < y.time || (x.time === y.time && x.id < y.id));
   private tasks = new Map<number, Task>();
   private nextId = 1;
   constructor(private now: () => number) {}
 
+//@ 6
+  // Run once at this time. Returns a number to cancel it with.
   at(time: number, run: () => void, every?: number) {
     const task: Task = { id: this.nextId++, time, run, every };
     this.tasks.set(task.id, task);
     this.heap.push(task);
     return task.id;
   }
-  every(ms: number, run: () => void) { return this.at(this.now() + ms, run, ms); }
+
+  // Run again and again, the first time after one round.
+  every(ms: number, run: () => void) {
+    return this.at(this.now() + ms, run, ms);
+  }
+
+//@ 7
+  // Only mark it. It is thrown away when it reaches the front.
   cancel(id: number) {
     const task = this.tasks.get(id);
     if (!task) return false;
-    task.cancelled = true;                                    // thrown away when it reaches the front
+    task.cancelled = true;
     return this.tasks.delete(id);
   }
 
-  tick(): number | undefined {                                // returns when to come back
+//@ 8
+  // Run everything that is due. Returns when to come back.
+  tick(): number | undefined {
     for (let t = this.heap.peek(); t && (t.cancelled || t.time <= this.now()); t = this.heap.peek()) {
       this.heap.pop();
       if (t.cancelled) continue;
-      if (t.every) { t.time += t.every; this.heap.push(t); } else this.tasks.delete(t.id);
+      if (t.every) { t.time += t.every; this.heap.push(t); } // plan the next round first
+      else this.tasks.delete(t.id);
       try { t.run(); } catch (e) { console.log(this.now(), 'failed:', (e as Error).message); }
     }
     return this.heap.peek()?.time;
   }
+//@ 1
 }
+//@ 9
 
 let now = 0;
 const s = new Scheduler(() => now);
@@ -105,7 +158,8 @@ s.at(10, () => { throw new Error('no network'); });
 const backup = s.every(30, () => console.log(now, 'backup'));
 const never = s.at(40, () => console.log('never seen'));
 s.cancel(never);
-for (let next = s.tick(); next !== undefined && next <= 60; next = s.tick()) now = next;   // jump from task to task
+// Do not wait, jump from task to task.
+for (let next = s.tick(); next !== undefined && next <= 60; next = s.tick()) now = next;
 s.cancel(backup);
 console.log('left:', s.tick());`, out: `10 failed: no network
 30 backup

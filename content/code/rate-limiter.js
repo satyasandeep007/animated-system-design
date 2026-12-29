@@ -27,48 +27,89 @@ lesson({
     ['Clock from outside', 'A test can move two seconds ahead without waiting.'],
     ['An answer, not only yes or no', 'retryAfter lets a good client wait the right time.'],
   ],
-  code: { text: `type Answer = { ok: boolean; retryAfterMs: number };
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'I ask what should happen when someone is over the limit. We agree: say no, and say how long to wait.'],
+      ['One question, many ways', 'The rest of the program only asks "may this user go on?". There are several ways to count, so I start with an interface.'],
+      ['Idea one: a bucket of tokens', 'Each request takes a token. New ones drip in all the time. So a short rush is fine, but not a long one.'],
+      ['Fill it when someone asks', 'No timer is needed. I look how much time has passed and add that many tokens.'],
+      ['Yes or no', 'A token is there: take it. If not, I work out how long it takes until the next one is full.'],
+      ['Idea two: a sliding window', 'Remember the times of the last requests and count them. It is exact, but it needs more memory.'],
+      ['Try both', 'The same four requests, and three more after 2 seconds. The two ways give different answers, and I can explain why.'],
+    ],
+    text: `//@ 1
+// Problem: a rate limiter
+// Each user may send only so many requests. Over the limit, say no and how long to
+// wait.
+
+//@ 2
+type Answer = { ok: boolean; retryAfterMs: number };
+
+// The program knows only this. How we count can change.
 interface RateLimiter { allow(user: string): Answer; }
 
+//@ 1-1
+class Limiter {
+
+}
+//@ 3
+// Tokens drip in all the time, and each request takes one. A short rush is fine.
 class TokenBucketLimiter implements RateLimiter {
   private buckets = new Map<string, { tokens: number; at: number }>();
   constructor(private size: number, private perSecond: number, private now: () => number) {}
 
+  // Fill the bucket for the time that has passed, then try to take a token.
+//@ 4
   allow(user: string): Answer {
     const now = this.now();
-    const b = this.buckets.get(user) ?? { tokens: this.size, at: now };
+    const b = this.buckets.get(user) ?? { tokens: this.size, at: now }; // a new user starts full
     b.tokens = Math.min(this.size, b.tokens + (now - b.at) / 1000 * this.perSecond);
     b.at = now;
     this.buckets.set(user, b);
-    if (b.tokens >= 1) { b.tokens -= 1; return { ok: true, retryAfterMs: 0 }; }
-    return { ok: false, retryAfterMs: Math.ceil((1 - b.tokens) / this.perSecond * 1000) };
-  }
-}
+//@ 5
 
+    if (b.tokens >= 1) {
+      b.tokens -= 1;
+      return { ok: true, retryAfterMs: 0 };
+    }
+    return { ok: false, retryAfterMs: Math.ceil((1 - b.tokens) / this.perSecond * 1000) };
+//@ 4
+  }
+//@ 3
+}
+//@ 6
+
+// Count the requests of the last few seconds. Exact, but it keeps every time.
 class SlidingWindowLimiter implements RateLimiter {
   private times = new Map<string, number[]>();
   constructor(private limit: number, private windowMs: number, private now: () => number) {}
 
+  // Forget old times, then count what is left.
   allow(user: string): Answer {
     const now = this.now();
     const recent = (this.times.get(user) ?? []).filter(t => t > now - this.windowMs);
     const ok = recent.length < this.limit;
     if (ok) recent.push(now);
     this.times.set(user, recent);
+    // Over the limit: wait until the oldest request is out of the window.
     return { ok, retryAfterMs: ok ? 0 : recent[0] + this.windowMs - now };
   }
 }
+//@ 7
 
 let ms = 0;
+// Four requests at once, then three more after 2 seconds.
 const show = (name: string, l: RateLimiter) => {
   ms = 0;
   const first = [1, 2, 3, 4].map(() => l.allow('bot'));
   ms = 2000;
   const later = [1, 2, 3].map(() => l.allow('bot').ok ? 'ok' : 'no');
-  console.log(name, first.map(a => a.ok ? 'ok' : 'no').join(' '), '| wait', first[3].retryAfterMs, '| 2 s later', later.join(' '));
+  const words = first.map(a => a.ok ? 'ok' : 'no').join(' ');
+  console.log(name, words, '| wait', first[3].retryAfterMs, '| 2 s later', later.join(' '));
 };
-show('bucket', new TokenBucketLimiter(3, 1, () => ms));
-show('window', new SlidingWindowLimiter(3, 3000, () => ms));`, out: `bucket ok ok ok no | wait 1000 | 2 s later ok ok no
+show('bucket', new TokenBucketLimiter(3, 1, () => ms));      // two new tokens after 2 seconds
+show('window', new SlidingWindowLimiter(3, 3000, () => ms)); // all three are still in the window`, out: `bucket ok ok ok no | wait 1000 | 2 s later ok ok no
 window ok ok ok no | wait 3000 | 2 s later no no no` },
   how: [
     ['Agree on the one method', 'allow(user) returns { ok, retryAfter }. That is all the rest of the program sees.'],

@@ -25,26 +25,66 @@ lesson({
     ['The smallest room that fits', 'Keeps the large rooms free. Make it a strategy if the rule may change.'],
     ['The room protects itself', 'add() checks again, so no caller can create a clash.'],
   ],
-  code: { text: `type Slot = { start: number; end: number };          // the end is not included
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'I ask: may one meeting end at 11 and the next start at 11? Yes. So the end does not belong to the meeting.'],
+      ['When do two meetings clash?', 'I draw two bars. They touch if each one starts before the other one ends. It is one line, and everything else needs it.'],
+      ['A room', 'A room has its own list of meetings and answers one question: are you free then?'],
+      ['Book', 'I sort the rooms from small to large. So the first one that fits and is free is also the smallest. Two people do not get the big hall.'],
+      ['How many rooms do we need?', 'This is the usual next question. I walk through the day: a start is +1, an end is -1. The highest number is the answer.'],
+      ['Try it', 'Asha gets the small room, Ben the big one, and Chen finds nothing. At 11 a room is free again.'],
+    ],
+    text: `//@ 1
+// Problem: book meeting rooms
+// Give each meeting the smallest free room that is big enough. No room is used
+// twice at the same time.
+
+//@ 2
+type Slot = { start: number; end: number }; // the end does not belong to it
 type Meeting = Slot & { who: string };
 
+// Two slots clash if each one starts before the other one ends.
 const clash = (a: Slot, b: Slot) => a.start < b.end && b.start < a.end;
 
+//@ 3
+// One room with its meetings.
 class Room {
   private meetings: Meeting[] = [];
   constructor(readonly name: string, readonly seats: number) {}
-  isFree(s: Slot) { return !this.meetings.some(m => clash(m, s)); }
+
+  // Free means: no meeting clashes with this slot.
+  isFree(s: Slot) {
+    return !this.meetings.some(m => clash(m, s));
+  }
+
+  // Check again here, so a room can never be booked twice.
   add(m: Meeting) {
     if (!this.isFree(m)) throw new Error(this.name + ' is taken');
     this.meetings.push(m);
     this.meetings.sort((a, b) => a.start - b.start);
   }
-  remove(m: Meeting) { this.meetings = this.meetings.filter(x => x !== m); }
+
+  // Someone cancelled.
+  remove(m: Meeting) {
+    this.meetings = this.meetings.filter(x => x !== m);
+  }
 }
 
+//@ 1
+// Finds a room for you.
 class Scheduler {
+//@ 1-3
+
+//@ 4
   private rooms: Room[];
-  constructor(rooms: Room[]) { this.rooms = [...rooms].sort((a, b) => a.seats - b.seats); } // small ones first
+
+  // Small rooms first, so the first one that fits is the best one.
+  constructor(rooms: Room[]) {
+    this.rooms = [...rooms].sort((a, b) => a.seats - b.seats);
+  }
+
+  // Take the first room that is big enough and free.
   book(who: string, slot: Slot, people: number) {
     if (slot.start >= slot.end) throw new Error('It must end after it starts');
     const room = this.rooms.find(r => r.seats >= people && r.isFree(slot));
@@ -52,22 +92,31 @@ class Scheduler {
     room.add({ ...slot, who });
     return who + ': ' + room.name;
   }
+//@ 1
 }
+//@ 5
 
-// How many rooms are needed at the busiest moment?
+// How many rooms are needed at the busiest moment? A start is +1, an end is -1.
 function roomsNeeded(slots: Slot[]) {
-  const events = slots.flatMap(s => [[s.start, 1], [s.end, -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const events = slots
+    .flatMap(s => [[s.start, 1], [s.end, -1]])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]); // at the same time, ends come first
   let now = 0, most = 0;
-  for (const [, change] of events) most = Math.max(most, now += change);
+  for (const [, change] of events) {
+    now += change;
+    most = Math.max(most, now);
+  }
   return most;
 }
+//@ 6
 
 const s = new Scheduler([new Room('Blue', 10), new Room('Red', 4)]);
 console.log(s.book('Asha', { start: 9, end: 11 }, 3));
-console.log(s.book('Ben', { start: 10, end: 12 }, 3));
-console.log(s.book('Chen', { start: 10, end: 11 }, 2));
-console.log(s.book('Asha', { start: 11, end: 12 }, 2));
-console.log('rooms needed:', roomsNeeded([{ start: 9, end: 11 }, { start: 10, end: 12 }, { start: 11, end: 13 }]));`, out: `Asha: Red
+console.log(s.book('Ben', { start: 10, end: 12 }, 3));  // Red is taken, so Blue
+console.log(s.book('Chen', { start: 10, end: 11 }, 2)); // both are taken
+console.log(s.book('Asha', { start: 11, end: 12 }, 2)); // Red is free again at 11
+const day = [{ start: 9, end: 11 }, { start: 10, end: 12 }, { start: 11, end: 13 }];
+console.log('rooms needed:', roomsNeeded(day));`, out: `Asha: Red
 Ben: Blue
 Chen: no room
 Asha: Red

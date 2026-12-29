@@ -28,24 +28,58 @@ lesson({
     ['Balances from expenses', 'The list of expenses is the truth, so an edit or a delete can never leave a wrong balance.'],
     ['Split as a strategy', 'New ways to split do not touch the group.'],
   ],
-  code: { text: `type Parts = Map<string, number>;          // person to cents
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'Friends share costs and want to know who pays whom. I ask at once: which currency, and are all parts equal?'],
+      ['Money in cents', 'I use whole cents, never 33.33. The numbers with a point are not exact, and three times 33.33 is not 100.'],
+      ['Split equally', '100 for three people does not work out. The first ones take one cent more, so the parts always add up to the total.'],
+      ['Split exactly', 'Here someone types in the parts. I check the sum at once, because a wrong expense is hard to find later.'],
+      ['Save the expenses', 'I keep the expenses and not the debts. The debts can always be worked out from them.'],
+      ['Who is up, who is down?', 'You paid: plus. Your part: minus. All balances together are always zero.'],
+      ['Settle up', 'The one who owes the most pays the one who gets the most. After each payment at least one person is done, so it ends quickly.'],
+      ['Try it', 'Two dinners for three people, a split that does not divide, and a wrong one.'],
+    ],
+    text: `//@ 1
+// Problem: share costs in a group
+// Add expenses, see who owes how much, and settle with few payments.
+
+//@ 2
+// All money is in whole cents, so nothing is lost by rounding.
+type Parts = Map<string, number>; // person to cents
 type Split = (amount: number) => Parts;
 
+//@ 3
+// Everyone pays the same. The first few take the spare cents.
 const equally = (people: string[]): Split => amount => {
-  const base = Math.floor(amount / people.length), extra = amount % people.length;
-  return new Map(people.map((p, i) => [p, base + (i < extra ? 1 : 0)])); // the first few take the spare cents
+  const base = Math.floor(amount / people.length);
+  const extra = amount % people.length;
+  return new Map(people.map((p, i) => [p, base + (i < extra ? 1 : 0)]));
 };
+
+//@ 4
+// Someone typed in the parts, so check that they add up.
 const exactly = (parts: Record<string, number>): Split => amount => {
   const sum = Object.values(parts).reduce((a, b) => a + b, 0);
   if (sum !== amount) throw new Error('Parts add up to ' + sum + ', not ' + amount);
   return new Map(Object.entries(parts));
 };
 
+//@ 1
+// Friends who share costs.
 class Group {
+//@ 1-4
+
+//@ 5
   private expenses: { paidBy: string; amount: number; parts: Parts }[] = [];
 
-  add(paidBy: string, amount: number, split: Split) { this.expenses.push({ paidBy, amount, parts: split(amount) }); }
+  // Save one expense with the part of each person.
+  add(paidBy: string, amount: number, split: Split) {
+    this.expenses.push({ paidBy, amount, parts: split(amount) });
+  }
 
+  // Plus means you get money back, minus means you owe.
+//@ 6
   balances() {
     const b = new Map<string, number>();
     const change = (p: string, by: number) => b.set(p, (b.get(p) ?? 0) + by);
@@ -55,27 +89,38 @@ class Group {
     }
     return b;
   }
+
+//@ 5
+  // Who pays whom, with few payments.
+//@ 7
   settle() {
-    const left = [...this.balances()].filter(([, v]) => v !== 0), out: string[] = [];
+    const left = [...this.balances()].filter(([, v]) => v !== 0);
+    const out: string[] = [];
     while (left.length) {
-      left.sort((a, b) => a[1] - b[1]);                 // owes most first, is owed most last
+      left.sort((a, b) => a[1] - b[1]); // owes most first, gets most last
       const from = left[0], to = left[left.length - 1];
       const pay = Math.min(-from[1], to[1]);
-      from[1] += pay; to[1] -= pay;
+      from[1] += pay;
+      to[1] -= pay;
       out.push(from[0] + ' pays ' + to[0] + ' ' + pay);
-      for (let i = left.length - 1; i >= 0; i--) if (left[i][1] === 0) left.splice(i, 1);
+      for (let i = left.length - 1; i >= 0; i--) if (left[i][1] === 0) left.splice(i, 1); // done
     }
     return out;
   }
+//@ 1
 }
+//@ 8
 
-const trip = new Group(), all = ['Asha', 'Ben', 'Chen'];
+const trip = new Group();
+const all = ['Asha', 'Ben', 'Chen'];
 trip.add('Asha', 9000, equally(all));
 trip.add('Ben', 6000, equally(all));
 console.log([...trip.balances()].map(([p, v]) => p + ' ' + v).join(', '));
 trip.settle().forEach(s => console.log(s));
-console.log([...equally(all)(10000).values()].join(' + '));
-try { trip.add('Chen', 500, exactly({ Asha: 100, Ben: 300 })); } catch (e) { console.log((e as Error).message); }`, out: `Asha 4000, Ben 1000, Chen -5000
+console.log([...equally(all)(10000).values()].join(' + ')); // no cent is lost
+try {
+  trip.add('Chen', 500, exactly({ Asha: 100, Ben: 300 })); // 100 is missing
+} catch (e) { console.log((e as Error).message); }`, out: `Asha 4000, Ben 1000, Chen -5000
 Chen pays Asha 4000
 Chen pays Ben 1000
 3334 + 3333 + 3333
