@@ -35,6 +35,41 @@ lesson({
   use: ['Strong for balances, seats, locks and unique names', 'Read your writes for profiles, settings and posts', 'Eventual for counters, feeds and search'],
   avoid: ['Asking for strong everywhere. Users pay for it in speed', 'Saying "eventual" without saying how many seconds you expect', 'Trusting clocks to decide who wrote last. Machine clocks disagree'],
   say: 'Seat bookings are strongly consistent, because they go through one leader. Your own profile edit is read-your-writes. Like counts are eventual, and I would expect them to catch up within a few seconds.',
+  story: [
+    ['📢', 'News in a village', 'You tell one person that the party moved to 8 pm. Slowly everybody hears it.'],
+    ['🤷', 'For a while they disagree', 'Ask Ben and he says 7. Ask Asha and she says 8. By evening everyone says 8.'],
+    ['🗳️', 'Ask more than one', 'If you ask three people and take the newest news, you are much more likely to get it right.'],
+  ],
+  link: 'Slowly hearing it is eventual consistency. Asking several and taking the newest is a quorum read.',
+  why: 'With several copies of data, "what is the value?" has more than one possible answer for a short time. Making everybody always agree costs waiting time. So databases offer levels: from "always the newest" to "soon the newest". You pick the weakest level that still feels right to the user.',
+  how: [
+    ['Strong', 'After a write is confirmed, every read anywhere sees it. It needs agreement between copies, so it is slower.'],
+    ['Eventual', 'If writes stop, all copies become equal after a while, often in much less than a second. Until then reads can be old.'],
+    ['Promises for one person', 'Read your writes: you see your own changes. Monotonic reads: you never go back to an older state. These fix most things users notice.'],
+    ['Causal', 'An answer never shows up before its question. Things that have nothing to do with each other may appear in any order.'],
+    ['Quorum', 'With N copies, wait for W on a write and ask R on a read. If R + W is more than N, the two groups share at least one copy that has the newest value.'],
+  ],
+  example: ['Three copies, N = 3', ['W = 2, R = 2: 2 + 2 = 4, more than 3. Every read meets at least one new copy.', 'One machine may be down and both reads and writes still work.', 'W = 1, R = 1: very fast, but a read can hit an old copy.', 'W = 3, R = 1: fast reads, but one broken machine stops all writes.', 'W = 2 and R = 2 is the usual middle way.']],
+  real: [
+    ['Bank balance before a payment', 'Strong. The answer decides about money.'],
+    ['Likes, views, feeds', 'Eventual is fine.'],
+    ['Your own profile after an edit', 'Read your writes. Others may see it a second later.'],
+  ],
+  words: [
+    ['Linearizable', 'The exact word for strong: it behaves like one single copy.'],
+    ['Quorum', 'Enough copies to be sure, usually more than half.'],
+    ['Last write wins', 'The change with the latest time stays, the other is dropped without a word.'],
+  ],
+  oops: [
+    ['"Eventual means wrong"', 'It means late. Say how late and who would notice.'],
+    ['"Everything must be strong"', 'Then every read waits for other machines. Use it where a wrong answer costs something.'],
+  ],
+  quiz: [
+    ['N = 5. Which pair always meets the newest write?', ['W = 3, R = 3', 'W = 2, R = 2', 'W = 1, R = 4'], '3 + 3 = 6 is more than 5. The other sums are 4 and 5.'],
+    ['You post a comment, reload, and it is gone. Then it is back. Which promise is broken?', ['Read your writes', 'Causal order', 'Atomicity'], 'You should always see your own change.'],
+    ['What does last write wins risk?', ['A change is lost without anyone knowing', 'Reads become slow', 'Copies never agree'], 'Two people edit at once, and one edit simply disappears.'],
+  ],
+  remember: ['Strong is newest and slower, eventual is fast and a bit late.', 'R + W > N makes reads and writes overlap.', 'Users mostly care about seeing their own changes.'],
   questions: [
     ['Does R + W > N give strong consistency?', 'It makes reads overlap with finished writes, but failed writes, concurrent writes and loose quorums can still give odd results. For a real guarantee use a consensus system such as Raft.'],
     ['How do you settle two writes to the same key?', 'Last write wins is easy and loses data. Version vectors detect the clash so the app can merge. CRDTs are data types that merge by themselves.'],

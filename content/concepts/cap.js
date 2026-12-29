@@ -35,6 +35,42 @@ lesson({
   use: ['Correct first for money, stock, seats and unique names', 'Available first for likes, feeds, carts and view counts', 'Decide for each action, not once for the whole system'],
   avoid: ['Saying "we pick two of three". The network will split, so the choice is C or A', 'Calling a database CP or AP without its settings. Many can do either', 'Mixing this C with the C in ACID. They mean different things'],
   say: 'I choose per operation. A booking must be correct, so it goes to one leader and fails if there is no majority. The feed should always load, so it reads the nearest copy and may be a few seconds old.',
+  story: [
+    ['🏪🏪', 'Two ticket shops', 'They sell tickets for the same show and call each other after every sale.'],
+    ['✂️📞', 'The phone line is cut', 'A customer wants the last ticket. The shop cannot ask the other one.'],
+    ['🙅', 'Say "sorry, not now"', 'Nobody is sold a double ticket, but the customer leaves with nothing.'],
+    ['🙆', 'Sell it anyway', 'The customer is happy. Maybe the other shop sold it too, and tomorrow someone must be paid back.'],
+  ],
+  link: 'The cut line is a network partition. "Sorry" is choosing consistency (CP). Selling anyway is choosing availability (AP).',
+  why: 'Data lives on several machines, and networks between them break sometimes. In that moment a machine that cannot reach the others must choose between giving an answer that may be wrong and giving none. CAP says you cannot have both. It helps you decide this in advance, for each kind of data.',
+  how: [
+    ['Consistency', 'Every read sees the latest write, as if there were only one copy. This is not the C in ACID.'],
+    ['Availability', 'Every machine that is running gives a real answer, not an error.'],
+    ['Partition tolerance', 'The system goes on although messages between machines get lost. You do not choose this. It happens.'],
+    ['So the choice is C or A, during a break', 'When the network is fine you can have both. "Pick two of three" is a misleading way to say it.'],
+    ['And on normal days?', 'PACELC adds: else, you choose between latency and consistency. Waiting for other copies makes answers right but slower.'],
+  ],
+  example: ['One app, two choices', ['Two data centres lose contact for 3 minutes.', 'Seat booking: the side without a majority says "try again soon". No seat is sold twice.', 'Shopping cart: both sides accept changes. Afterwards the two carts are joined.', 'A deleted item may come back in the cart. That is a small annoyance.', 'Same company, same break, different answer for each kind of data.']],
+  real: [
+    ['ZooKeeper, etcd, Spanner', 'Choose correct answers. The smaller side stops.'],
+    ['Cassandra, DynamoDB', 'Go on by default. You can ask for stricter reads.'],
+    ['DNS', 'Always answers, sometimes with something old.'],
+  ],
+  words: [
+    ['Partition', 'Machines are running but cannot reach each other.'],
+    ['CP and AP', 'During a partition: rather refuse, or rather answer.'],
+    ['Conflict', 'Two sides changed the same thing while apart. Someone must decide which one wins.'],
+  ],
+  oops: [
+    ['"My system is CA"', 'A network can always break, so P is not a choice. Say what you do when it happens.'],
+    ['Choosing one side for the whole system', 'Choose for each kind of data: payments correct, likes available.'],
+  ],
+  quiz: [
+    ['When does CAP force a choice?', ['When machines cannot reach each other', 'All the time', 'When there are too many users'], 'Without a partition you can have both.'],
+    ['Which one should rather refuse than be wrong?', ['Money transfer', 'Number of likes', 'Shopping cart'], 'A wrong transfer costs money. A late like does not.'],
+    ['What does an AP system need afterwards?', ['A way to join different versions', 'A bigger disk', 'A new leader'], 'Both sides accepted changes, and now they must agree.'],
+  ],
+  remember: ['Networks break, so P is given.', 'During a break: refuse (C) or maybe be wrong (A).', 'Decide for each kind of data.'],
   questions: [
     ['Is a system on one machine CA?', 'There is no network between copies, so CAP does not say anything useful. If the machine dies, it is simply down.'],
     ['How often do partitions happen?', 'Rarely for long, but short ones and very slow links happen often. A slow reply looks the same as a lost one.'],
