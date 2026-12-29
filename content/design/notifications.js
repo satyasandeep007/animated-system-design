@@ -113,6 +113,25 @@ lesson({
   stores: [['Postgres', 'Choices, devices, notifications', 'Clear rules and a unique key'], ['Kafka or SQS, one queue per lane', 'Jobs', 'Keeps lanes apart and retries'], ['Cassandra', 'Send log at a large size', 'Many writes, read by person and time'], ['Redis', 'Limits per person', 'Quick counting that ends by itself']],
   pitch: 'Services send an event with a key, not a finished message. Rules pick the channels from the choices of the person and put a job for each into one of three lanes, so login codes never wait behind a campaign. A worker claims the row, sends with our own id, then saves. If it crashes, the retry uses the same id and the person gets one message.',
   tradeoffs: [['Three lanes with their own workers', 'One queue', 'Some workers are idle at times'], ['Answer 202 at once', 'Wait for the result', 'The caller learns about a failure later'], ['Maybe twice for codes', 'Maybe never', 'Rarely someone gets two'], ['Rules in one place', 'Each service decides', 'This one service must be very reliable']],
+  how: [
+    ['Start with one line of code', 'sendMail() right after the order is saved. It works until the mail company is slow and your checkout waits.'],
+    ['Put a queue in between', 'The order says "send this" and goes on. A worker does the sending and tries again if needed.'],
+    ['More channels and more choices', 'Push, SMS, email, quiet hours, "no adverts please". Put these rules into one service, not into each team.'],
+    ['A campaign blocks the login codes', '5 million adverts are in the queue and your code waits behind them. Make separate lanes with separate workers.'],
+    ['The same message comes twice', 'A worker sent it and crashed before saving. Give each message a key, and give the key to the mail company as well.'],
+    ['Companies have limits and break down', 'Send no faster than they allow, and have a second one for important messages.'],
+  ],
+  oops: [
+    ['One queue with priorities', 'If all workers are busy with slow adverts, a high priority does not help. Separate workers do.'],
+    ['Checking the choice of the user only at the start', 'They may switch it off while the message waits. Check again just before sending.'],
+    ['"Each message is delivered exactly once"', 'You cannot promise that over a company you do not control. Say how you get close, with a key.'],
+  ],
+  quiz: [
+    ['Why do login codes get their own workers?', ['So a campaign cannot hold them up', 'Because they are longer', 'To save money'], 'A code that comes after ten minutes is worthless.'],
+    ['The order service sends the same request twice. How many messages go out?', ['One, because of the key', 'Two', 'None'], 'order-7-shipped is unique, so the second one is ignored.'],
+    ['For an advert, which is better after a crash?', ['Maybe not sending it', 'Maybe sending it twice', 'Stopping all sends'], 'Nobody misses an advert, but two of them annoy.'],
+  ],
+  remember: ['Services say what happened, not how to tell people.', 'Separate lanes for urgent and mass messages.', 'A key stops doubles.'],
   questions: [
     ['How do you send to two million people at 9 am?', 'Cut the list into groups the evening before, spread them over some minutes, and respect the limit of each company. A little random delay also spares your own servers when everybody taps.'],
     ['How do you know that a push has arrived?', 'You only know that Apple or Google took it. The app can report when it was shown or opened.'],
