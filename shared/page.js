@@ -24,6 +24,7 @@
     lists: b => `<div class="two">${b.items.map(([t, list, mood]) => `<div class="list ${mood || ''}"><h3>${esc(t)}</h3><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`,
     table: b => `<div class="scroll"><table class="stack"><thead><tr>${b.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r, n) => `<tr${b.pick === n ? ' class="pickme"' : ''}>${r.map((c, k) => `<td data-l="${esc(b.head[k])}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
     stage: () => '<div class="mount"></div>',
+    board: () => '<div class="wb-mount"></div>',
     calc: () => '<div class="calc"></div>',
     code: b => code(b.name, b.text) + (b.out ? `<div class="code"><div><h3>It prints</h3></div><pre class="out">${esc(b.out)}</pre></div>` : ''),
     classes: b => `<div class="schema">${b.items.map(([name, kind, fields, methods, note]) => `<section><h3>${esc(name)} <small>${esc(kind)}</small></h3><ul>${fields.map(f => `<li>${esc(f)}</li>`).join('')}${methods.map(m => `<li class="fn">${esc(m)}</li>`).join('')}</ul>${note ? `<p>${esc(note)}</p>` : ''}</section>`).join('')}</div>`,
@@ -62,6 +63,7 @@
       fill();
     },
     stage(box, b, tab) { box.querySelector('.mount').stage = b; (stages[tab] ||= []).push(box.querySelector('.mount')); },
+    board(box, b, tab) { box.querySelector('.wb-mount').data = b.data; (stages[tab] ||= []).push(box.querySelector('.wb-mount')); },
     calc(box, b) {
       const root = box.querySelector('.calc'), v = Object.fromEntries(b.inputs.map(i => [i.id, i.value]));
       root.innerHTML = `<div>${b.inputs.map(i => `<label for="in-${i.id}">${esc(i.name)}<output id="out-${i.id}"></output><input type="range" id="in-${i.id}" min="${i.min}" max="${i.max}" step="${i.step}" value="${i.value}"></label>`).join('')}</div><div class="block"><div class="dots"></div><div class="facts"></div></div>`;
@@ -112,6 +114,13 @@
       [bytes(w * v.size * unit * 365), 'of new data in a year, before copies'], [bytes(w * v.reads * v.size * unit / 86400 * v.peak) + ' / s', 'going out at the busiest time'],
     ] };
   } });
+  // Everything the whiteboard shows, from the parts a lesson already has
+  const onBoard = l => {
+    const find = type => l.tabs.flatMap(t => t.blocks).filter(b => b.type === type), calc = l.tabs ? find('calc')[0] : sizing(l.size);
+    const numbers = calc.work(Object.fromEntries(calc.inputs.map(i => [i.id, i.value]))).facts;
+    return { ...l, numbers, ...(l.tabs ? l.onBoard(l.tabs) : { faults: l.system.faults }) };
+  };
+  const wall = l => l.board ? [DONE('whiteboard', 'Whiteboard', 'The whole design on one board, as you would draw it', [{ type: 'board', title: 'The whole design on one board', lead: 'This is what you draw in the interview. Press "Draw it step by step" to see in which order, and what to say.', data: onBoard(l) }])] : [];
   const DONE = (id, name, line, list) => ({ id, name, line, blocks: list });
 
   const last = l => l.quiz ? [DONE('quiz', 'Quiz', 'Check that it stuck', [{ type: 'test', title: 'Quick quiz', items: l.quiz }, { type: 'keep', name: 'Remember this', items: l.remember }, ...more(l.more)])] : [];
@@ -145,8 +154,9 @@
       DONE('code', 'Code', '', [{ type: 'code', name: 'TypeScript, ready to run', text: l.code.text, out: l.code.out }]),
       DONE('interview', 'Interview', '', [...slips(l), { type: 'questions', title: 'Follow-up questions', lead: 'Answer out loud before you open one.', items: l.questions }]),
       ...last(l)],
-    design: l => l.tabs ? l.tabs.flatMap(t => t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...slips(l)] }] : [t]).concat(last(l)) : [
+    design: l => l.tabs ? l.tabs.flatMap(t => t.id === 'overview' ? [t, ...wall(l)] : t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...slips(l)] }] : [t]).concat(last(l)) : [
       DONE('overview', 'Overview', '', [{ type: 'stage', title: 'The hard part', lead: l.problem, ...l.hard, flows: l.hard.flows.slice(0, 1) }, { type: 'facts', items: l.facts }, { type: 'contents', title: 'What is in each tab' }]),
+      ...wall(l),
       DONE('scope', 'Scope', 'What we build, the targets, and how big it gets', [{ type: 'cards', title: 'What we are building', items: l.needs }, { type: 'table', title: 'What "good" means here', head: ['Quality', 'Target', 'Why'], rows: l.targets }, sizing(l.size)]),
       grow(l),
       DONE('architecture', 'Architecture', 'Watch requests move through the system', [{ type: 'stage', title: 'Follow a request', lead: 'The journeys play one after another. Pick one, or press any box to read what it does.', ...l.system }, { type: 'cards', title: 'The ideas behind it', items: l.ideas }]),
@@ -194,7 +204,7 @@
   });
 
   // A stage measures itself, so it is only built once its tab is on screen
-  const wakeStages = (id, on) => on && (stages[id] || []).forEach(m => { m.player ||= new Stage(m, m.stage); });
+  const wakeStages = (id, on) => on && (stages[id] || []).forEach(m => { m.player ||= m.data ? new Whiteboard(m, m.data) : new Stage(m, m.stage); });
   if (!many) wakeStages(tabs[0].id, true);
   else {
     const links = [...document.querySelectorAll('[role="tab"]')], bar = document.querySelector('.tabs');

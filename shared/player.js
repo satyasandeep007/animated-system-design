@@ -313,4 +313,5 @@
   window.Stage = Stage;
   window.esc = esc;
   window.paint = paint;
+  window.badge = badge;
 }
