@@ -42,7 +42,7 @@
   const wake = {
     test(box, b) {
       const score = box.querySelector('.score'), asks = [...box.querySelectorAll('.ask')], got = new Map();
-      const say = (mood, html) => { score.innerHTML = buddy(mood) + html; };
+      const say = (mood, html) => { score.innerHTML = puff(mood) + html; };
       const fill = () => {
         got.clear();
         asks.forEach((s, n) => { s.querySelector('div').innerHTML = mix(b.items[n][1].map((t, k) => [t, k])).map(([t, k]) => `<button type="button" data-k="${k}">${esc(t)}</button>`).join(''); s.querySelector('p').hidden = true; });
@@ -57,7 +57,7 @@
         if (!ok) x.classList.add('wrong');
         p.hidden = false; p.className = ok ? '' : 'no'; p.innerHTML = `<b>${ok ? 'Right.' : 'Not quite.'}</b> ${esc(b.items[n][2])}`;
         got.set(n, ok);
-        if (got.size < asks.length) return say(ok ? 'happy' : 'think', `<p>${got.size} of ${asks.length} answered</p>`);
+        if (got.size < asks.length) return say(ok ? 'happy' : 'oops', `<p>${got.size} of ${asks.length} answered</p>`);
         const right = [...got.values()].filter(Boolean).length, all = right === asks.length;
         say(all ? 'happy' : 'think', `<p>${right} of ${asks.length} right. ${all ? 'This lesson is marked as done.' : 'Read "How it works" once more, then try again.'}</p><button type="button" class="btn" data-again>Try again</button>`);
         if (all) { party(); if (!progress.done(L.id)) { progress.toggle(L.id); mark(); } }
@@ -179,7 +179,7 @@
   const step = (id, word) => id ? `<a href="${url(id)}">${word}: ${esc(COURSE.items[id].title)}</a>` : '';
   document.body.append(
     siteBar('../../index.html', `<a href="../../index.html#${me.track}">${esc(COURSE.tracks[me.track].name)}</a>`, '<button type="button" id="done"></button>'),
-    el(`<header class="top"><h1>${esc(L.title)}</h1><div class="talk">${buddy()}<p class="bubble">${esc(L.idea)}</p></div></header>`));
+    el(`<header class="top"><h1>${esc(L.title)}</h1><div class="talk">${puff()}<p class="bubble">${esc(L.idea)}</p></div></header>`));
   document.body.classList.add('c-' + me.track);
   if (many) document.body.append(el(`<nav class="tabs" role="tablist" aria-label="Sections">${tabs.map(t => `<a href="#${t.id}" role="tab" id="t-${t.id}" data-tab="${t.id}" aria-controls="tab-${t.id}">${esc(t.name)}</a>`).join('')}</nav>`));
   document.body.append(el('<main class="wrap"></main>'),

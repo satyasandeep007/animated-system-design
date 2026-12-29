@@ -68,7 +68,7 @@
       const versions = { js: js.map(([from, to, text]) => ({ from, to, text })), ts: lines.filter(l => l.only !== 'js') };
       Object.assign(this, { host, steps, versions, out, file, i: 0, playing: false, speed: 1 });
       host.className = 'live';
-      host.innerHTML = `<div class="think"><div class="mind">${buddy()}<div class="says" aria-live="polite">${steps.map(([t, x], n) => `<div data-say="${n}"><b>${esc(t)}</b><p>${esc(x)}</p></div>`).join('')}</div></div>
+      host.innerHTML = `<div class="think"><div class="mind">${puff()}<div class="says" aria-live="polite">${steps.map(([t, x], n) => `<div data-say="${n}"><b>${esc(t)}</b><p>${esc(x)}</p></div>`).join('')}</div></div>
           <ol class="steps">${steps.map(([t], n) => `<li><button type="button" data-step="${n}"><strong>${esc(t)}</strong></button></li>`).join('')}</ol></div>
         <div class="desk"><div class="bar"><button type="button" data-do="back">Back</button><button type="button" class="go" data-do="play">Play</button><button type="button" data-do="next">Next</button><i>${steps.map(() => '<b></b>').join('')}</i><button type="button" data-do="speed" aria-label="Typing speed">1x</button></div>
           <div class="code">${top(file, 'TS', '', true)}<pre class="typing" tabindex="0"></pre><div class="foot"></div><div class="ide-foot"><span class="where"></span><span>${either('JavaScript', 'TypeScript')}</span></div></div></div>`;
