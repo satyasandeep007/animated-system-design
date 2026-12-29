@@ -8,6 +8,7 @@ A free, friendly course on high level and low level design that you can watch. E
 
 - **New to this?** Start with the [two week study plan](https://satyasandeep007.github.io/system-design/guides/study-plan/)
 - **Learn** the HLD and LLD concepts one by one, or follow a learning path
+- **Draw the whiteboard:** every HLD problem has [one big board](https://satyasandeep007.github.io/system-design/design/uber/#whiteboard) with scope, numbers, APIs, architecture, tables and failures. It draws itself step by step and tells you what to say
 - **Practise** whole systems such as Uber and WhatsApp, and class design problems such as a parking lot
 - **Interview soon?** Read a [sample interview](https://satyasandeep007.github.io/system-design/guides/mock-interview/), then answer the [question bank](https://satyasandeep007.github.io/system-design/#questions) aloud
 - **Look up a word** in the [dictionary](https://satyasandeep007.github.io/system-design/#words)

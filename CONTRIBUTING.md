@@ -6,7 +6,7 @@ Every lesson is one file in `content/<track>/`. There is nothing to install. You
 | --- | --- | --- |
 | Guides | `content/guides` | Any blocks you like |
 | HLD concepts | `content/concepts` | Story, diagram, how it works, an example with numbers, when to use it, what to say, quiz |
-| HLD problems | `content/design` | Scope, size, how it grows, architecture, hard part, APIs, data, failures, interview, quiz |
+| HLD problems | `content/design` | One big whiteboard, scope, size, how it grows, architecture, hard part, APIs, data, failures, interview, quiz |
 | LLD concepts | `content/lld` | The same as a concept, plus code that runs |
 | LLD problems | `content/code` | Requirements, the thinking, classes, a full solution, follow-up questions, quiz |
 
@@ -75,6 +75,30 @@ stage: sketch({
 - **What moves:** `a>b>c=label`. Use `|` for several at once, `!` in front for something wrong and `~` for something slow.
 - **What changes:** `box ok a note`. The moods are `ok`, `wait`, `bad`, `down` (broken), `off` (not in use) and `-` for normal.
 - **Tiles:** a `cells` box shows a row of values: `'cells:Queue = 1 2 3'`. Change them with `queue = 2 3`. In front of a value, `*` is lit, `!` is wrong, `~` is waiting and `_` is empty.
+
+## The big whiteboard
+
+Every HLD problem has one. Scope, APIs, tables and the rest come from the lesson, so you only describe the picture in the middle and one line about the load.
+
+```js
+board: {
+  load: 'About 35 new links and 3,500 redirects a second at the busiest time.',
+  // 5 places in each row. Repeat an id to make its box wider or taller. A dot is an empty place.
+  map: ['people gate links links note', '. gate cache clicks .'],
+  // Coloured areas: [green, blue, amber, violet or rose, the boxes inside]
+  zones: { 'Finding a link': ['green', 'links cache'] },
+  // [kind:Name, technology, why it is there]
+  boxes: { people: ['client:People', 'Browser', 'Click on a link'], gate: ['edge:Gateway', 'Login, limits', 'One way in'] },
+  // Yellow notes: [title, text]
+  notes: { note: ['302, not 301', 'So we can still count clicks.'] },
+  // a>b=label. Nothing in front: a write. ~ is a read. . happens later and nobody waits.
+  lines: ['people>gate=click', '~gate>links=code', '.links>clicks=count'],
+  // The order in which you draw it, what you say, and the boxes that appear
+  draw: [['The main path', 'I start with the click.', 'people gate links note']],
+}
+```
+
+Keep it short: names up to 21 letters, technology up to 26, two lines of text in a normal box, and about 11 letters on a line between two neighbours. `node check.mjs` tells you what does not fit.
 
 ## Code samples
 

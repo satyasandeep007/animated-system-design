@@ -84,6 +84,7 @@ for (const { track, id } of all) {
   rows('story', 3, 3); rows('how', 2, 3); rows('real', 2, 2); rows('words', 2, 2); rows('oops', 2, 2); rows('quiz', 3, 3);
   for (const [q, options] of L.quiz || []) if (!Array.isArray(options) || options.length < 3 || new Set(options).size !== options.length) problems.push(`${where}: the quiz question "${q}" needs at least 3 different answers, the right one first`);
   stagesOf(L).forEach(s => checkStage(where, s));
+  if (track === 'design' && !L.board?.load) problems.push(`${where}: needs a "board" with a "load" line`);
   if (L.board) for (const b of layBoard(L.board).bad) problems.push(`${where}: whiteboard: ${b}`);
   await runCode(where, L.code);
   const text = readFileSync(`content/${track}/${id}.js`, 'utf8');
