@@ -1,0 +1,81 @@
+lesson({
+  id: 'service-discovery', title: 'Service discovery', line: 'Servers come and go. How do they find each other?',
+  idea: 'Every server says "I am here" again and again. Whoever is silent for too long is taken off the list.',
+  stage: sketch({
+    label: 'Services that sign in to a registry and an app that asks it',
+    map: ['orders registry pay1', '. . pay2', '. . pay3'],
+    tall: ['orders . pay1', '. registry pay2', '. . pay3'],
+    boxes: { orders: ['service:Orders', 'Wants to call the payment service.'], registry: ['store:Registry', 'The list of who is alive. Consul, etcd or the one built into Kubernetes.'], pay1: 'service:Payment 1', pay2: 'service:Payment 2', pay3: 'service:Payment 3' },
+    wires: 'orders-registry pay1-registry pay2-registry pay3-registry ?orders-pay1 ?orders-pay2 ?orders-pay3',
+    flows: [
+      { name: 'Sign in and ask', steps: [
+        ['Servers start and sign in', 'Name and address: payment, 10.0.0.1.', 'pay1>registry=I am here | pay2>registry=I am here', 'registry ok 2 payment'],
+        ['Orders asks', 'Where is payment?', 'orders>registry>orders=payment?', 'orders ok knows 2'],
+        ['Call one directly', 'It keeps the list and takes turns.', 'orders>pay1>orders=charge', 'pay1 ok done'],
+      ] },
+      { name: 'A server dies', steps: [
+        ['All send a heartbeat', 'Every 5 seconds.', 'pay1>registry=alive | pay2>registry=alive', 'registry ok 2 payment'],
+        ['Payment 1 crashes', 'It cannot say goodbye.', '!pay1>registry=...', 'pay1 down; registry wait 5 s silent'],
+        ['Orders tries it once more', 'The list is not up to date yet. So a short timeout and a second try are needed.', '!orders>pay1=charge | ~orders>pay2=again', 'pay2 ok done'],
+        ['After 15 seconds', 'Three missed heartbeats. It is taken off, and Orders is told.', 'registry>orders=only payment 2', 'registry ok 1 payment; orders ok new list'],
+      ] },
+      { name: 'More servers', steps: [
+        ['Much to do', 'A third one is started.', '', 'pay1 wait busy; pay2 wait busy'],
+        ['It signs in when it is ready', 'Not when it starts, but when it can really do work.', 'pay3>registry=I am ready', 'registry ok 3 payment'],
+        ['It gets work at once', 'Nobody had to change a setting.', 'registry>orders=3 now | orders>pay3=charge', 'pay3 ok done; pay1 ok; pay2 ok'],
+      ] },
+    ],
+  }),
+  points: [
+    ['Two ways to look up', 'The caller asks and picks a server itself. Or it calls one fixed name and a balancer picks.'],
+    ['Alive or ready?', 'Alive: do not restart me. Ready: send me work. A server that is still warming up is alive but not ready.'],
+    ['Heartbeats', 'Short pauses find a crash fast, but a brief hiccup then looks like a death.'],
+    ['Gossip', 'Without a central list: each tells a few random others what it knows. News spreads like a rumour.'],
+  ],
+  use: ['More than a handful of services', 'Servers that are started and stopped by themselves', 'Clusters such as Cassandra (gossip)'],
+  avoid: ['Fixed addresses in settings', 'A registry on one single machine', 'Health checks that fail because some other service is down'],
+  say: 'In Kubernetes each service has a fixed name, and the platform keeps the list of ready pods behind it. A pod only gets traffic when its readiness check passes. Because the list can be some seconds old, callers still need a short timeout and one retry.',
+  story: [
+    ['🏢', 'The board in the lobby', 'A big building has a board: "Dentist, floor 3". You read it and go there.'],
+    ['🙋', 'Everyone writes themselves', 'New tenants add their name. And each day they put a tick to show they are still there.'],
+    ['🧽', 'No tick for three days', 'Then the name is wiped off, so nobody climbs the stairs for nothing.'],
+  ],
+  link: 'The board is the registry, the daily tick is a heartbeat, and wiping off is the timeout.',
+  why: 'In the cloud servers get new addresses all the time: they crash, move, grow in number and shrink. If addresses stood in a settings file, someone would have to edit it at three in the morning. So the servers must be able to find each other by name.',
+  how: [
+    ['Sign in', 'At the start a server writes its name and address into the registry. Often the platform does it.'],
+    ['Stay on the list', 'It sends a heartbeat, or the registry asks: GET /health.'],
+    ['Look up', 'Callers ask for a name and get all healthy addresses. They keep them and are told about changes.'],
+    ['Pick one', 'In turns, or the one with the fewest open requests.'],
+    ['Leave politely', 'Before stopping: sign off, finish the open work, then stop.'],
+    ['Gossip, if there is no centre', 'Every second each server talks to a few random ones. 1,000 servers know the news after about 10 rounds.'],
+  ],
+  example: ['How long does a dead server get calls?', ['Heartbeat every 5 s, dead after 3 missed: up to 15 s.', '1 of 10 servers is dead, with 1,000 calls a second: 100 a second hit it.', 'In 15 s that is 1,500 failed first tries.', 'With a 200 ms timeout and one retry elsewhere: 1,500 calls that are a little slower and nearly none that fail.', 'So discovery and retries belong together.']],
+  real: [
+    ['Kubernetes', 'Services and DNS names, with etcd behind them.'],
+    ['Consul, Eureka', 'Registries for systems without Kubernetes.'],
+    ['Cassandra', 'Uses gossip, so every node knows who is up.'],
+  ],
+  words: [
+    ['Registry', 'The list of services and their addresses.'],
+    ['Heartbeat', 'A small regular message that says "I am alive".'],
+    ['Readiness', 'The answer to "can I send you work now?"'],
+    ['Gossip', 'News that is passed on from one to the next.'],
+  ],
+  oops: [
+    ['A health check that also tests the database', 'If the database is slow for a moment, all servers are "ill" and taken off. Then everything is down.'],
+    ['Trusting the list blindly', 'It is always a few seconds old. Use timeouts and a retry.'],
+  ],
+  quiz: [
+    ['A server is starting and loading data for 30 seconds. What should it say?', ['Alive, but not ready', 'Ready', 'Nothing'], 'It must not be restarted, but it must not get work yet either.'],
+    ['Why not call a server dead after one missed heartbeat?', ['One message can get lost', 'It would be too slow', 'The registry cannot count to one'], 'Otherwise healthy servers would come and go on the list all the time.'],
+    ['What is good about gossip?', ['No central place that can fail', 'It is exact at each moment', 'It needs no network'], 'The price is that news needs some seconds to reach everyone.'],
+  ],
+  remember: ['Sign in, send heartbeats, get wiped off.', 'Alive is not the same as ready.', 'The list is always a little old, so retry.'],
+  questions: [
+    ['What if the registry is down?', 'Callers go on with the last list they have. That is why they keep a copy. New servers are not found until it is back. And it runs on 3 or 5 machines with Raft.'],
+    ['Why not just DNS?', 'It works for simple cases. But answers are remembered too long, and a list of addresses says nothing about how busy each one is.'],
+    ['Client-side or server-side?', 'With client-side lookup you save one hop but need a library in each language. With server-side the callers stay simple. A sidecar gives you a bit of both.'],
+  ],
+  more: ['load-balancing', 'leader-election', 'microservices', 'deployments'],
+});

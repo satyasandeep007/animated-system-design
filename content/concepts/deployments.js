@@ -1,0 +1,88 @@
+lesson({
+  id: 'deployments', title: 'Safe releases', line: 'New version, no downtime, quick way back',
+  idea: 'Show the new version to a few people first. Watch the numbers. Go on or go back within a minute.',
+  stage: sketch({
+    label: 'A load balancer sending some users to a new version',
+    map: ['users lb old', '. watch new', '. . db'],
+    tall: ['users . watch', '. lb .', 'old . new', '. db .'],
+    boxes: { users: 'client:Users', lb: ['edge:Load balancer', 'Decides who gets which version.'], old: ['service:Version 1', 'Known and tested by real people.'], new: ['service:Version 2', 'Tested, but never used by real people.'], watch: ['service:Watcher', 'Compares errors and speed of both versions.'], db: ['store:Database', 'Shared by both versions, so both must understand it.'] },
+    wires: 'users-lb lb-old lb-new old-db new-db new-watch',
+    flows: [
+      { name: 'Canary', steps: [
+        ['Everyone on version 1', 'Version 2 is running, but nobody uses it.', 'users>lb>old=100%', 'old ok 100%; new - 0%'],
+        ['5% see the new one', 'If it is bad, 95% notice nothing.', 'users>lb>old=95% | lb>new=5%', 'old ok 95%; new wait 5%'],
+        ['Compare', 'Same number of errors? Same speed?', 'new>watch=errors 0.1%', 'watch ok looks good'],
+        ['Go on step by step', '25%, 50%, 100%, with some minutes between.', 'users>lb>new=100%', 'new ok 100%; old - 0%'],
+      ] },
+      { name: 'It goes wrong', steps: [
+        ['5% see the new one', 'As before.', 'users>lb>old=95% | lb>new=5%', 'old ok 95%; new wait 5%'],
+        ['Errors go up', '4% of the requests fail, instead of 0.1%.', '!new>watch=errors 4%', 'new bad 4% errors; watch bad stop'],
+        ['Back at once', 'No new release is needed. The balancer sends everyone to version 1.', '~users>lb>old=100%', 'old ok 100%; new -'],
+        ['Who was hit?', '4% of 5%, so 2 of 1,000 requests, for a few minutes.', '', 'users ok nearly all fine'],
+      ] },
+      { name: 'Blue and green', steps: [
+        ['Two full sets', 'Blue is live. Green gets the new version and is tested.', 'users>lb>old=100%', 'old ok blue, live; new wait green, tests'],
+        ['Turn the switch', 'All at once.', 'users>lb>new=100%', 'new ok green, live; old - blue, ready'],
+        ['A problem?', 'Turn it back. Blue is still there.', '~users>lb>old=100%', 'old ok blue, live; new bad'],
+      ] },
+      { name: 'Rename a column', steps: [
+        ['Step 1: add', 'New column next to the old one. Both versions still work.', '', 'db ok name, full_name'],
+        ['Step 2: write both', 'Version 2 writes both and reads the old one. Old rows are filled up.', 'new>db=both', 'new ok writes both'],
+        ['Step 3: read the new one', 'When all rows are filled.', 'db>new=full_name', 'new ok reads new'],
+        ['Step 4: remove the old one', 'Only when nobody uses it, often a week later.', '', 'db ok full_name; old - gone'],
+      ] },
+    ],
+  }),
+  points: [
+    ['Rolling', 'Change one server after the other. Cheap and the usual way. For a while both versions run.'],
+    ['Blue and green', 'Two full sets and one switch. Fast way back, twice the servers.'],
+    ['Canary', 'A few users first. Smallest damage, but you need good numbers.'],
+    ['Feature flags', 'Put the code live but switched off. Releasing is then a click, and so is going back.'],
+  ],
+  use: ['Every system that people use while you change it', 'Flags for larger features', 'Canary when there is enough traffic to compare'],
+  avoid: ['Changing database and code in one step', 'Releasing on Friday evening', 'Flags that stay for years'],
+  say: 'We release in small steps: 5% first, then 25% and 100%, and it goes back by itself when errors rise. Database changes are always compatible with the old version: add, fill, switch, remove. Large features are behind a flag, so releasing code and showing it are two things.',
+  story: [
+    ['🐤', 'The bird in the mine', 'Miners took a small bird with them. If it felt ill, they went out at once.'],
+    ['🍲', 'Taste it first', 'A cook tries one spoon before 200 guests get the new soup.'],
+    ['🎭', 'Two stages', 'A theatre builds the next scene on a second stage. The light changes, and there it is. If something is wrong, the light goes back.'],
+  ],
+  link: 'The bird and the spoon are a canary release. The two stages are blue and green.',
+  why: 'Most outages are not caused by broken machines but by changes. You cannot stop changing things, so make each change small, visible and easy to undo. Then a mistake touches a few people for a few minutes, not everyone for hours.',
+  how: [
+    ['Build once', 'The same package goes through tests, staging and production. Do not build it again for each.'],
+    ['Start new servers and wait', 'They get traffic only when they say "ready".'],
+    ['Send a small share', '1 to 5%, best always the same users, so they do not jump between versions.'],
+    ['Compare new with old', 'Errors, p99, and business numbers such as orders per minute.'],
+    ['Go on or go back by rule', 'Decide before: "more than 1% errors for 3 minutes means back".'],
+    ['Let old servers finish', 'No new requests, end the open ones, then stop.'],
+  ],
+  example: ['How large is the damage?', ['A bug lets 20% of all payments fail. 100 payments a second.', 'All at once, found after 15 minutes: 100 x 0.2 x 900 s = 18,000 failed payments.', 'Canary with 5%, found after 5 minutes: 5 x 0.2 x 300 s = 300.', '60 times less, with the same bug.']],
+  real: [
+    ['Kubernetes', 'Rolling updates are built in.'],
+    ['Argo Rollouts, Spinnaker', 'Canary steps with checks that decide by themselves.'],
+    ['Phone apps', 'Stores let you release to 1%, then 10%, then all.'],
+  ],
+  words: [
+    ['Canary', 'A small group that gets the new version first.'],
+    ['Rollback', 'Going back to the version before.'],
+    ['Feature flag', 'A switch in the code that turns something on for some people.'],
+    ['Expand and contract', 'Change a database in safe steps: first add, later remove.'],
+  ],
+  oops: [
+    ['"We just roll back"', 'If the new version already changed the data or removed a column, the old one cannot read it. Plan database steps apart.'],
+    ['A canary with 10 requests', 'Too few to see anything. Wait until you have enough, or use test traffic.'],
+  ],
+  quiz: [
+    ['You want to rename a column without downtime. What comes first?', ['Add the new column next to the old one', 'Rename it directly', 'Delete the old one'], 'For a while both versions run, and both must work.'],
+    ['What is the main advantage of blue and green?', ['A very fast way back', 'It needs fewer servers', 'Only a few users see it'], 'The old set is still there, and one switch brings it back.'],
+    ['What does a feature flag separate?', ['Putting code live and showing it to users', 'Front end and back end', 'Tests and code'], 'The code can be live for days before anyone sees it.'],
+  ],
+  remember: ['Small steps, a watchful eye, a quick way back.', 'Old and new run side by side, so both must fit the data.', 'Add first, remove last.'],
+  questions: [
+    ['How do you release a change to an API that others use?', 'Only add new optional fields. For anything that breaks, make a new version, run both, tell people the date and watch who still uses the old one.'],
+    ['What happens to long connections during a release?', 'Tell clients to reconnect, spread over some minutes, and only then stop the server. Otherwise all come back in the same second.'],
+    ['How do you test with real traffic and no risk?', 'Send a copy of real requests to the new version and throw its answers away. That is shadow traffic. Take care that it does not send mails or charge cards.'],
+  ],
+  more: ['load-balancing', 'observability', 'microservices', 'service-discovery'],
+});
