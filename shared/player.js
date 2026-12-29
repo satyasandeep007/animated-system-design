@@ -43,10 +43,6 @@
     }).join('') + badge('cells', -w / 2 + 2, -h / 2 + 2);
   };
 
-  // Colours for comments, strings and common words in the code samples
-  const WORDS = /\b(class|interface|type|const|let|new|return|if|else|for|of|in|while|throw|implements|extends|static|private|readonly|async|await|import|from|export|this|super|abstract|function|try|catch|finally|null|true|false|SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|BEGIN|COMMIT|ROLLBACK|CREATE|TABLE|INDEX|PRIMARY|KEY|ON|AND|OR|NOT|NULL|ORDER|BY|LIMIT|JOIN|UNIQUE|CONFLICT|DO|NOTHING|RETURNING|FOR|GET|POST|PUT|DELETE)\b/g;
-  const paint = text => text.split(/(\/\/.*|--(?= ).*|'[^'\n]*'|`[^`]*`|"[^"\n]*")/).map((t, i) => i % 2 ? `<span class="${/^(\/\/|--)/.test(t) ? 'cm' : 'st'}">${esc(t)}</span>` : esc(t).replace(WORDS, '<span class="kw">$1</span>')).join('');
-
   class Stage {
     constructor(host, spec) {
       Object.assign(this, { host, spec, flow: 0, i: 0, speed: 1, token: 0, playing: !calm.matches, away: true });
@@ -257,7 +253,7 @@
       this.bar.innerHTML = this.steps.map(() => '<b></b>').join('');
       const { code } = this.spec.flows[n], box = this.host.querySelector('.stage > .code, .code');
       box.hidden = !code;
-      if (code) box.innerHTML = `<div><h3>${esc(code.title)}</h3><button type="button" class="copy">Copy</button></div><pre>${paint(code.text)}</pre>`;
+      if (code) box.innerHTML = sample(code.title, code.text);
     }
     // Keep room for the tallest step, so the text below never jumps while it plays
     hold() {
@@ -312,6 +308,5 @@
   }
   window.Stage = Stage;
   window.esc = esc;
-  window.paint = paint;
   window.badge = badge;
 }
