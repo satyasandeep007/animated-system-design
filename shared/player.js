@@ -4,7 +4,13 @@
 {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const COLOUR = { ok: '#6ff2be', bad: '#ff8266', wait: '#ffd3a3' };
+  // A small sign on each box, so its job can be seen at a glance
+  const SIGN = {
+    client: ['Person or app', 'M0-1.200A2.300 2.300 0 1 0-.01-1.200M-4.500 5.500A4.500 4.500 0 0 1 4.500 5.500'], edgebox: ['Entry point', 'M0-5.500L5-3.500V0Q5 4 0 6Q-5 4-5 0V-3.500Z'],
+    service: ['Server or class', 'M-5-4.500H5V-.8H-5ZM-5 1H5V4.700H-5ZM-2.800-2.600H-2.700M-2.800 2.900H-2.700'], store: ['Database', 'M-4.500-3.500A4.500 1.800 0 0 0 4.500-3.500A4.500 1.800 0 0 0-4.500-3.500V3.500A4.500 1.800 0 0 0 4.500 3.500V-3.500M-4.500 0A4.500 1.800 0 0 0 4.500 0'],
+    cache: ['Fast memory', 'M1.500-6L-3.500 1H0L-1.500 6L3.500-1H0Z'], queue: ['Queue', 'M-5-4V4M-1.700-4V4M1.700-4V4M5-4V4'], state: ['State or rule', 'M-4.500 0L-1.500 3.500L4.500-3.500'], cells: ['List of values', 'M-5-3H-1V3H-5ZM1-3H5V3H1Z'],
+  };
+  const badge = (kind, x, y) => SIGN[kind] ? `<g class="badge" transform="translate(${x} ${y})"><circle r="11"/><path d="${SIGN[kind][1]}"/></g>` : '';
 
   // Points along a curve and along a line with corners, to test what they touch
   const curve = (a, b, c, d) => Array.from({ length: 41 }, (_, i) => { const t = i / 40, u = 1 - t; return [0, 1].map(k => u ** 3 * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t ** 3 * d[k]); });
@@ -28,13 +34,13 @@
   };
 
   // A box with a row of small tiles in it: a queue, a list, a set of bits. *a is lit, !a is wrong, ~a is waiting, _ is empty.
-  const TILE = { '*': ['#6ff2be', '#06100d'], '!': ['#ff8266', '#06100d'], '~': ['#ffd3a3', '#06100d'], _: ['none', '#06100d'], '': ['#24493c', '#f3f5ee'] };
+  const TILE = { '*': 'lit', '!': 'no', '~': 'wt', _: 'empty', '': '' };
   const cells = (name, text, w, h) => {
     const list = text.split(/\s+/).filter(Boolean), gap = 3, cw = Math.min(38, (w - 16 + gap) / Math.max(1, list.length) - gap), x0 = -(list.length * (cw + gap) - gap) / 2;
     return `<rect class="shape" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12"/><text y="${-h / 2 + 18}" font-size="13">${esc(name)}</text>` + list.map((t, i) => {
-      const mark = '*!~_'.includes(t[0]) ? t[0] : '', word = mark ? t.slice(1) : t, [fill, ink] = TILE[mark], x = x0 + i * (cw + gap);
-      return `<rect x="${x}" y="${h / 2 - 35}" width="${cw}" height="26" rx="5" fill="${fill}"${mark === '_' ? ' stroke="#2f5f4e" stroke-dasharray="3 3"' : ''}/><text x="${x + cw / 2}" y="${h / 2 - 17.5}" font-size="${Math.min(13, cw / Math.max(1, word.length) * 1.55)}" style="fill:${ink}">${esc(word)}</text>`;
-    }).join('');
+      const mark = '*!~_'.includes(t[0]) ? t[0] : '', word = mark ? t.slice(1) : t, x = x0 + i * (cw + gap);
+      return `<g class="tile ${TILE[mark]}"><rect x="${x}" y="${h / 2 - 35}" width="${cw}" height="26" rx="7"/><text x="${x + cw / 2}" y="${h / 2 - 17.5}" font-size="${Math.min(13, cw / Math.max(1, word.length) * 1.55)}">${esc(word)}</text></g>`;
+    }).join('') + badge('cells', -w / 2 + 2, -h / 2 + 2);
   };
 
   // Colours for comments, strings and common words in the code samples
@@ -53,6 +59,7 @@
           </div>
           <div><div class="about" hidden></div><ol class="steps"></ol></div>
         </div>
+        <ul class="key" aria-label="What the signs mean">${[...new Set(Object.values(spec.nodes).map(n => n.kind))].filter(k => SIGN[k]).map(k => `<li><svg viewBox="-12 -12 24 24" class="node ${k}" aria-hidden="true">${badge(k, 0, 0)}</svg>${SIGN[k][0]}</li>`).join('')}</ul>
         <div class="code" hidden></div>`;
       this.svg = host.querySelector('svg');
       this.list = host.querySelector('.steps');
@@ -147,7 +154,7 @@
         if (n.kind === 'cells') { g.innerHTML = cells(n.name, { ...n.start, ...s }.cells, w, h); continue; }
         if (n.draw) { g.innerHTML = n.draw({ ...n.start, ...s }, this.tall); continue; }
         const nw = s.note ? s.note.length * 6.5 + 18 : 0, shift = s.note ? Math.max(nw / 2 + 4 - this.place(id).x, Math.min(0, this.W - 4 - nw / 2 - this.place(id).x)) : 0;
-        g.innerHTML = outline(n.kind, w, h) + `<text y="${n.kind === 'store' || n.kind === 'cache' ? 8 : 5}" font-size="${size}">${esc(n.name)}</text>` +
+        g.innerHTML = outline(n.kind, w, h) + badge(n.kind, -w / 2 + 2, -h / 2 + 2) + `<text y="${n.kind === 'store' || n.kind === 'cache' ? 8 : 5}" font-size="${size}">${esc(n.name)}</text>` +
           (s.note ? `<g class="note" transform="translate(${shift > 0 ? shift : Math.min(0, shift)} ${h / 2 + 8})"><rect x="${-nw / 2}" y="-10" width="${nw}" height="20" rx="10"/><text y="4" font-size="12">${esc(s.note)}</text></g>` : '');
       }
     }
@@ -177,7 +184,7 @@
       const end = () => {
         this.settle();
         if (!this.playing) return;
-        this.timer = setTimeout(() => { if (mine === this.token) i + 1 < this.steps.length ? this.go(i + 1) : this.stop(); }, (900 + step.say.length * 34) / this.speed);
+        this.timer = setTimeout(() => { if (mine === this.token) i + 1 < this.steps.length ? this.go(i + 1) : this.stop(); }, (1500 + step.say.length * 48) / this.speed);
       };
       if (calm.matches || !moves.length) return end();
 
@@ -189,10 +196,10 @@
           p.setAttribute('d', back ? this.route(b, a, e) : this.route(a, b, e));
           return { p, back, len: p.getTotalLength() };
         });
-        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), c = COLOUR[m.tone] || COLOUR.ok, w = m.label ? m.label.length * 7.4 + 22 : 0;
-        g.setAttribute('class', 'move');
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), w = m.label ? m.label.length * 7.4 + 22 : 0;
+        g.setAttribute('class', `move ${m.tone || ''}`);
         g.setAttribute('transform', 'translate(-200 -200)');
-        g.innerHTML = `<circle r="13" fill="${c}" opacity=".28"/><circle r="6.5" fill="${c}"/>` + (w ? `<g><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="${m.tone === 'bad' ? c : '#ffd3a3'}"/><text y="4.6" font-size="13">${esc(m.label)}</text></g>` : '');
+        g.innerHTML = `<circle r="14" opacity=".25"/><circle r="7.5"/>` + (w ? `<g><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12"/><text y="4.6" font-size="13">${esc(m.label)}</text></g>` : '');
         this.layer.append(g);
         return { m, legs, g, w };
       });
