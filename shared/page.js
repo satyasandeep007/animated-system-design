@@ -57,7 +57,7 @@
         if (!ok) x.classList.add('wrong');
         p.hidden = false; p.className = ok ? '' : 'no'; p.innerHTML = `<b>${ok ? 'Right.' : 'Not quite.'}</b> ${esc(b.items[n][2])}`;
         got.set(n, ok);
-        if (got.size < asks.length) return say(ok ? 'happy' : 'think', `<p>${got.size} of ${asks.length} answered</p>`);
+        if (got.size < asks.length) return say(ok ? 'happy' : 'oops', `<p>${got.size} of ${asks.length} answered</p>`);
         const right = [...got.values()].filter(Boolean).length, all = right === asks.length;
         say(all ? 'happy' : 'think', `<p>${right} of ${asks.length} right. ${all ? 'This lesson is marked as done.' : 'Read "How it works" once more, then try again.'}</p><button type="button" class="btn" data-again>Try again</button>`);
         if (all) { party(); if (!progress.done(L.id)) { progress.toggle(L.id); mark(); } }
