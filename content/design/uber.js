@@ -117,6 +117,25 @@ lesson({
   stores: [['Postgres, one per city group', 'Trips and drivers', 'A claim needs a transaction'], ['Redis', 'Positions by map square', 'Many small writes that may be lost'], ['Kafka', 'Trip events and positions', 'Payments, receipts and analysis read at their own speed'], ['Object storage', 'Old routes', 'Cheap, and rarely read']],
   pitch: 'I separate positions from trips. Positions go over an open connection into a map in memory, split by city, and may be lost. A match claims the driver row with a conditional update that ends after 15 seconds, so one driver can never have two trips. Then the driver gets the offer. Payment happens after the trip, through a queue, with the trip id as the key.',
   tradeoffs: [['Positions in memory', 'A database', 'A restart loses them for a few seconds'], ['One offer at a time', 'Ask everyone', 'A slow driver costs up to 15 seconds'], ['Split by city', 'One global system', 'Trips between two regions need special care'], ['Correct matches', 'Always available', 'If the city database is down, no new trips start']],
+  how: [
+    ['Start with one city and one server', 'Drivers send their position, and it is saved in a table. A rider asks, and you search the table for the nearest.'],
+    ['Positions flood the database', '100,000 drivers every 4 seconds are 25,000 writes a second. Each is worthless after 4 seconds. So keep only the latest in memory.'],
+    ['Finding the nearest is slow', 'Cut the map into squares. Look in the square of the rider and those around it.'],
+    ['Phones need news at once', 'Asking every second wastes battery. Keep one open connection for offers and car movements.'],
+    ['Two riders get the same driver', 'Claim first: UPDATE drivers SET trip = 7 WHERE id = 4 AND trip IS NULL. Only one request changes a row. Then send the offer.'],
+    ['More cities', 'Split everything by city. Trouble in one is not felt in another.'],
+  ],
+  oops: [
+    ['Saving every position in SQL', 'Say early that positions and trips are different kinds of data. This is what the interviewer waits for.'],
+    ['The straight distance as "nearest"', 'A driver across the river is close on the map and 20 minutes away. Use squares to find a few, then the travel time to choose.'],
+    ['Charging the card before the trip can end', 'Payment is an event after the trip. The rider can leave the car even if the card company is down.'],
+  ],
+  quiz: [
+    ['The memory with all positions is lost. How bad is it?', ['It is full again after a few seconds', 'All trips are lost', 'Drivers must log in again'], 'Every driver sends a new position every 4 seconds.'],
+    ['What makes sure a driver has only one trip?', ['A conditional update of the driver row', 'The map squares', 'The open connection'], 'WHERE trip IS NULL can only be true for one of the two.'],
+    ['A driver does not answer the offer. What next?', ['After 15 seconds the claim ends and the next one is asked', 'The rider waits for ever', 'The trip is cancelled'], 'A claim always has an end.'],
+  ],
+  remember: ['Positions: fast, in memory, may be lost.', 'Trips: slow, in SQL, must be right.', 'Claim the driver first, then offer.'],
   questions: [
     ['How do you work out the arrival time?', 'Take the few closest by straight line, then ask a road service that knows the traffic. Correct it with what past trips on that road really took.'],
     ['How do higher prices at busy times work?', 'Count requests and free drivers per map square every minute. When there are too few drivers, raise the price there. The price that was shown stays valid for the rider.'],

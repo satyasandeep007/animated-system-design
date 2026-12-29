@@ -102,6 +102,25 @@ Cache-Control: private, max-age=0`, rules: ['404 for an unknown code, 410 for on
   stores: [['DynamoDB or Cassandra', 'Links', 'One read by key, and it grows by adding machines. Postgres is also fine up to a few billion rows with partitions'], ['Redis', 'Popular links', 'Most clicks hit few links'], ['Kafka', 'Clicks', 'Absorbs a viral moment'], ['ClickHouse', 'Totals', 'Good at adding up many rows']],
   pitch: 'Redirects are about a hundred times the creations, so I optimise the read. Each server takes a block of numbers, mixes them and writes them in base 62, so codes never clash. Links live in a key-value store with Redis in front. A redirect is one lookup and a 302, and the click goes to a queue, so statistics never slow anyone down.',
   tradeoffs: [['302', '301', 'More traffic for us, but we see each click and can change the target'], ['Number ranges', 'Hashing the address', 'The same address can have two codes'], ['Clicks through a queue', 'Counting at once', 'Totals are up to a minute late'], ['Key-value store', 'SQL', 'No free-form queries on links']],
+  how: [
+    ['Start with one server and one table', 'links(code, address). Create: insert a row. Redirect: find it by its code. This already works for thousands of users.'],
+    ['Where do codes come from?', 'Take the number of the row and write it with 62 signs: 0 to 9, a to z, A to Z. 7 signs give 3.5 trillion codes.'],
+    ['Clicks are 100 times more than new links', 'Put Redis in front. A few links get most of the clicks, so nearly all are answered from memory.'],
+    ['Several servers create links', 'One counter for all would be a bottleneck. Give each server a block of 1,000 numbers that it can use up alone.'],
+    ['People want statistics', 'Counting during the redirect would slow it down. Put each click in a queue and count later.'],
+    ['The table grows', 'You only ever ask by code, so a key-value store that splits by key fits well.'],
+  ],
+  oops: [
+    ['Taking the first 7 letters of a hash and hoping', 'Two addresses can get the same code. If you hash, you must check and try again.'],
+    ['Using 301 and promising statistics', 'Browsers remember a 301 and do not come back. Use 302 if you want to count.'],
+    ['Codes that simply count up', 'Anyone can walk through all links. Mix the number before you write it.'],
+  ],
+  quiz: [
+    ['How many codes do 7 signs out of 62 give?', ['About 3.5 trillion', 'About 434', 'About 62 million'], '62 x 62 x ... seven times.'],
+    ['Why does the click go into a queue?', ['So the redirect does not wait for counting', 'So it is encrypted', 'Because Redis is full'], 'The person wants the page. The number can come a minute later.'],
+    ['Redis is gone. What do people notice?', ['A slightly slower redirect', 'Broken links', 'Wrong pages'], 'The database still has every link.'],
+  ],
+  remember: ['Reads are 100 times the writes, so build for the redirect.', 'Codes from number blocks never clash.', 'Count clicks later.'],
   questions: [
     ['How long must a code be?', '6 letters in base 62 give 57 billion, 7 give 3.5 trillion. With one million new links a day, 7 letters last for thousands of years.'],
     ['How do you handle a link that suddenly gets a million clicks a minute?', 'Keep the hottest codes in the memory of each redirect server for a few seconds, so one Redis machine is not hit by all of them. A CDN can answer too, if exact statistics matter less.'],
