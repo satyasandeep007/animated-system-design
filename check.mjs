@@ -85,6 +85,7 @@ for (const { track, id } of all) {
   stagesOf(L).forEach(s => checkStage(where, s));
   await runCode(where, L.code);
   const text = readFileSync(`content/${track}/${id}.js`, 'utf8');
+  for (const [what, found] of [['an email address', /[\w.+-]+@(?!example\.|x\.dev)[\w-]+\.[a-z]{2,}/i], ['a path on your computer', /\/(Users|home)\/[a-z]\w*\/(?=\w+\/)/], ['a key', /AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-\w{16,}|PRIVATE KEY-----/], ['a link to a private tool', /figma\.com|getpostman\.com|notion\.so|docs\.google\.com|atlassian\.net|slack\.com/]]) if (found.test(text)) problems.push(`${where}: has ${what}. This repository is public`);
   if (/[—–]/.test(text)) problems.push(`${where}: has a long dash. Use a comma or a new sentence`);
 }
 if (!only) {
