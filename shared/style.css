@@ -18,7 +18,7 @@
 
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 72px; }
-body { overflow-wrap: anywhere; margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.6 Nunito, system-ui, sans-serif; overflow-x: clip; --soft: color-mix(in srgb, var(--go) 11%, var(--raised)); }
+body { overflow-wrap: break-word; margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.6 Nunito, system-ui, sans-serif; overflow-x: clip; --soft: color-mix(in srgb, var(--go) 11%, var(--raised)); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 h1, h2, h3, p, ul, ol, figure, pre, dl, dd { margin: 0; padding: 0; }
 h1, h2, h3 { font-family: Fredoka, Nunito, system-ui, sans-serif; font-weight: 600; text-wrap: balance; }
@@ -278,7 +278,7 @@ pre { overflow-x: auto; background: #1a2142; border-radius: 18px; padding: 18px;
 .code { display: grid; gap: 8px; align-content: start; }
 .code[hidden] { display: none; }
 .code div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.code button, .copy { min-height: 40px; padding: 5px 16px; }
+.code button, .copy { min-height: 40px; padding: 5px 16px; white-space: nowrap; }
 .out { color: #ffd98a; }
 .kw { color: #8fb7ff; } .st { color: #ffd98a; } .cm { color: #a3aed6; }
 
@@ -334,7 +334,7 @@ summary { padding: 14px 0; cursor: pointer; font-weight: 700; font-size: 18px; }
 summary::marker { color: var(--go); }
 details p { padding: 0 0 18px 20px; max-width: 76ch; }
 .clock { display: flex; gap: 4px; }
-.clock div { flex: var(--m) 1 0; background: var(--raised); border-top: 6px solid var(--go); border-radius: 0 0 12px 12px; padding: 10px 8px; font-size: 15px; }
+.clock div { flex: var(--m) 1 0; min-width: min-content; background: var(--raised); border-top: 6px solid var(--go); border-radius: 0 0 12px 12px; padding: 10px 8px; font-size: 15px; }
 .clock b { display: block; }
 .clock span { color: var(--mute); }
 @media (max-width: 760px) { .clock { flex-direction: column; } .clock div { flex: none; border-top: 0; border-left: 6px solid var(--go); border-radius: 0 12px 12px 0; } }
