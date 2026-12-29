@@ -117,6 +117,25 @@ lesson({
   stores: [['Object storage and CDN', 'Photos', 'Heavy, never edited, read everywhere'], ['Postgres, split by author', 'Users, posts, follows', 'Clear relations and rules'], ['Cassandra', 'Likes', 'Very many small rows with a known key'], ['Redis', 'Feeds and counts', 'Read on every screen and easy to rebuild'], ['Kafka', 'Posted, liked, followed', 'One event, several readers']],
   pitch: 'Photos go straight to object storage and come back through a CDN, so our servers only handle facts. Active people have a ready list of post ids, and very popular authors are mixed in when the feed is read. A like is its own row, so nobody waits, and counters add likes up for a second before they save one sum.',
   tradeoffs: [['Counts a second late', 'Exact counts', 'Two people may see slightly different numbers'], ['Ready feeds', 'Building on each read', 'More memory, and work for people who may not come'], ['Upload straight to storage', 'Through our servers', 'We check the photo after it has arrived'], ['Four stored sizes', 'Resizing on request', 'More storage, faster first view']],
+  how: [
+    ['Start with one server and one database', 'Tables for users, posts, follows and likes. Photos in a folder. The feed is one query with a join.'],
+    ['Photos eat all the bandwidth', 'Move them to object storage and a CDN. The phone uploads directly with a signed link.'],
+    ['Large photos on small screens', 'A worker makes four sizes after the upload. The phone loads the one that fits.'],
+    ['The feed query gets slow', 'Prepare it: when someone posts, add the post id to the ready lists of their followers in Redis.'],
+    ['Someone has 50 million followers', 'Do not copy for them. Mix in their newest posts when the feed is read.'],
+    ['A photo gets a million likes', 'Changing one counter row a million times makes everyone wait. Save each like as its own row and add up the count in groups.'],
+  ],
+  oops: [
+    ['Keeping photos in the database', 'Only the key and the facts. The bytes live in object storage.'],
+    ['UPDATE posts SET likes = likes + 1 for each like', 'One row takes one change at a time. On a viral photo a long queue forms.'],
+    ['Full posts inside each ready feed', 'Keep only ids. An edited caption is then right everywhere at once.'],
+  ],
+  quiz: [
+    ['Why can the count be one second late, but not your own heart?', ['You notice your own action at once, but not 10,482 instead of 10,480', 'The heart is stored in the CDN', 'Counts are private'], 'The app turns the heart red itself.'],
+    ['What stops someone from liking twice?', ['A unique key on post and user', 'The counter', 'The CDN'], 'The second insert fails, so nothing is counted twice.'],
+    ['What is stored in a ready feed?', ['Post ids', 'Photos', 'Captions and names'], 'Ids are small and never get old.'],
+  ],
+  remember: ['Bytes go to storage and CDN, facts to the database.', 'Ready lists for most, mixing in for the stars.', 'The like is the truth, the count is a copy.'],
   questions: [
     ['How do you rank the feed?', 'Take a few hundred candidates from the ready list, score them by how likely this person is to care, then mix, so one author does not fill the screen. All of it needs a time limit, with "newest first" as the fallback.'],
     ['What happens when someone deletes a post?', 'Mark it as deleted at once. The feed skips ids that no longer exist when it fills in details. Files and rows are cleaned up later, and the CDN is told to drop the photo.'],

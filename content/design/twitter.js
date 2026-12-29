@@ -61,7 +61,7 @@ lesson({
       { name: 'On read', steps: [
         ['Everyone posts', 'One write each, whoever they are.', 'asha>post=a1 | star>post=s1', 'post ok 2 saved'],
         ['The reader opens the app', 'Get the newest posts of all 400 people they follow, sort, and show 20.', '~reader>post>reader=400 lists', 'reader wait 800 ms; post wait busy'],
-        ['Reads are 100 times the writes', 'So the expensive part now happens 100 times as often.', '!reader>post=again and again', 'post bad overloaded'],
+        ['Reads are 200 times the writes', 'So the expensive part now happens 200 times as often.', '!reader>post=again and again', 'post bad overloaded'],
       ] },
       { name: 'Both', steps: [
         ['Asha posts: copy', 'She has few followers.', 'asha>post>fan>t3=a1', 't3 = a1; fan ok 200 copies'],
@@ -94,6 +94,25 @@ lesson({
   stores: [['Cassandra or sharded MySQL', 'Posts', 'Many writes, always read by author and time'], ['Redis', 'Timelines', 'Sorted sets of ids that can be rebuilt'], ['Kafka', 'New posts', 'Fan-out, search and trends each read it'], ['Elasticsearch', 'Search', 'Finds words and ranks them']],
   pitch: 'A post is saved once and an event starts the fan-out, which adds its id to the ready timelines of active followers in Redis. Authors with very many followers are not copied. Their newest posts are cached and mixed in when someone reads. So a normal read is one lookup and a small merge, and one star cannot block the queue.',
   tradeoffs: [['Both ways', 'Only one way', 'More code, and a limit to choose well'], ['A few seconds of delay', 'Copying before we answer', 'A friend may see your post a moment later'], ['800 ids per person', 'Everything', 'Scrolling very far back is slower'], ['Filter while reading', 'Clean every list', 'A little more work on each read']],
+  how: [
+    ['Start with one database', 'Timeline = the newest posts of all people I follow. One query with a join and a sort. Fine for thousands of users.'],
+    ['Reading gets slow', 'With 500 followed people, each opening of the app collects from 500 places. And reads are 200 times the writes.'],
+    ['So do the work when writing', 'On each post, add its id to the timeline of every follower in Redis. Reading is now one lookup.'],
+    ['A star posts', '50 million followers mean 50 million writes for one post. At 1 million a second that takes 50 seconds and blocks all others.'],
+    ['Mix both', 'Normal authors: copy when writing. Stars: do not copy, and fetch their newest posts when reading. You follow only a few stars, so that is cheap.'],
+    ['Save work', 'Only build timelines for people who came in the last weeks, and keep only 800 ids for each.'],
+  ],
+  oops: [
+    ['Choosing only one of the two ways', 'The point of this question is to see why neither is enough alone. Show the numbers, then mix them.'],
+    ['Copying the text of the post', 'Copy the id. Else an edit or a delete has to reach millions of lists.'],
+    ['Making the author wait for the copying', 'Save the post, answer, and copy through a queue.'],
+  ],
+  quiz: [
+    ['An author has 200 followers. What do you do on a post?', ['Add the id to 200 timelines', 'Nothing until someone reads', 'Copy the text 200 times'], '200 small writes are cheap and make reading fast.'],
+    ['Why not do the same for 50 million followers?', ['It takes too long and blocks others', 'Redis allows only 1,000 lists', 'Stars post too rarely'], 'So their posts are mixed in when someone reads.'],
+    ['A deleted post is still in many timelines. What happens?', ['It is skipped when the ids are turned into posts', 'It is shown', 'All lists are rebuilt'], 'The id is found, but the post is gone, so it is left out.'],
+  ],
+  remember: ['Reads are far more than writes, so prepare the timeline.', 'Copy for normal people, mix in for stars.', 'Copy ids and never posts.'],
   questions: [
     ['How do you choose the limit for a star?', 'Measure. Compare the cost of copying to all active followers with the cost of one more cached read for each of them. Active followers matter more than all followers.'],
     ['What about someone who follows 5,000 people?', 'Their timeline changes all the time, but it is still one list of 800 ids. The number of stars they follow is what makes a read slower, so limit it.'],
