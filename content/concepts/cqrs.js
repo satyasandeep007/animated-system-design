@@ -31,6 +31,42 @@ lesson({
   use: ['Reads and writes need very different shapes or very different scale', 'Event sourcing when history itself matters, such as a ledger', 'Many different screens over the same data'],
   avoid: ['Both for a simple form over a table', 'Hiding the delay. Tell the user or show their own change at once', 'Changing old events. Add a new version and handle both'],
   say: 'Writes go to normalised tables in Postgres. From the events I keep a denormalised view per user for the order list, so that screen is one lookup. It is about a second behind, and the app shows a new order right away from the reply.',
+  story: [
+    ['🧾', 'The kitchen notes', 'Every order is written in a strict form, so nothing is wrong or missing.'],
+    ['📺', 'The board on the wall', 'Guests see a big, simple screen: "Order 12 is ready". Nobody shows them the kitchen notes.'],
+    ['🔄', 'One feeds the other', 'When the kitchen finishes an order, the board changes a moment later.'],
+  ],
+  link: 'The strict notes are the write model, the board is the read model, and the update in between is an event.',
+  why: 'Writing wants tables without copies, so nothing can disagree. Reading wants everything for one screen in one place, already added up. One set of tables cannot be the best for both. When the gap gets painful, you use two: one to change data safely and one to show it quickly.',
+  how: [
+    ['Commands change things', '"Place order" goes to the write side. It checks all rules and saves in normal tables.'],
+    ['An event says what changed', 'OrderPlaced goes out, usually through an outbox.'],
+    ['A builder updates the read side', 'It listens and keeps ready rows, such as "Asha, 12 orders, 4,300 spent, last one yesterday".'],
+    ['Queries only read', 'The screen reads one ready row. No joins, no sums.'],
+    ['Event sourcing goes one step further', 'Do not save the present state but every event. The balance is the sum of all movements. You get the full history, and more work.'],
+  ],
+  example: ['A dashboard of customer totals', ['Without CQRS: join customers, orders and items, 40 million rows, 6 seconds.', 'With a read table: one row per customer, read by id, 3 ms.', 'Each new order updates one row: a bit more work on writing.', 'The number is about a second behind.', 'Need a new number? Build a new read table by replaying the events.']],
+  real: [
+    ['Order history pages', 'A ready list per customer, fed by events.'],
+    ['Bank accounts', 'The list of movements is the truth. That is event sourcing, centuries old.'],
+    ['Search', 'A search index next to SQL is a simple form of CQRS.'],
+  ],
+  words: [
+    ['Command', 'A wish to change something. It can be refused.'],
+    ['Query', 'A question. It changes nothing.'],
+    ['Read model (projection)', 'Data prepared for one screen or question.'],
+    ['Event sourcing', 'Saving all changes instead of only the last state.'],
+  ],
+  oops: [
+    ['CQRS for the whole system', 'Use it only where reading and writing really pull apart. A read copy or a view is often enough.'],
+    ['"CQRS needs event sourcing"', 'They are separate ideas. Most CQRS systems have normal tables on the write side.'],
+  ],
+  quiz: [
+    ['A user saves and the list does not show it for a second. Why?', ['The read side follows a moment later', 'The write failed', 'The list is cached for ever'], 'Show the new item from the app itself, or read this one from the write side.'],
+    ['Which side checks "is there enough stock?"', ['The write side', 'The read side', 'Both, always'], 'Rules live where data changes. The read side can be old.'],
+    ['What do you gain from event sourcing?', ['The full history and the chance to rebuild any view', 'Less code', 'Smaller storage'], 'You pay with more storage and with events that must stay readable for years.'],
+  ],
+  remember: ['One model to write safely, one to read fast.', 'The read side is a bit late and can be rebuilt.', 'Use it only where the pain is real.'],
   questions: [
     ['How do you change the shape of an event?', 'Never edit old ones. Add a new version, and convert old ones while reading.'],
     ['How do you delete personal data from events?', 'Keep personal data outside the events, or encrypt it with a key per person and delete the key.'],

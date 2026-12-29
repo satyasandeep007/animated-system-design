@@ -39,6 +39,42 @@ COMMIT;
 -- The relay. SKIP LOCKED lets several relays work without clashing,
 -- but then the order of events is no longer promised.
 SELECT * FROM outbox WHERE sent_at IS NULL ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED;` },
+  story: [
+    ['✉️', 'Two things to do', 'You write a deal in your notebook and then post a letter about it. On the way to the post box you faint.'],
+    ['📓', 'The notebook says one thing', 'The deal is written down, but nobody ever got the letter.'],
+    ['📤', 'A tray on the desk', 'So you put the letter in a tray in the same moment you write the deal. A helper empties the tray every few minutes.'],
+  ],
+  link: 'The notebook is the database, the letter is the event, the tray is the outbox table and the helper is the relay.',
+  why: 'A service often has to do two things: save data, and tell others by an event. These go to two systems, and no transaction covers both. If you crash in between, you have saved without telling, or told without saving. The outbox turns two writes into one.',
+  how: [
+    ['One transaction, two tables', 'Insert the order into orders and the event into outbox, then commit. Both are there or neither.'],
+    ['A relay reads the outbox', 'A small program looks for rows that are not sent yet, in order.'],
+    ['Send, then mark', 'It sends the event to Kafka and then marks the row as sent.'],
+    ['It may send twice', 'If the relay crashes after sending and before marking, it sends again. So readers must ignore events they have already seen.'],
+    ['Or read the log of the database', 'Tools such as Debezium read the change log and send new outbox rows by themselves, with little delay and no repeated queries.'],
+  ],
+  example: ['What if it crashes here?', ['Before the commit: no order, no event. Fine.', 'After the commit, before sending: the row waits in the outbox. The relay sends it later.', 'After sending, before marking: the event goes out twice. Readers skip the second by its id.', 'Kafka is down for an hour: orders still work and events wait.', 'In no case is an order saved and forgotten.']],
+  real: [
+    ['Orders and payments', 'Where "saved but nobody was told" means an unhappy customer.'],
+    ['Keeping copies fresh', 'Search index and cache follow the database through these events.'],
+    ['Debezium', 'The best known tool for change data capture.'],
+  ],
+  words: [
+    ['Dual write', 'Writing to two systems without one transaction over both.'],
+    ['Relay', 'The program that carries events from the table to the queue.'],
+    ['Change data capture (CDC)', 'Reading the change log of a database as a stream of events.'],
+    ['Inbox table', 'The other side: a list of events already handled.'],
+  ],
+  oops: [
+    ['Send the event first, then save', 'If saving fails, others act on an order that does not exist.'],
+    ['"With an outbox events come exactly once"', 'They come at least once. The reader still has to handle repeats.'],
+  ],
+  quiz: [
+    ['Why does the outbox row sit in the same database as the order?', ['So one transaction can cover both', 'To save money', 'Because Kafka cannot store orders'], 'That is the whole trick.'],
+    ['The relay is down for ten minutes. What do customers notice?', ['Orders work, mails come later', 'Orders fail', 'Orders are lost'], 'Rows wait in the table until the relay is back.'],
+    ['What must the reader of events do?', ['Skip events it has already handled', 'Ask the database each time', 'Answer the sender'], 'The relay may send the same event again.'],
+  ],
+  remember: ['Saving and sending are two systems, so one can fail.', 'Write the event into your own database first.', 'Events may repeat. Readers must cope.'],
   questions: [
     ['Why not a transaction across the database and the queue?', 'Two-phase commit exists, but it is slow, blocks when the coordinator dies, and most queues do not support it.'],
     ['How do you keep the order of events?', 'Send events of one key one after another, with that key as the partition key. One relay per group of keys is the easy way.'],

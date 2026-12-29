@@ -55,6 +55,41 @@ reserve hotel
 cancel hotel
 cancel flight
 cancelled: card refused` },
+  story: [
+    ['✈️', 'Book a holiday', 'You book a flight, then a hotel, then a car. Each is with a different company.'],
+    ['🚗❌', 'No car left', 'The flight and the hotel are already booked, but there is no car, and without one the trip makes no sense.'],
+    ['📞↩️', 'Undo, backwards', 'You call the hotel and cancel, then the airline and cancel. It is not as if nothing happened, but it is settled.'],
+  ],
+  link: 'Each booking is a local transaction in its own service. Cancelling is a compensation. The whole trip, with its undo plan, is a saga.',
+  why: 'When every service has its own database, no single transaction can cover an order, a payment and the stock. If the third step fails, the first two are already saved. A saga is a plan for this: go forward step by step, and if one step fails, undo the finished ones in reverse order.',
+  how: [
+    ['Cut the job into steps', 'Create order, reserve stock, take payment, confirm. Each is saved in its own service.'],
+    ['Write an undo for each', 'Cancel order, release stock, refund. An undo is a new action. It does not erase what happened.'],
+    ['Someone keeps track', 'Orchestration: one coordinator calls each step and saves how far it is. Choreography: every service reacts to the event of the one before.'],
+    ['On failure, go backwards', 'Payment refused? Release the stock, then cancel the order.'],
+    ['Undo must work in the end', 'Try again until it does, so make each undo safe to repeat. If it never works, a person has to help.'],
+  ],
+  example: ['An order that fails at the third step', ['Step 1: order 7 is created with the state "pending".', 'Step 2: 1 phone is reserved. Stock 5 becomes 4.', 'Step 3: the card is refused.', 'Undo 2: release the phone. Stock is 5 again.', 'Undo 1: order 7 becomes "cancelled". The customer sees "payment failed", and no phone is stuck.']],
+  real: [
+    ['Travel sites', 'Flight, hotel and car come from different companies.'],
+    ['Food delivery', 'If no restaurant accepts, the payment is given back.'],
+    ['Temporal, AWS Step Functions', 'Tools that remember how far each saga is, even after a crash.'],
+  ],
+  words: [
+    ['Compensation', 'An action that makes up for an earlier one, such as a refund.'],
+    ['Orchestration', 'One coordinator tells each service what to do.'],
+    ['Choreography', 'No boss. Each service listens to events and acts.'],
+  ],
+  oops: [
+    ['"A saga is a distributed transaction"', 'It has no isolation. Others can see the half finished state, so show it as "pending".'],
+    ['Doing the hard to undo step first', 'Mails and transfers are hard to take back. Do them last.'],
+  ],
+  quiz: [
+    ['Steps 1 and 2 are done and step 3 fails. In which order do you undo?', ['Step 2, then step 1', 'Step 1, then step 2', 'Only step 3'], 'Backwards, because later steps may depend on earlier ones.'],
+    ['When is choreography a poor choice?', ['With many steps, because nobody sees the whole', 'With two simple steps', 'When services use events'], 'You have to read five services to understand one flow.'],
+    ['What is the undo of "email sent"?', ['There is none, so send a second mail or do it last', 'Delete the email', 'Roll back the database'], 'Some things cannot be taken back. Plan the order of steps around them.'],
+  ],
+  remember: ['Each step saves by itself and has an undo.', 'On failure, undo in reverse order.', 'Others can see the middle, so name it "pending".'],
   questions: [
     ['What if the coordinator crashes?', 'Its state is in a database. On restart it reads the last finished step and goes on. Steps may run twice, so they need idempotency keys.'],
     ['Why not two-phase commit?', 'All parties hold locks until everyone agrees. One slow party blocks the rest, and outside companies will not join.'],
