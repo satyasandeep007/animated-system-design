@@ -42,6 +42,40 @@ console.log(new Orders(Pool.get()).info());
 console.log(new Orders({ size: 1 }).info(), 'in a test');`, out: `same object: true
 pool of 10
 pool of 1 in a test` },
+  story: [
+    ['🏛️', 'One town hall', 'A town has exactly one town hall. Two would give out the same house number twice.'],
+    ['🗣️', 'Everyone can go there', 'Any person can walk in at any time and change something.'],
+    ['🕵️', 'Who was it?', 'Something is wrong in the books, and nobody can tell who changed it. Everybody was there.'],
+  ],
+  link: 'One town hall is one shared object, which can be right. "Everybody can walk in" is global access, and that is the part that hurts.',
+  why: 'Some things should exist once in a program: a pool of database connections, the settings, a cache. If each part made its own pool, the database would run out of connections. The question is not whether there is one, but how others get it.',
+  how: [
+    ['The classic form', 'The constructor is private. getInstance() makes the object on the first call and returns the same one after that.'],
+    ['The hidden cost', 'A class that calls Database.getInstance() deep inside needs a database, but you cannot see it from outside. And a test cannot replace it.'],
+    ['A better way', 'Make one object at the start of the program and hand it to whoever needs it. Still only one, but visible and easy to fake.'],
+    ['Mind the threads', 'If two threads make the first call together, two objects can appear. Create it at the start, or use what the language offers.'],
+  ],
+  example: ['A connection pool', ['Postgres allows 100 connections. The app has 12 services.', 'Each makes its own pool of 20: 240. The 101st is refused.', 'One shared pool of 20: all fits.', 'const pool = new Pool(20); new Orders(pool); new Users(pool);', 'One pool, no getInstance(), and a test hands in a fake.']],
+  real: [
+    ['Modules in JavaScript', 'A module is loaded once, so an exported object is already a singleton.'],
+    ['Spring', 'Makes one of each service by default and hands it in.'],
+    ['Loggers and settings', 'The cases where most people accept a global one.'],
+  ],
+  words: [
+    ['Global state', 'Data that anyone can read or change from anywhere.'],
+    ['Lazy', 'Made only when it is needed for the first time.'],
+    ['Hidden dependency', 'Something a class needs but does not tell you.'],
+  ],
+  oops: [
+    ['"There is one instance in the whole system"', 'One per process. With 10 servers there are 10. For one across servers you need a lock or a leader.'],
+    ['Using it to avoid passing things around', 'That feels easy today and makes tests and changes hard later.'],
+  ],
+  quiz: [
+    ['What is the main trouble with getInstance() inside a class?', ['You cannot see or replace what it needs', 'It is slow', 'It needs a lot of memory'], 'The dependency is hidden, and tests get the real thing.'],
+    ['You need one pool for the whole program. What is the best way?', ['Make it once at the start and hand it in', 'Make one in every class', 'Make a new one for each request'], 'One object does not require global access.'],
+    ['Your app runs on 5 servers. How many objects of a singleton exist?', ['5', '1', '0'], 'Each process has its own memory.'],
+  ],
+  remember: ['One object can be right, global access rarely is.', 'Make it once and hand it in.', 'It is one per process, not one per system.'],
   questions: [
     ['How do you make it safe with threads?', 'Create it at class loading, or lock while creating it. In Java an enum or a holder class does this for you.'],
     ['Is it an anti-pattern?', 'One object is fine. Global access to changing state is the problem.'],

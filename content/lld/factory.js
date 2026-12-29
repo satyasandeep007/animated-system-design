@@ -45,6 +45,41 @@ function makeSender(channel: string): Sender {
 console.log(makeSender('sms').send('Your order is here'));
 try { makeSender('pigeon'); } catch (e) { console.log((e as Error).message); }`, out: `sms: Your order is here
 Unknown channel: pigeon` },
+  story: [
+    ['🍕📞', 'Ordering a pizza', 'You say "a Margherita, please". You do not say how to make the dough.'],
+    ['👨‍🍳', 'The kitchen knows', 'It picks the right things, uses the right oven and hands you a pizza.'],
+    ['🆕', 'New on the menu', 'A new pizza needs a new recipe in the kitchen. You still order in the same way.'],
+  ],
+  link: 'Your order is the name you pass in, the kitchen is the factory, and "a pizza" is the interface you get back.',
+  why: 'If you write new EmailSender(host, port, key) in twenty places, all twenty know the class and how to build it. When the constructor changes, you edit twenty files. A factory keeps the choice and the building in one place.',
+  how: [
+    ['Agree on what comes back', 'interface Sender { send(to, text) }. Every sender has it.'],
+    ['Choose by a name', 'createSender("sms") looks into a map from names to building functions.'],
+    ['Build it completely', 'Keys, addresses and defaults are set here. The caller gets something that is ready to use.'],
+    ['Unknown name? Say so', 'Throw an error that lists the known names. Do not return null.'],
+    ['Three levels', 'Simple factory: one function. Factory method: child classes decide what to make. Abstract factory: makes a matching set, such as button and menu for one theme.'],
+  ],
+  example: ['Add push messages', ['Without: find 20 places with if (type === "email") and add a branch to each.', 'With: write PushSender and add one line: senders.push = () => new PushSender(key).', 'The 20 places still say createSender(user.channel).', 'One new class, one new line, zero edits elsewhere.']],
+  real: [
+    ['document.createElement("div")', 'You give a name and get the right kind of element.'],
+    ['Loggers', 'getLogger("orders") builds or finds the right one.'],
+    ['Database drivers', 'Chosen by the start of the address, such as postgres://.'],
+  ],
+  words: [
+    ['Simple factory', 'A function that picks the class and builds the object.'],
+    ['Factory method', 'A method that child classes override to make their own kind.'],
+    ['Abstract factory', 'An object that makes several things that fit together.'],
+  ],
+  oops: [
+    ['A factory for a class with one version', 'new Order(items) is fine. Add a factory when there is a choice, or when building is complicated.'],
+    ['Returning the concrete type', 'Return the interface, or callers will use details of one class.'],
+  ],
+  quiz: [
+    ['What should the caller know?', ['Only the interface and a name', 'Every class', 'The keys and addresses'], 'The rest is the business of the factory.'],
+    ['You need a dark button with a dark menu, and light with light. Which kind?', ['Abstract factory', 'Simple factory', 'Singleton'], 'It makes sets that belong together, so nothing gets mixed.'],
+    ['When is a factory too much?', ['There is one class and it is easy to build', 'There are five classes', 'The class is chosen by a setting'], 'Then new is clear and short.'],
+  ],
+  remember: ['The caller says what, the factory knows how.', 'Return an interface.', 'Use it when there is a choice to make.'],
   questions: [
     ['Factory or dependency injection?', 'Injection hands you an object decided at start-up. A factory decides while the program runs. You often inject a factory.'],
     ['Factory or builder?', 'A factory chooses which kind. A builder puts together one complicated thing step by step.'],
