@@ -7,7 +7,7 @@ import { runInNewContext, Script } from 'node:vm';
 import { all, load, stagesOf } from './build.mjs';
 import { liveJs, textJs } from './javascript.mjs';
 import './shared/board.js';
-import { paths, tracks } from './course.mjs';
+import { paths, study, tracks } from './course.mjs';
 
 const only = process.argv[2] || '';
 const KINDS = ['client', 'edgebox', 'service', 'store', 'cache', 'queue', 'state', 'cells'], TONES = ['', 'ok', 'wait', 'bad', 'down', 'off'];
@@ -134,6 +134,9 @@ for (const { track, id } of all) {
 if (!only) {
   if (known.size !== all.length) problems.push('course.mjs lists a lesson twice');
   for (const track of Object.keys(tracks)) for (const f of readdirSync(`content/${track}`)) if (f.endsWith('.js') && !known.has(f.slice(0, -3))) problems.push(`content/${track}/${f} is not listed in course.mjs`);
+  const planned = [...study.hld, ...study.lld].map(([id]) => id);
+  for (const id of [...planned, ...study.basics, ...study.last]) if (!known.has(id)) problems.push(`the study list uses the unknown lesson "${id}"`);
+  for (const id of known) if (!planned.includes(id) && id !== 'study-plan') problems.push(`"${id}" is missing from the study list in course.mjs, so Puff never plans it`);
   for (const p of paths) for (const id of p.ids) if (!known.has(id)) problems.push(`the path "${p.name}" uses the unknown lesson "${id}"`);
 }
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }

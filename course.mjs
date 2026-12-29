@@ -37,3 +37,30 @@ export const paths = [
   { name: 'LLD round soon', line: 'Classes, patterns and working code', ids: ['lld-interview', 'class-relations', 'single-responsibility', 'dependency-inversion', 'strategy', 'state', 'observer', 'factory', 'lru-cache', 'parking-lot', 'splitwise'] },
   { name: 'Money and correctness', line: 'Never lose it, never do it twice', ids: ['transactions', 'idempotency', 'outbox', 'saga', 'distributed-locks', 'encryption', 'ticket-sale', 'payments'] },
 ];
+
+// What Puff plans, in the order to learn it. 1 is a must, 2 is good to know, 3 is for when there is time.
+// Lessons that need another one come after it. When days are short, the 3s are left out first, then the 2s.
+export const study = {
+  hld: [
+    ['hld-interview', 1], ['web-request', 2], ['protocols', 3], ['latency', 2], ['estimation', 1], ['scaling', 1], ['load-balancing', 1],
+    ['proxies', 3], ['api-gateway', 3], ['api-styles', 2], ['pagination', 3], ['caching', 1], ['cache-writes', 2], ['cdn', 2], ['sql-vs-nosql', 1],
+    ['indexing', 1], ['url-shortener', 1], ['choosing-a-database', 2], ['transactions', 2], ['replication', 1], ['sharding', 1],
+    ['consistent-hashing', 2], ['consistency', 1], ['cap', 2], ['distributed-locks', 2], ['ticket-sale', 1], ['airbnb', 2], ['queues', 1],
+    ['pub-sub', 1], ['notifications', 2], ['idempotency', 1], ['outbox', 2], ['payments', 2], ['rate-limiting', 1], ['circuit-breaker', 2],
+    ['realtime', 2], ['whatsapp', 1], ['cache-stampede', 2], ['twitter', 1], ['unique-ids', 2], ['autocomplete', 2], ['geo-index', 2], ['uber', 2],
+    ['object-storage', 3], ['youtube', 2], ['instagram', 3], ['file-drive', 3], ['search-index', 3], ['bloom-filter', 3], ['web-crawler', 3],
+    ['netflix', 3], ['authentication', 3], ['encryption', 3], ['saga', 3], ['cqrs', 3], ['stream-processing', 3], ['microservices', 3],
+    ['service-discovery', 3], ['leader-election', 3], ['deployments', 3], ['multi-region', 3], ['observability', 3], ['mock-interview', 1],
+    ['cheat-sheet', 1],
+  ],
+  lld: [
+    ['lld-interview', 1], ['oop', 2], ['class-relations', 1], ['composition', 2], ['clean-code', 2], ['single-responsibility', 1], ['open-closed', 2],
+    ['liskov', 2], ['interface-segregation', 3], ['dependency-inversion', 1], ['factory', 1], ['strategy', 1], ['tic-tac-toe', 2], ['state', 1],
+    ['vending-machine', 2], ['observer', 1], ['lru-cache', 1], ['parking-lot', 1], ['singleton', 2], ['builder', 2], ['decorator', 2], ['logger', 2],
+    ['composite', 2], ['file-system', 2], ['command', 2], ['snake-ladders', 3], ['splitwise', 1], ['mutex', 1], ['movie-tickets', 1], ['deadlock', 2],
+    ['producer-consumer', 2], ['elevator', 2], ['meeting-rooms', 2], ['rate-limiter', 2], ['adapter', 3], ['facade', 3], ['proxy', 3], ['chain', 3],
+    ['template-method', 3], ['iterator', 3], ['task-scheduler', 3], ['message-broker', 3], ['chess', 3], ['cheat-sheet', 1],
+  ],
+  basics: ['web-request', 'protocols', 'latency', 'oop', 'clean-code'], // a must for beginners, and skipped first by people who know them
+  last: ['mock-interview', 'cheat-sheet'], // kept for the day before the interview
+};

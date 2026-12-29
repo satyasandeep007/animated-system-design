@@ -19,7 +19,7 @@
   const overview = () => `
     <div class="block"><div><h2>Pick a path</h2><p class="lead">Each number is one lesson. Go from left to right, and stop whenever you like.</p></div><div class="paths">${paths.map(path).join('')}</div></div>
     <div class="block"><div><h2>Or explore everything</h2></div><div class="syllabus">${Object.entries(tracks).map(([t, v]) => `<section class="t-${t} c-${t}"><div><h2><a href="#${t}">${esc(v.name)}</a></h2><p>${esc(v.line)}</p>${bar(idsOf(t))}</div><div class="groups">${Object.entries(v.groups).map(([g, ids]) => `<div><h3>${esc(g)}</h3>${ids.map(link).join('')}</div>`).join('')}</div></section>`).join('')}</div></div>
-    <p><button type="button" class="copy" id="reset">Clear my progress</button></p>`;
+    <p><button type="button" class="copy" id="reset">Clear my progress and plan</button></p>`;
   const track = t => `<div class="c-${t}"><h2>${esc(tracks[t].name)}</h2><p class="lead">${esc(tracks[t].line)}</p>${bar(idsOf(t))}</div>${Object.entries(tracks[t].groups).map(([g, ids]) => `<div class="block"><h3 class="group">${esc(g)}</h3><div class="lessons">${ids.map(card).join('')}</div></div>`).join('')}`;
 
   const row = ([id, q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)} <a href="${url(id)}">${esc(items[id].title)}</a></p></details>`;
@@ -38,12 +38,13 @@
 
   const words = () => `<div><h2>Dictionary</h2><p class="lead">${WORDS.length} words from the course in plain language. Each one links to the lesson that explains it.</p></div><dl class="words">${WORDS.map(([id, w, m]) => `<div class="c-${items[id].track}"><dt>${esc(w)}</dt><dd>${esc(m)} <a href="${url(id)}">${esc(items[id].title)}</a></dd></div>`).join('')}</dl>`;
 
-  const views = { overview: ['Everything', overview], ...Object.fromEntries(Object.keys(tracks).map(t => [t, [tracks[t].name, () => track(t)]])), questions: ['Questions', quiz], words: ['Dictionary', words] };
+  const views = { overview: ['Everything', overview], plan: ['My plan', studyPlan.view], ...Object.fromEntries(Object.keys(tracks).map(t => [t, [tracks[t].name, () => track(t)]])), questions: ['Questions', quiz], words: ['Dictionary', words] };
   const start = next(), first = !items[progress.last];
   const finished = doneIn(order);
+  const hello = () => studyPlan.hello() || `<div class="hello c-${items[start].track}"><div class="talk">${puff()}<p class="bubble">${first ? 'Hi! I am Puff. New here? Let us start with this one.' : finished ? `Welcome back! ${finished} of ${order.length} lessons done.` : 'Welcome back! Shall we go on?'}</p></div><a class="card lesson resume" href="${url(start)}">${items[start].mini ? thumb(items[start].mini) : ''}<strong>${first ? 'Start with' : 'Continue with'} ${esc(items[start].title)}</strong></a><a class="btn" href="#plan">Plan my study with Puff</a></div>`;
   document.body.append(siteBar('index.html', ''),
     el(`<header class="top home"><div><h1>Learn system design by watching it work</h1><p>${order.length} short lessons on high level and low level design. Each one starts with an everyday story, shows the idea in motion, and ends with a quiz. Free and open source.</p><label class="find"><span class="hide">Search</span><input type="search" placeholder="Search lessons and questions" autocomplete="off"></label></div>
-      <div class="hello c-${items[start].track}"><div class="talk">${puff()}<p class="bubble">${first ? 'Hi! I am Puff. New here? Let us start with this one.' : finished ? `Welcome back! ${finished} of ${order.length} lessons done.` : 'Welcome back! Shall we go on?'}</p></div><a class="card lesson resume" href="${url(start)}">${items[start].mini ? thumb(items[start].mini) : ''}<strong>${first ? 'Start with' : 'Continue with'} ${esc(items[start].title)}</strong></a></div></header>`),
+      ${hello()}</header>`),
     el(`<nav class="tabs" role="tablist" aria-label="Course">${Object.entries(views).map(([k, [n]]) => `<a href="#${k}" role="tab" id="t-${k}" data-tab="${k}" aria-controls="view">${esc(n)}</a>`).join('')}</nav>`),
     el('<main class="wrap panel" id="view" role="tabpanel"></main>'),
     el(`<footer>Study material with example numbers. Not affiliated with any company named here. Made by <a href="https://www.satyasandeep.in">Satya Sandeep</a>. <a href="${repo}">Source on GitHub</a>. <a href="${repo}/blob/main/CONTRIBUTING.md">Add a lesson</a></footer>`));
@@ -83,9 +84,30 @@
     if (j < 0) return;
     e.preventDefault(); location.hash = links[j].dataset.tab; links[j].focus();
   });
+  // Puff's questions and plan are drawn again after each answer. The button that was pressed keeps the focus
+  let typed = '', wait = 0;
+  const replan = (what, value) => {
+    clearTimeout(wait);
+    if (typed && value === undefined) studyPlan.press('date', typed); // a button was pressed right after a date
+    typed = '';
+    const saved = studyPlan.press(what, value);
+    show(saved);
+    const more = view.querySelector('.asks section:last-of-type');
+    if (saved) { document.querySelector('.hello').replaceWith(el(hello())); watchThumbs(document.querySelector('.hello')); view.querySelector('h2').focus({ preventScroll: true }); scrollTo(0, tabbar.offsetTop); }
+    else { view.querySelector(value === undefined ? `[data-plan="${what}"]` : '#day')?.focus({ preventScroll: true }); more?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  };
+  // While a date is typed the browser reports years such as 0002, so wait until the typing is over
+  view.addEventListener('input', e => {
+    if (e.target.id !== 'day') return;
+    clearTimeout(wait);
+    typed = e.target.value > '2000' ? e.target.value : '';
+    if (typed) wait = setTimeout(() => replan('date', typed), 900);
+  });
+  document.querySelector('header.home').addEventListener('click', e => { if (e.target.closest('a[href="#plan"]')) setTimeout(() => tabbar.scrollIntoView({ behavior: 'smooth' })); });
   view.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.plan) return replan(b.dataset.plan);
     if (b.dataset.from) { from = b.dataset.from; show(false); }
     if (b.dataset.quiz === 'show') { const box = b.closest('.quiz'); box.querySelector('p').hidden = false; b.parentElement.innerHTML = '<button type="button" class="go" data-quiz="yes">I knew it</button><button type="button" data-quiz="no">Not yet</button>'; box.querySelector('button').focus(); }
     if (b.dataset.quiz === 'yes' || b.dataset.quiz === 'no') { progress.know(now[1], b.dataset.quiz === 'yes'); ask(); document.querySelector('.quiz button').focus({ preventScroll: true }); }

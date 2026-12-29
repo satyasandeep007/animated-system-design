@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { site, repo, tracks, paths } from './course.mjs';
+import { site, repo, tracks, paths, study } from './course.mjs';
 import { scripts } from './javascript.mjs';
 
 const helper = readFileSync('shared/sketch.js', 'utf8');
@@ -65,9 +65,9 @@ if (import.meta.filename === process.argv[1]) {
   const count = Object.keys(items).length;
   const about = `A free, open source system design course. ${count} animated lessons on HLD and LLD, with ${questions.length} interview questions.`;
   const names = Object.fromEntries(Object.entries(tracks).map(([k, t]) => [k, { name: t.name, line: t.line, groups: t.groups }]));
-  files['content/catalog.js'] = `// Made by build.mjs. Do not edit.\nwindow.COURSE = ${JSON.stringify({ repo, order: all.map(x => x.id), tracks: names, paths, asked: questions.length, items }).replace(/("(?:[^"\\]|\\.)*":\{"id")/g, '\n$1')};\n`;
+  files['content/catalog.js'] = `// Made by build.mjs. Do not edit.\nwindow.COURSE = ${JSON.stringify({ repo, order: all.map(x => x.id), tracks: names, paths, study, asked: questions.length, items }).replace(/("(?:[^"\\]|\\.)*":\{"id")/g, '\n$1')};\n`;
   files['content/questions.js'] = `// Made by build.mjs. Do not edit.\nwindow.QUESTIONS = [\n${questions.map(q => JSON.stringify(q)).join(',\n')}\n];\nwindow.WORDS = [\n${words.sort((a, b) => a[1].localeCompare(b[1], 'en')).map(w => JSON.stringify(w)).join(',\n')}\n];\n`;
-  files['index.html'] = headOf('System design course', about, '', '') + tail('', ['shared/player.js', 'shared/puff.js', 'shared/progress.js', 'shared/thumb.js', 'content/catalog.js', 'content/questions.js', 'shared/dashboard.js']);
+  files['index.html'] = headOf('System design course', about, '', '') + tail('', ['shared/player.js', 'shared/puff.js', 'shared/progress.js', 'shared/thumb.js', 'content/catalog.js', 'content/questions.js', 'shared/planner.js', 'shared/plan.js', 'shared/dashboard.js']);
   files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...all.map(x => `${x.track}/${x.id}/`)].map(p => `<url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
   const list = Object.entries(tracks).map(([k, t]) => `### ${t.name}\n\n${t.line}.\n\n${Object.entries(t.groups).map(([g, ids]) => `- **${g}:** ${ids.map(id => `[${items[id].title}](${site}${k}/${id}/)`).join(', ')}`).join('\n')}`).join('\n\n');
   files['README.md'] = readFileSync('README.md', 'utf8').replace(/(<!-- lessons -->)[\s\S]*(<!-- end -->)/, (_, a, b) => `${a}\n\n${list}\n\n${b}`);

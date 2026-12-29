@@ -13,7 +13,7 @@ Every lesson is one file in `content/<track>/`. There is nothing to install. You
 ## Steps
 
 1. Copy a lesson from the same track that is close to yours.
-2. Add its name to `course.mjs`, in the place where it should appear.
+2. Add its name to `course.mjs`, in the place where it should appear. Add it to `study` there too, so Puff can plan it: 1 is a must, 2 is good to know, 3 is for when there is time.
 3. Write it, then run:
 
    ```bash
