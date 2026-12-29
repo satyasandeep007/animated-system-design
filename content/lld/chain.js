@@ -52,6 +52,41 @@ console.log(handle({ user: 'asha', count: 9, item: 'chair' }));
 console.log(handle({ count: 1 }));`, out: `201 saved chair
 429 slow down
 401 who are you?` },
+  story: [
+    ['☎️', 'You call for help', 'The first person can answer easy questions. Yours is harder, so you are passed on.'],
+    ['➡️', 'Up the line', 'The technician looks at it. If it is about money, it goes to the manager.'],
+    ['✋', 'Someone takes it', 'The first one who can solve it does, and nobody after that is bothered.'],
+  ],
+  link: 'Each person is a handler, and "pass it on" is the link to the next. You only know the first number.',
+  why: 'A request must go through several checks: is the user known, are they allowed, did they ask too often, is the data valid? In one long method these mix together. As a chain, each check is a small class, and the order is a list that you can read and change.',
+  how: [
+    ['One interface', 'Handler { handle(request, next) }.'],
+    ['Each does one thing', 'Login check: no token? Answer 401 and stop.'],
+    ['Or passes on', 'All fine? Call next(). The next handler goes on.'],
+    ['Build the line in one place', '[log, limit, login, validate, controller].'],
+    ['It also works on the way back', 'After next() returns, a handler can still measure the time or press the answer together.'],
+  ],
+  example: ['A request without a login', ['log: notes the start and calls next.', 'limit: 3 of 100 used, next.', 'login: no token. It answers 401 and does not call next.', 'validate and the controller never run, so no database was touched.', 'log: writes "401, 2 ms" on the way back.']],
+  real: [
+    ['Express, Koa, Django', 'Middleware is such a chain.'],
+    ['Clicks in a browser', 'An event goes from the button up to the page until someone stops it.'],
+    ['Approvals', 'Up to 1,000 the team lead, up to 10,000 the manager, above that the director.'],
+  ],
+  words: [
+    ['Handler', 'One link that acts or passes on.'],
+    ['Middleware', 'The name for handlers around web requests.'],
+    ['Short circuit', 'Stopping early, so the rest does not run.'],
+  ],
+  oops: [
+    ['Nobody handles it', 'Put a last link at the end that always answers, for example with 404.'],
+    ['Expensive checks first', 'Cheap ones go first. Do not ask the database before you know the limit is kept.'],
+  ],
+  quiz: [
+    ['A handler does not call next(). What happens?', ['The rest of the chain does not run', 'The chain starts again', 'An error is thrown'], 'That is how a check stops a request.'],
+    ['Why should the limit come before heavy work?', ['Refused requests should cost almost nothing', 'It looks nicer', 'Order does not matter'], 'Otherwise an attacker can still wear you out.'],
+    ['How is it different from a decorator?', ['A link may stop the request, a decorator normally passes it on', 'A chain has only two parts', 'Decorators cannot be stacked'], 'In code they are close relatives.'],
+  ],
+  remember: ['Act or pass on.', 'Cheap checks first, and one link that always answers.', 'The order is one readable list.'],
   questions: [
     ['Chain or decorator?', 'A decorator always adds to the call and passes it on. A link in a chain may stop it.'],
     ['How do you find out which link refused?', 'Return a code and a reason from each link, and log the name of the link.'],

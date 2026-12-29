@@ -54,6 +54,41 @@ one listener failed
 alert 105
 one listener failed
 alert 106` },
+  story: [
+    ['🔔', 'Follow a channel', 'You press "subscribe". From now on you hear about each new video.'],
+    ['📣', 'The channel does not know you', 'It just says "new video" to everyone on the list. It could be 3 people or 3 million.'],
+    ['🔕', 'Stop following', 'One click and you are off the list. The channel does not change.'],
+  ],
+  link: 'The channel is the subject, the list is its observers, and "new video" is the notification.',
+  why: 'When something changes, others want to react: the screen, the statistics, an alarm. If the object calls each of them by name, it must know them all and be changed for each new one. Turned around, the others sign up and the object only says "I changed".',
+  how: [
+    ['Keep a list', 'The subject has subscribe(fn), which adds a listener.'],
+    ['Tell everyone', 'On a change it goes through the list and calls each one with the news.'],
+    ['Give a way out', 'subscribe returns a function that removes the listener. Without it, listeners stay in memory for ever.'],
+    ['One bad listener must not stop the rest', 'Catch errors for each listener.'],
+    ['Push or pull', 'Push: send the new value along. Pull: say only "changed" and let them ask.'],
+  ],
+  example: ['A price changes', ['Before: setPrice() calls chart.draw(), alarm.check() and log.write(). It knows 3 classes.', 'After: setPrice() calls notify(price) and knows none.', 'Add a mail at 100: price.subscribe(p => p > 100 && mail()).', 'The price class was not opened.', 'The window with the chart closes: call its unsubscribe, or it is drawn for ever without being seen.']],
+  real: [
+    ['addEventListener', 'Every click handler in a browser.'],
+    ['State in web apps', 'Screens listen to a store and draw again when it changes.'],
+    ['Kafka', 'The same idea between services, with saved messages.'],
+  ],
+  words: [
+    ['Subject', 'The object that others watch.'],
+    ['Observer', 'Someone who wants to hear about changes.'],
+    ['Memory leak', 'Things that are no longer needed but still held, for example forgotten listeners.'],
+  ],
+  oops: [
+    ['Forgetting to unsubscribe', 'The most common bug here. Always show in the interview how a listener leaves.'],
+    ['Depending on the order of listeners', 'Treat them as independent. If B needs A, call them one after the other in a clear way.'],
+  ],
+  quiz: [
+    ['What does the subject know about its observers?', ['Only that they can be called', 'Their classes', 'What they do with the news'], 'That is what keeps it free of them.'],
+    ['A page was closed, but its code still runs on each change. Why?', ['It did not unsubscribe', 'The browser is broken', 'The subject is a singleton'], 'It is still on the list.'],
+    ['How does pub/sub differ?', ['There is a broker in the middle', 'It has only one listener', 'It is always slower to write'], 'Publisher and subscriber do not even share a program.'],
+  ],
+  remember: ['Sign up, get told, sign off.', 'The subject does not know who listens.', 'Always offer a way to leave.'],
   questions: [
     ['Observer or pub/sub?', 'In observer, the subject holds its listeners directly, in one program. In pub/sub a broker sits between and the two sides never meet.'],
     ['Why copy the list before looping?', 'A listener may unsubscribe itself while the loop runs. The copy keeps this round simple and predictable.'],

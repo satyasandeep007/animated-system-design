@@ -41,6 +41,41 @@ console.log(planner.plan({ km: 10 }));
 planner.use(cheapest);
 console.log(planner.plan({ km: 10 }));`, out: `20 min for 120
 45 min for 20` },
+  story: [
+    ['🗺️', 'Going to the airport', 'You can take the car, the train or a bike. The goal is the same, the way is different.'],
+    ['🌧️', 'You choose on the day', 'Rain? Train. No traffic? Car. You do not become another person for it.'],
+    ['🆕', 'A new way opens', 'A metro line is built. One more choice, and nothing about the airport changes.'],
+  ],
+  link: 'Each way of travelling is a strategy, and you are the context that picks one. The goal, "get there", is the interface.',
+  why: 'Prices, routes, sorting, discounts: the same job is often done in several ways, and new ways are added. If all of them live in one method with if and else, that method grows for ever and every change is risky. Strategy gives each way its own small home.',
+  how: [
+    ['Name the job', 'interface Fare { price(km): number }.'],
+    ['One class or function for each way', 'NormalFare, NightFare, AirportFare.'],
+    ['The context holds one', 'class Ride { constructor(private fare: Fare) } and calls fare.price(km).'],
+    ['Choose outside', 'The code that starts the ride looks at the clock and picks one.'],
+    ['In many languages a function is enough', 'const night = km => 80 + 18 * km. No class needed.'],
+  ],
+  example: ['Price of a 10 km ride', ['Normal: 50 + 12 x 10 = 170.', 'Night: 80 + 18 x 10 = 260.', 'Airport: fixed 600.', 'Ride has one line: this.fare.price(this.km).', 'Festival price next week? One new line, and Ride and its tests stay as they are.']],
+  real: [
+    ['sort(compare)', 'You hand in how to compare.'],
+    ['Payment methods', 'Card, UPI and wallet behind one pay().'],
+    ['Login', 'Libraries such as Passport call each way to log in a strategy.'],
+  ],
+  words: [
+    ['Strategy', 'One way to do the job, as an object or a function.'],
+    ['Context', 'The object that uses a strategy.'],
+    ['Algorithm family', 'All ways that solve the same job.'],
+  ],
+  oops: [
+    ['The context checks which strategy it has', 'Then the ifs are back. It should only call the method.'],
+    ['Classes for two fixed cases', 'A small if is easier to read. Use a strategy when the ways grow or are chosen while running.'],
+  ],
+  quiz: [
+    ['Who picks the strategy?', ['The code outside, and the context only uses it', 'The strategy itself', 'The database'], 'So the context works with ways that do not exist yet.'],
+    ['How is state different from strategy?', ['A state switches to the next one by itself', 'State is faster', 'State has no interface'], 'A strategy is chosen from outside and does not know the others.'],
+    ['What is the shortest form of a strategy?', ['A function you pass in', 'A singleton', 'A global variable'], 'array.sort((a, b) => a - b) is exactly that.'],
+  ],
+  remember: ['Same job, many ways, freely swapped.', 'The choice is made outside.', 'A function is often enough.'],
   questions: [
     ['Strategy or state?', 'With strategy, the caller picks, and it rarely changes by itself. With state, the object moves from one to the next as things happen.'],
     ['Who picks the strategy?', 'Often a factory, from a name in the request or the settings.'],
