@@ -35,48 +35,113 @@ lesson({
     ['Check before you change', 'Stock, price and change are all checked first. Then everything changes together.'],
     ['The machine holds the data', 'States have no data of their own, so one object per state is enough.'],
   ],
-  code: { text: `type Slot = { name: string; price: number; count: number };
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'The same button does different things: choose without money shows the price, choose with money gives the drink. That is the sign for states.'],
+      ['The buttons', 'Three things can happen to the machine: money, a choice, or cancel. Each state must answer all three, so I put them in an interface.'],
+      ['The machine', 'It holds the slots, the money and the state. Each button only asks the current state what to do. So there is no long if anywhere.'],
+      ['State one: waiting', 'No money yet. Coins bring us to the other state. A choice only shows the price.'],
+      ['State two: has money', 'First all checks: is it sold out, is it enough? Only then I change things. So nobody loses money halfway.'],
+      ['Cancel', 'Give everything back and wait again.'],
+      ['Try it', 'Too little money, then enough, then a slot that is empty now. The money must come back.'],
+    ],
+    text: `//@ 1
+// Problem: a vending machine
+// Put in money, choose a slot, get the drink and the change. Cancel gives the
+// money back.
 
+//@ 3
+// What is in one slot.
+type Slot = { name: string; price: number; count: number };
+
+//@ 2
+// What can happen to the machine. Each state answers in its own way.
 interface State {
   insert(m: Machine, amount: number): string;
   choose(m: Machine, code: string): string;
   cancel(m: Machine): string;
 }
+
+//@ 4
+// Nobody has paid yet.
 const waiting: State = {
-  insert(m, amount) { m.money = amount; m.state = hasMoney; return 'you have ' + amount; },
-  choose(m, code) { return 'price is ' + m.slot(code).price; },
-  cancel() { return 'nothing to cancel'; },
+  // The first money: from now on the other state answers.
+  insert(m, amount) {
+    m.money = amount;
+    m.state = hasMoney;
+    return 'you have ' + amount;
+  },
+  // Without money a choice only shows the price.
+  choose(m, code) {
+    return 'price is ' + m.slot(code).price;
+  },
+  // There is nothing to give back.
+  cancel() {
+    return 'nothing to cancel';
+  },
 };
+
+//@ 5
+// Someone has paid and may choose.
 const hasMoney: State = {
-  insert(m, amount) { m.money += amount; return 'you have ' + m.money; },
+  // More money is added to what is there.
+  insert(m, amount) {
+    m.money += amount;
+    return 'you have ' + m.money;
+  },
+  // Check everything first, then change things.
   choose(m, code) {
     const slot = m.slot(code);
     if (slot.count === 0) return slot.name + ' is sold out';
     if (m.money < slot.price) return 'add ' + (slot.price - m.money);
-    const change = m.money - slot.price;  // all checks passed, now change things
+    const change = m.money - slot.price;
     slot.count--;
     m.money = 0;
     m.state = waiting;
     return slot.name + ' and ' + change + ' back';
   },
-  cancel(m) { const back = m.money; m.money = 0; m.state = waiting; return back + ' back'; },
+//@ 6
+  // Give all the money back and start again.
+  cancel(m) {
+    const back = m.money;
+    m.money = 0;
+    m.state = waiting;
+    return back + ' back';
+  },
+//@ 5
 };
 
+//@ 1
+// The box itself. It asks its state what to do.
 class Machine {
+//@ 1-2
+
+//@ 3
   state: State = waiting;
   money = 0;
   constructor(private slots: Map<string, Slot>) {}
-  slot(code: string) { const s = this.slots.get(code); if (!s) throw new Error('No slot ' + code); return s; }
+
+  // Find a slot by its code, such as A1.
+  slot(code: string) {
+    const s = this.slots.get(code);
+    if (!s) throw new Error('No slot ' + code);
+    return s;
+  }
+
+  // The three buttons. They only pass the question on.
   insert(amount: number) { return this.state.insert(this, amount); }
   choose(code: string) { return this.state.choose(this, code); }
   cancel() { return this.state.cancel(this); }
+//@ 1
 }
+//@ 7
 
 const m = new Machine(new Map([['A1', { name: 'cola', price: 30, count: 1 }]]));
-console.log(m.choose('A1'));
-console.log(m.insert(20), '|', m.choose('A1'));
-console.log(m.insert(30), '|', m.choose('A1'));
-console.log(m.insert(50), '|', m.choose('A1'), '|', m.cancel());`, out: `price is 30
+console.log(m.choose('A1'));                       // no money: only the price
+console.log(m.insert(20), '|', m.choose('A1'));    // not enough
+console.log(m.insert(30), '|', m.choose('A1'));    // enough, with change
+console.log(m.insert(50), '|', m.choose('A1'), '|', m.cancel()); // sold out, so take it back`, out: `price is 30
 you have 20 | add 10
 you have 50 | cola and 20 back
 you have 50 | cola is sold out | 50 back` },
