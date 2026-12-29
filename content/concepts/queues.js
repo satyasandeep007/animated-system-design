@@ -37,6 +37,43 @@ lesson({
   use: ['Work the user does not have to wait for', 'Smoothing out sudden traffic', 'Keeping one broken service from breaking another'],
   avoid: ['A queue when the user needs the answer now', 'Forgetting to watch the age of the oldest job', 'Retrying at once, for ever. Wait longer each time and stop at some point', 'Big files in messages. Send a link'],
   say: 'The API saves the order and queues the rest: email, invoice and analytics. Workers are safe to repeat because each checks the message id first. After five tries with growing waits, a job goes to a dead letter queue and we get an alert.',
+  story: [
+    ['☕', 'A coffee shop', 'You order and pay. The person at the till writes your name on a cup and serves the next guest at once.'],
+    ['🥤🥤🥤', 'Cups in a row', 'The cups wait in a line. The barista takes them one by one, at their own speed.'],
+    ['🏃‍♀️🏃', 'A bus arrives', 'Forty people order. The line of cups grows, but the till keeps going and nobody is sent away.'],
+  ],
+  link: 'The till is your API, the row of cups is the queue, and the barista is a worker. A longer row means a backlog, and a second barista is a second worker.',
+  why: 'Some work is slow: sending mail, making pictures, calling another company. If the user waits for it, the app feels slow, and if that company is down, your app is down too. A queue lets you say "got it" right away and do the work a moment later, as often as needed.',
+  how: [
+    ['Write the job down', 'The API saves the order and puts a message in the queue: "send receipt for order 7". Then it answers the user.'],
+    ['A worker takes it', 'The queue hides the message from the other workers for some time, for example 30 seconds.'],
+    ['Do it, then confirm', 'After the mail is sent, the worker says "done" (ack) and the queue deletes the message.'],
+    ['No confirmation? Again', 'If the worker crashes, the time runs out and another worker gets the message. So a job can run twice, and doing it twice must do no harm.'],
+    ['Give up at some point', 'After about 5 failed tries the message goes to a dead letter queue. A person looks at it, and the others are not blocked.'],
+  ],
+  example: ['A rush of orders', ['Normal: 100 jobs a second. 10 workers do 20 each, so 200. The queue is empty.', 'A sale: 1,000 a second for 5 minutes. 800 a second are left over.', 'After 5 minutes 240,000 jobs wait.', 'Back to normal, 100 a second are worked off extra: 40 minutes.', 'Or start 40 more workers: 1,000 a second in total, 900 extra, about 4.5 minutes.']],
+  real: [
+    ['Receipts and mails', 'Nobody wants to wait for a mail server at the checkout.'],
+    ['Pictures and videos', 'Making sizes takes long and can be repeated.'],
+    ['SQS, RabbitMQ', 'Classic queues: a job is done once and is gone.'],
+  ],
+  words: [
+    ['Producer and consumer', 'The one who adds jobs and the one who does them.'],
+    ['Ack', 'The message "I am done, you can delete it".'],
+    ['Dead letter queue', 'A side place for jobs that failed too often.'],
+    ['Backpressure', 'Telling the sender to slow down because you cannot keep up.'],
+  ],
+  oops: [
+    ['"The queue makes sure each job runs exactly once"', 'Plan for at least once. Make the job safe to repeat.'],
+    ['Trying again at once, for ever', 'Wait longer after each failure, and stop after some tries.'],
+    ['Using a queue when the user needs the answer now', 'A login check cannot be done later. Use a queue only for work that can wait.'],
+  ],
+  quiz: [
+    ['A worker sends a mail and crashes before it confirms. What happens?', ['The job runs again and the mail may be sent twice', 'The job is lost', 'The queue stops'], 'The queue cannot know that the mail went out. So use a key to spot repeats.'],
+    ['The backlog grows all day, every day. What is wrong?', ['There are too few workers for the normal load', 'The queue is too small', 'The messages are too short'], 'A queue flattens a rush. It does not help if you are always too slow.'],
+    ['What is a dead letter queue for?', ['To park jobs that keep failing', 'To speed up mails', 'To store old orders'], 'One broken job must not be tried for ever or block the rest.'],
+  ],
+  remember: ['Answer now, work later.', 'Jobs can run twice, so make them safe to repeat.', 'A queue flattens peaks. It does not add power.'],
   questions: [
     ['Can you get exactly-once?', 'Not for work in the outside world. You get at-least-once delivery plus work that is safe to repeat, which looks like exactly once.'],
     ['Kafka or RabbitMQ?', 'Kafka for a very high rate, many readers and replay. RabbitMQ or SQS for a list of jobs with priorities, delays and per-job retries.'],

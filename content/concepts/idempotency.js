@@ -43,6 +43,42 @@ ON CONFLICT (key) DO NOTHING;
 -- 0 rows: someone was here before. Read the row:
 --   paid     return the saved reply
 --   started  return 409, still working` },
+  story: [
+    ['🛗', 'The lift button', 'You press it five times because you are in a hurry. The lift still comes only once.'],
+    ['🍕🍕', 'The pizza call', 'The line breaks while you order. Did they hear you? You call again, and two pizzas arrive.'],
+    ['🎫', 'A number helps', 'Next time you say "this is order 88". On the second call they say "we have 88 already, it is on its way".'],
+  ],
+  link: 'The lift button is an idempotent action. Order 88 is an idempotency key, and it lets you safely try again.',
+  why: 'When an answer does not come, you cannot know if the request was lost or only the reply. So you try again. For reading that is harmless. For paying it may take money twice. Idempotency means: doing it again changes nothing more, so trying again is always safe.',
+  how: [
+    ['The client makes a key', 'One random key for each action the user takes. Every retry of that action sends the same key.'],
+    ['The server claims it', 'INSERT the key into a table where it must be unique. Worked? You are the first. Clash? Somebody already has it.'],
+    ['Do the work once', 'Only the first one charges the card. The result is saved next to the key.'],
+    ['Repeat gets the old answer', 'The second request finds the key and returns the saved result, without doing the work.'],
+    ['Still running?', 'If the first has not finished, answer 409 or let the second wait a little.'],
+  ],
+  example: ['A lost reply', ['0 s: the phone sends "pay 500" with key K1.', '1 s: the card is charged and K1 is saved with "paid".', '1 s: the reply gets lost in a tunnel.', '5 s: the phone sends the same request again, with K1.', 'The server finds K1 and answers "paid". 500 was taken once, not 1,000.']],
+  real: [
+    ['Stripe and other payment APIs', 'Accept a header named Idempotency-Key and remember it for at least a day.'],
+    ['Queue workers', 'A job can come twice, so the worker notes which ones are done.'],
+    ['PUT and DELETE', 'By their nature safe to repeat: setting a name to "Asha" twice is still "Asha".'],
+  ],
+  words: [
+    ['Idempotent', 'Doing it twice has the same effect as doing it once.'],
+    ['Idempotency key', 'A unique text that marks one action over all its retries.'],
+    ['Deduplicate', 'Find repeats and drop them.'],
+  ],
+  oops: [
+    ['A new key on every retry', 'Then each try looks like a new action. Make the key when the user presses the button.'],
+    ['First SELECT, then INSERT', 'Two requests can both find nothing. Let the unique column decide.'],
+    ['"Idempotent means the same answer"', 'It is about the effect. A second DELETE may answer 404, and that is fine.'],
+  ],
+  quiz: [
+    ['Which one is not idempotent by nature?', ['Add 10 to the balance', 'Set the balance to 100', 'Delete order 7'], 'Adding twice gives 20. Setting and deleting twice ends in the same state.'],
+    ['The same key arrives with a different amount. What should the server do?', ['Refuse it with an error', 'Charge the new amount', 'Charge both'], 'It is a mistake in the client. Guessing would be dangerous.'],
+    ['Who should make the key?', ['The client', 'The database', 'The load balancer'], 'Only the client knows that the second request is a retry of the first.'],
+  ],
+  remember: ['No answer does not mean it failed.', 'One key for one action, the same on every retry.', 'A unique column decides who is first.'],
   questions: [
     ['What if we crash after the bank call and before saving?', 'The key says "started". A recovery job asks the bank what happened to K1 and then saves the answer. Never guess.'],
     ['Which HTTP methods are idempotent?', 'GET, PUT and DELETE should be. POST and PATCH are not by default, so add a key.'],
