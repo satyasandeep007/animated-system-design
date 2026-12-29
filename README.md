@@ -193,9 +193,9 @@ node check.mjs && node build.mjs
 
 [CONTRIBUTING.md](./CONTRIBUTING.md) shows how to write a lesson and describe a diagram.
 
-## The tutor
+## Puff, the tutor
 
-The button in the corner opens an AI tutor that has read every lesson and knows which one is open. Ask it by voice or text. Questions and voice are sent to OpenAI to get an answer, and are not stored by the tutor. It only runs on the published course, not on copies of it. `node knowledge.mjs` prints the text it learns from.
+Puff is the little cloud who guides you through the course. The button in the corner opens Puff as an AI tutor that has read every lesson and knows which one is open. Ask it by voice or text. Questions and voice are sent to OpenAI to get an answer, and are not stored by the tutor. It only runs on the published course, not on copies of it. `node knowledge.mjs` prints the text it learns from.
 
 ## Good to know
 
