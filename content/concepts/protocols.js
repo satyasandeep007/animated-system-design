@@ -1,0 +1,81 @@
+lesson({
+  id: 'protocols', title: 'TCP, UDP and HTTP', line: 'How computers agree on how to talk',
+  idea: 'TCP makes sure everything arrives in order. UDP is quick and does not check. HTTP is the language on top.',
+  stage: sketch({
+    label: 'Packets travelling from a sender to a receiver',
+    map: ['sender network receiver', 'out . in'],
+    tall: ['sender . out', 'network . .', 'receiver . in'],
+    boxes: { sender: ['service:Sender', 'Cuts the message into small packets.'], network: ['edge:Internet', 'Many machines in a row. It may lose packets or mix up their order.'], receiver: ['client:Receiver', 'Puts the packets together again.'], out: 'cells:Sent = 1 2 3 4', in: 'cells:Arrived =' },
+    wires: 'sender-network network-receiver sender-out receiver-in',
+    flows: [
+      { name: 'TCP', steps: [
+        ['First a handshake', 'Are you there? Yes. Good. Only then does data flow.', 'sender>network>receiver>network>sender=hello', 'receiver ok ready'],
+        ['Send the packets', 'Each has a number. Number 3 gets lost on the way.', 'sender>network>receiver=1, 2, 4', 'in = 1 2 _ 4; network bad lost 3; out = 1 2 !3 4'],
+        ['The receiver tells', 'It says: I have everything up to 2.', 'receiver>network>sender=up to 2', 'sender wait 3 missing'],
+        ['Send it again', '4 had to wait, because the app gets the data in order.', '~sender>network>receiver=3', 'in = 1 2 *3 4; out = 1 2 *3 4; receiver ok complete; network -'],
+      ] },
+      { name: 'UDP', steps: [
+        ['No handshake', 'Just send.', 'sender>network>receiver=1, 2', 'in = 1 2 _ _; out = 1 2 3 4'],
+        ['One gets lost', 'Nobody asks for it again.', '!sender>network=3', 'network bad lost 3; out = 1 2 !3 4'],
+        ['Go on', 'In a call that is a tiny crack in the sound. Waiting for an old word would be worse.', 'sender>network>receiver=4', 'in = 1 2 _ 4; receiver ok no waiting; network -'],
+      ] },
+      { name: 'HTTP on top', steps: [
+        ['A question', 'HTTP does not care how bytes travel. It says what they mean.', 'receiver>network>sender=GET /menu', 'sender wait reading'],
+        ['An answer', 'A status, some headers and the content, cut into packets by TCP.', 'sender>network>receiver=200 OK', 'in = 1 2 3 4; receiver ok has the menu'],
+        ['Many at once', 'HTTP/2 sends several answers mixed over one connection. HTTP/3 does so over UDP.', 'sender>network>receiver=a1 b1 a2 b2', 'receiver ok 2 files'],
+      ] },
+    ],
+  }),
+  points: [
+    ['TCP: everything, in order', 'It numbers packets, asks again for lost ones and slows down when the network is full.'],
+    ['UDP: fast and simple', 'No handshake, no repeats, no order. The app decides what matters.'],
+    ['HTTP/1.1, 2 and 3', '1.1 answers one after another on each line. 2 mixes many over one TCP line. 3 uses QUIC on top of UDP, so one lost packet no longer stops the others.'],
+    ['Layers', 'Each one does its job and does not know about the ones above: IP finds the way, TCP makes it safe, HTTP gives it meaning.'],
+  ],
+  use: ['TCP: web pages, APIs, databases, mail, files', 'UDP: calls, live video, games, DNS', 'HTTP: nearly every API'],
+  avoid: ['UDP for anything that must not get lost, unless you repeat it yourself', 'A new TCP line for each request. Keep them open and reuse them'],
+  say: 'I use HTTP over TCP for the API, because every byte has to arrive. For live sound and video I use UDP, since a late packet is worth nothing. Connections are kept open and shared, because each new one costs at least one round trip.',
+  story: [
+    ['📮', 'A registered letter', 'The postman wants a signature. If a letter is lost, it is sent again. Slow, but you can be sure.'],
+    ['📣', 'Shouting across the yard', 'Quick, no preparation. If one word is not heard, you just go on.'],
+    ['🗣️', 'And the language', 'Letter or shout, you still have to speak the same language to understand each other.'],
+  ],
+  link: 'The registered letter is TCP, shouting is UDP, and the language is HTTP.',
+  why: 'The internet only promises to try. Packets get lost, come twice or in the wrong order. Someone must deal with that. Sometimes you want perfect delivery, as for a payment. Sometimes you want speed, as in a call. So there are two ways, and you choose by what a lost packet would mean.',
+  how: [
+    ['Cut into packets', 'A file of 1 MB becomes about 700 packets of up to 1,500 bytes. Each may take another road.'],
+    ['TCP says hello', 'SYN, SYN-ACK, ACK: three short messages that open a connection.'],
+    ['TCP counts and confirms', 'The receiver says how far it has everything. What is missing is sent again.'],
+    ['TCP is careful', 'It starts slowly and gets faster until packets are lost. So a fresh connection is slower than a warm one.'],
+    ['UDP does none of this', 'Put a packet on the road and forget it. What you need on top, you build yourself.'],
+    ['HTTP gives meaning', 'Method, path, headers, body, and a status in the answer. Every request stands alone, so the server need not remember you.'],
+  ],
+  example: ['A video call', ['Sound is sent every 20 ms: 50 packets a second.', '2% get lost, so one packet a second.', 'TCP would ask again: 100 ms of waiting, and everything after it waits too.', 'UDP skips it: 20 ms of silence, which hardly anyone hears.', 'For a bank transfer it is the other way round: better 100 ms late than one digit missing.']],
+  real: [
+    ['Browsers', 'Use HTTP/3 with many large sites, and go back to HTTP/2 if UDP is blocked.'],
+    ['Video calls', 'WebRTC sends sound and picture over UDP.'],
+    ['Databases', 'Keep a pool of open TCP connections, because opening one is slow.'],
+  ],
+  words: [
+    ['Packet', 'A small piece of data with an address on it.'],
+    ['Handshake', 'The first messages that open a connection.'],
+    ['Keep-alive', 'Leaving a connection open for the next request.'],
+    ['Head-of-line blocking', 'One missing packet makes all later ones wait.'],
+  ],
+  oops: [
+    ['"UDP is bad because it loses data"', 'The network loses data. UDP leaves it to you what to do about it, and sometimes nothing is right.'],
+    ['"HTTP/3 has no reliability because of UDP"', 'QUIC sends lost data again by itself, just for each stream alone.'],
+  ],
+  quiz: [
+    ['Which one fits a multiplayer shooting game?', ['UDP for positions', 'TCP for everything', 'E-mail'], 'The next position comes in 30 ms. An old one is useless.'],
+    ['A TCP packet is lost. What does the app see?', ['A short delay, then all data in order', 'Missing data', 'Data in the wrong order'], 'TCP hides the loss, and waiting is the price.'],
+    ['Why keep connections open?', ['Opening one costs at least one round trip', 'Closing is not allowed', 'It makes data smaller'], 'With 100 ms distance, each new line costs 100 ms before anything is sent.'],
+  ],
+  remember: ['TCP: all of it, in order. UDP: fast, no promise.', 'HTTP says what the bytes mean.', 'Reuse connections.'],
+  questions: [
+    ['What is the difference between HTTP/2 and HTTP/3?', 'Both send many answers at once. In HTTP/2 they share one TCP line, so one lost packet stops all of them. HTTP/3 uses QUIC over UDP, where a loss only stops the stream it belongs to.'],
+    ['What does "HTTP is stateless" mean?', 'Each request carries all that is needed, such as a cookie or token. So any server can answer it, which makes scaling out easy.'],
+    ['Where do WebSockets fit?', 'They begin as an HTTP request over TCP and then stay open, so both sides can send at any time.'],
+  ],
+  more: ['web-request', 'realtime', 'api-styles', 'latency'],
+});
