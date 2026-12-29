@@ -33,6 +33,43 @@ lesson({
   use: ['Writes or data size are past what one strong machine can do', 'After caching, better queries, replicas and archiving old data', 'You can name a key that nearly every query includes'],
   avoid: ['Sharding early. It is hard to undo', 'Splitting by country or date without checking for hot spots', 'Transactions across shards. Keep things that change together on one shard'],
   say: 'I would shard by user id, because almost every query is for one user, so each request touches one shard. I would create many small logical shards from the start and move them between machines as we grow. Questions that cross users go to a search or analytics copy.',
+  story: [
+    ['📚', 'One bookcase is full', 'No more books fit, and there is always a crowd in front of it.'],
+    ['🔤', 'Split by letter', 'You put A to H in one room, I to P in another, Q to Z in a third. Everyone knows which room to go to.'],
+    ['😵', 'Everyone wants S', 'A new book by a famous S author comes out. One room is packed and the others are empty.'],
+  ],
+  link: 'Each room is a shard, the first letter is the shard key, and the packed room is a hot shard.',
+  why: 'Copies help with reads, but every copy holds all data and does all writes. When the data no longer fits on one machine, or writes are too many for it, you have to split: every machine holds only a part. It is the strongest tool for growth, and the one that makes most other things harder.',
+  how: [
+    ['Choose the key', 'For a chat app take the conversation id, for a shop the customer id. Most questions should contain the key, so they go to one shard.'],
+    ['Turn the key into a shard', 'By hash: hash(key) picks a slot, which spreads evenly. By range: A to H here, which is good for ranges but can get uneven. By a lookup table: free choice, with one more thing to run.'],
+    ['Send each question to its shard', 'The app, a proxy such as Vitess, or the database itself knows the map.'],
+    ['Live with what is lost', 'Joins and transactions across shards are slow or not possible. Questions without the key have to ask all shards.'],
+    ['Plan for growth', 'Make many small slots from the start, for example 1,024 slots on 4 machines. To grow, move whole slots to new machines.'],
+  ],
+  example: ['Splitting an orders table', ['Data: 20 TB. One machine handles 4 TB well, so 5 shards. Take 8 to have room.', 'Key: customer_id. "My orders" goes to one shard: 5 ms.', '"All orders of product 9" has no customer. It asks all 8 and waits for the slowest.', 'So keep a second copy for that question, sorted by product, filled from events.', 'One customer makes 30% of all orders? Give them a shard of their own.']],
+  real: [
+    ['Cassandra, DynamoDB, MongoDB', 'They split data for you. You still choose the key.'],
+    ['Vitess', 'Splits MySQL. It was made at YouTube.'],
+    ['Chat and games', 'Split by room or by region, because people inside one mostly talk to each other.'],
+  ],
+  words: [
+    ['Shard key', 'The field that decides where a row lives.'],
+    ['Hot shard', 'One shard that gets far more work than the others.'],
+    ['Scatter-gather', 'Asking all shards and joining the answers.'],
+    ['Resharding', 'Moving data when shards are added.'],
+  ],
+  oops: [
+    ['Sharding as the first step', 'First try indexes, a cache, read copies, a bigger machine and moving old data out. Say so in the interview.'],
+    ['Using the date as the key', 'All of today\'s writes land on one shard. Combine it with something that spreads.'],
+    ['hash(key) % number of machines', 'When the number changes, nearly every key moves. Use slots or consistent hashing.'],
+  ],
+  quiz: [
+    ['What makes a good shard key?', ['It spreads evenly and is part of most queries', 'It is short', 'It is always the time'], 'Even load, and one shard per question.'],
+    ['A query does not contain the shard key. What happens?', ['All shards are asked', 'The database returns an error', 'Only the first shard is asked'], 'That works, but it is only as fast as the slowest shard.'],
+    ['What should you try before sharding?', ['Caching, read copies and a bigger machine', 'A second programming language', 'Deleting all indexes'], 'They are far easier to add and to undo.'],
+  ],
+  remember: ['Replication copies, sharding splits.', 'The key decides everything.', 'It is a late step, not a first one.'],
   questions: [
     ['How do you add shards later?', 'Create, for example, 1,024 logical shards on a few machines at the start. Growing means moving whole logical shards, not every row.'],
     ['How do you move a shard with no downtime?', 'Copy it, stream the new changes until the copy has caught up, pause writes for a moment, switch the router, then delete the old one after a while.'],

@@ -35,6 +35,42 @@ lesson({
   use: ['Far more reads than writes', 'You must survive losing a machine', 'Reports that should not slow the main database'],
   avoid: ['Reading a balance or a seat count from a replica', 'Calling replicas a backup. A wrong DELETE is copied too', 'Letting two machines both think they are the main'],
   say: 'One main takes writes, with a synchronous copy in another zone so I can lose a machine without losing data, and async replicas for reads. After a user changes something, their reads go to the main for a few seconds.',
+  story: [
+    ['👩‍🏫', 'One teacher writes', 'Only the teacher writes on the board, so there is never any fight about what is right.'],
+    ['📝📝📝', 'Students copy it', 'Now thirty people can answer questions about it. A slow student is a few lines behind.'],
+    ['🤒', 'The teacher is ill', 'The student with the most complete notes takes over the board.'],
+  ],
+  link: 'The teacher is the primary (leader) and the students are replicas (followers). Being a few lines behind is replication lag, and taking over is failover.',
+  why: 'One database is one disk that can break and one machine that can only answer so many questions. Copies solve both: if one dies another takes over, and reads can be spread over all of them. The hard part is that copies are never updated at exactly the same moment.',
+  how: [
+    ['All writes go to one place', 'The primary puts each change in a log, in order.'],
+    ['Copies follow the log', 'Each replica reads the log and applies the same changes in the same order. Usually it is a few milliseconds behind.'],
+    ['Async: answer at once', 'The primary says "saved" before the copies have it. Fast, but if it dies right then, the last changes can be lost.'],
+    ['Sync: wait for a copy', 'The primary waits until at least one replica has the change. Nothing is lost, but each write takes longer and stops if no replica answers.'],
+    ['Failover', 'If the primary is silent for some seconds, a replica is promoted and the app is pointed to it. The old one must never come back as a second primary.'],
+  ],
+  example: ['Where did my new name go?', ['Asha changes her name. The primary saves it at 0 ms.', 'The page reloads after 50 ms and reads from a replica that is 200 ms behind.', 'She sees the old name and thinks it failed.', 'Fix: for 5 seconds after a write, her reads go to the primary.', 'Everybody else still reads from replicas, so the primary stays calm.']],
+  real: [
+    ['Read copies', 'A site with 95% reads adds replicas before it thinks about sharding.'],
+    ['Reports', 'Heavy questions run on a replica, so customers do not feel them.'],
+    ['Managed databases', 'Amazon RDS Multi-AZ keeps a synchronous standby copy in another data centre.'],
+  ],
+  words: [
+    ['Primary and replica', 'The one that takes writes, and the ones that follow it.'],
+    ['Replication lag', 'How far a copy is behind.'],
+    ['Failover', 'Making a copy the new primary.'],
+    ['Split brain', 'Two machines both believe they are the primary.'],
+  ],
+  oops: [
+    ['"Replicas help when there are too many writes"', 'Every replica must do every write as well. For writes you need sharding.'],
+    ['"A replica is my backup"', 'A wrong DELETE reaches the replica in milliseconds. You need real backups too.'],
+  ],
+  quiz: [
+    ['A user saves a comment and does not see it after the reload. What is likely?', ['The read went to a replica that is behind', 'The database lost it', 'The index is missing'], 'Send reads to the primary for a short time after a write.'],
+    ['What is the risk of asynchronous replication?', ['The last writes can be lost when the primary dies', 'Writes become slow', 'Replicas cannot answer reads'], 'It said "saved" before anybody else had the change.'],
+    ['What do replicas not solve?', ['Too many writes', 'Too many reads', 'A broken primary'], 'Every copy repeats every write.'],
+  ],
+  remember: ['One writes, the others follow a bit later.', 'Async is fast, sync is safe.', 'After a write, let the user read from the primary.'],
   questions: [
     ['How do you measure replica lag?', 'Compare the position of the replica in the change log with the main, in bytes and seconds. Alert on it and stop sending reads to one that is far behind.'],
     ['Does replication help with too many writes?', 'No. Every copy must do every write. For that you need sharding.'],
