@@ -9,10 +9,11 @@ import { paths, tracks } from './course.mjs';
 
 const only = process.argv[2] || '';
 const KINDS = ['client', 'edgebox', 'service', 'store', 'cache', 'queue', 'state', 'cells'], TONES = ['', 'ok', 'wait', 'bad', 'down'];
+const TEACH = ['story', 'link', 'why', 'how', 'example', 'real', 'words', 'oops', 'quiz', 'remember'];
 const NEED = {
-  concepts: ['stage', 'points', 'use', 'avoid', 'say', 'questions'], lld: ['stage', 'points', 'use', 'avoid', 'say', 'code', 'questions'], guides: ['blocks'],
-  code: ['stage', 'needs', 'ask', 'classes', 'why', 'code', 'questions'],
-  design: ['problem', 'facts', 'needs', 'targets', 'size', 'system', 'ideas', 'hard', 'options', 'apis', 'tables', 'stores', 'pitch', 'tradeoffs', 'questions'],
+  concepts: ['stage', 'points', 'use', 'avoid', 'say', 'questions', ...TEACH], lld: ['stage', 'points', 'use', 'avoid', 'say', 'code', 'questions', ...TEACH], guides: ['blocks'],
+  code: ['stage', 'needs', 'ask', 'classes', 'why', 'code', 'questions', 'how', 'oops', 'quiz', 'remember'],
+  design: ['problem', 'facts', 'needs', 'targets', 'size', 'system', 'ideas', 'hard', 'options', 'apis', 'tables', 'stores', 'pitch', 'tradeoffs', 'questions', 'how', 'oops', 'quiz', 'remember'],
 };
 const problems = [], known = new Set(all.map(x => x.id));
 let steps = 0, ran = 0;
@@ -78,6 +79,9 @@ for (const { track, id } of all) {
   for (const k of ['title', 'line', 'idea', ...(L.tabs ? [] : NEED[track])]) if (!L[k]) problems.push(`${where}: "${k}" is missing`);
   if (L.line?.length > 90) problems.push(`${where}: "line" is over 90 letters`);
   for (const m of [...(L.more || []), ...(L.blocks || []).flatMap(b => b.ids || [])]) if (!known.has(m)) problems.push(`${where}: links to the unknown lesson "${m}"`);
+  const rows = (name, n, least) => { if (L[name] && (L[name].length < least || L[name].some(r => r.length !== n || r.some(x => !x?.length)))) problems.push(`${where}: "${name}" needs at least ${least} rows with ${n} parts each`); };
+  rows('story', 3, 3); rows('how', 2, 3); rows('real', 2, 2); rows('words', 2, 2); rows('oops', 2, 2); rows('quiz', 3, 3);
+  for (const [q, options] of L.quiz || []) if (!Array.isArray(options) || options.length < 3 || new Set(options).size !== options.length) problems.push(`${where}: the quiz question "${q}" needs at least 3 different answers, the right one first`);
   stagesOf(L).forEach(s => checkStage(where, s));
   await runCode(where, L.code);
   const text = readFileSync(`content/${track}/${id}.js`, 'utf8');
