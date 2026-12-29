@@ -120,6 +120,25 @@ lesson({
   stores: [['Postgres with a synchronous copy', 'Payments and ledger', 'Transactions, unique keys, and nothing lost when a machine dies'], ['Kafka through an outbox', 'Paid, refunded', 'Receipts and orders hear about it for sure'], ['Object storage that cannot be changed', 'Daily files, old webhooks', 'Proof for later'], ['Read copy', 'History and reports', 'Keeps heavy questions away from payments']],
   pitch: 'Each charge has an idempotency key, and I save it as "processing" before I call the card company with the same key. A timeout stays open: a job asks until we know. When it is paid, the state and two ledger rows are saved in one transaction, and an outbox tells the rest. Every night we compare our books with the file of the company, so anything that slipped through is found.',
   tradeoffs: [['Refuse when our database is down', 'Accept anyway', 'We lose some sales, never track of money'], ['A third state, "processing"', 'Only yes and no', 'Every screen must be able to show it'], ['Rows that are only added', 'A balance we overwrite', 'More rows, and balances must be added up or saved now and then'], ['A specialist keeps the cards', 'We keep them', 'A fee, but far fewer rules to follow']],
+  how: [
+    ['Start with one call', 'charge(card, 500), then save "paid". What if the program crashes between the two? The money is gone, and you do not know it.'],
+    ['Write first, then call', 'Save the payment as "processing", then call the company. After a crash you see what was open.'],
+    ['The user presses twice', 'An idempotency key for each attempt, used in your table and also sent to the company.'],
+    ['The company does not answer', 'A timeout is not a no. Leave it at "processing" and ask again later: "what happened with key K?"'],
+    ['Where is the money?', 'Keep a ledger: each payment is two rows, one minus and one plus, and the sum is always zero. Rows are never changed.'],
+    ['Trust, but check', 'Each night compare your ledger with the file of the company. Differences go to a person.'],
+  ],
+  oops: [
+    ['Treating a timeout as "failed"', 'The user pays again and is charged twice. Unknown is its own state.'],
+    ['Keeping card numbers', 'Let a payment company collect them on its own form. You only keep a token. That saves you most of the strict rules.'],
+    ['Saving money as 499.99 in a float', 'Use whole numbers in the smallest unit, plus the currency.'],
+  ],
+  quiz: [
+    ['The card company did not answer. What is the state?', ['Processing, until we know', 'Failed', 'Paid'], 'Ask again with the same key. It will tell you what happened.'],
+    ['A payment of 500 was wrong. How do you correct the ledger?', ['Add new rows that turn it around', 'Change the old row', 'Delete the old row'], 'So you can always see what happened and when.'],
+    ['What finds a mistake that slipped through everything?', ['The nightly comparison with the file of the company', 'The cache', 'The load balancer'], 'Two independent books that must agree.'],
+  ],
+  remember: ['Save the plan, then call.', 'A timeout means unknown, not failed.', 'A ledger only grows, and is compared each night.'],
   questions: [
     ['How do you get a balance from a ledger quickly?', 'Save a balance per account in the same transaction as the new rows, or add up from the last nightly sum. The rows stay the truth, so the balance can always be checked.'],
     ['How do you pay sellers?', 'A nightly job adds up what each one has earned and is allowed to receive, writes a payout with a key such as seller-12-2027-01-04, and sends it. If it runs twice, the key stops the second.'],
