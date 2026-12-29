@@ -50,6 +50,41 @@ const fake = new FakeMailer();
 new SignupService(fake).signup('test@example.com');
 console.log('test passed:', fake.sent.length === 1);`, out: `to asha@example.com: Welcome!
 test passed: true` },
+  story: [
+    ['💡🔩', 'A lamp screwed to the wall', 'Your lamp is wired into the wall. For another lamp you need an electrician.'],
+    ['🔌', 'A plug and a socket', 'Now lamp and wall only agree on the shape of the plug. Neither knows the other.'],
+    ['🧪', 'Test it on a battery', 'To try the lamp you plug it into a small battery box. No house needed.'],
+  ],
+  link: 'The wall is a real database or mail company, the plug shape is your interface, and the battery box is the fake you use in tests.',
+  why: 'Your business rules are the most valuable part. If they call new SendGrid() inside, you cannot test them without sending mail, and you cannot change the company without editing them. Turn it around: the rules say what they need, and the details follow.',
+  how: [
+    ['The rules own the interface', 'SignupService needs Mailer { send(to, text) }. It is written in the words of the business, not of the mail company.'],
+    ['The detail fits itself to it', 'class SesMailer implements Mailer. It knows the keys and the strange errors.'],
+    ['Hand it in from outside', 'new SignupService(new SesMailer()). This is dependency injection.'],
+    ['Wire everything in one place', 'At the start of the program, main() builds all objects and puts them together.'],
+    ['In tests hand in a fake', 'A FakeMailer keeps the mails in a list, and the test looks at the list.'],
+  ],
+  example: ['A test for the sign-up', ['Before: the test needs the internet and a key, takes 2 seconds, and sends real mail.', 'After: const mail = new FakeMailer(); new SignupService(mail).signup("a@x.dev").', 'Check: mail.sent.length === 1.', 'It takes less than a millisecond and works on a train.', 'Changing the mail company: one new class and one line in main().']],
+  real: [
+    ['Spring, NestJS, Angular', 'Build and hand in objects for you.'],
+    ['Time and chance', 'Hand in a clock and a dice, and tests always give the same result.'],
+    ['Ports and adapters', 'The same idea for the whole program: rules inside, details outside.'],
+  ],
+  words: [
+    ['Dependency', 'Something your class needs to do its job.'],
+    ['Dependency injection', 'You get what you need from outside and do not make it yourself.'],
+    ['Composition root', 'The one place where all objects are built and joined.'],
+  ],
+  oops: [
+    ['"Inversion and injection are the same"', 'Inversion is the idea: both depend on an interface owned by the rules. Injection is one way to do it.'],
+    ['An interface with sendViaSesV2()', 'Then the detail has leaked in. Name what the business needs: send().'],
+  ],
+  quiz: [
+    ['Which line makes a class hard to test?', ['this.db = new PostgresClient()', 'constructor(private db: Orders) {}', 'return price * amount'], 'It builds the real database itself, so a test cannot put in a fake one.'],
+    ['Who should own the Mailer interface?', ['The business code that uses it', 'The mail company', 'The database team'], 'That is the inversion: the detail follows the rules.'],
+    ['Do you need a framework for this?', ['No, a constructor argument is enough', 'Yes, always', 'Only in TypeScript'], 'Frameworks help when there are hundreds of objects.'],
+  ],
+  remember: ['Rules say what they need, details follow.', 'Hand things in, do not build them inside.', 'If it is easy to fake, it is easy to test.'],
   questions: [
     ['Why "inversion"?', 'Normally the rules would point at the database code. With an interface owned by the rules, the database code points at them.'],
     ['Why inject a clock?', 'So a test can say "it is 31 December" instead of waiting for it.'],

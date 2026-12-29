@@ -44,6 +44,40 @@ class InvoicePrinter {
 
 const invoice = new Invoice([{ name: 'Chair', price: 500, qty: 2 }]);
 console.log(new InvoicePrinter(new TaxCalculator()).print(invoice));`, out: 'Total 1000, tax 180' },
+  story: [
+    ['🔪🥄🔦', 'The giant pocket knife', 'It has a knife, a spoon, a lamp and a saw. To fix the lamp you must take the knife apart.'],
+    ['😬', 'Now the knife is loose', 'You only wanted to repair the lamp, but the knife was in the way.'],
+    ['🧰', 'A box of single tools', 'Each tool does one thing. Repair one and the others do not notice.'],
+  ],
+  link: 'The pocket knife is a class with many jobs. The box is a set of small classes. A job is "something that one group of people wants changed".',
+  why: 'If a class does several jobs, a change for one job can break another. Two people edit the same file for different reasons and get in each other\'s way. And to test the tax rule you must set up a database and a printer. One job per class makes changes small and safe.',
+  how: [
+    ['Ask who would want a change', 'Invoice: the tax team changes the calculation, design changes the look, the platform team changes the storage. Three groups, three jobs.'],
+    ['Describe it in one sentence', '"It works out the total and prints it and saves it." Every "and" is a hint.'],
+    ['Split along those lines', 'TaxCalculator, InvoicePrinter, InvoiceStore. Invoice keeps its own facts and simple rules.'],
+    ['One place puts them together', 'A small service calls them in order. Its only job is the order.'],
+  ],
+  example: ['Change the tax rate', ['Before: Invoice has 600 lines, with tax, HTML and SQL.', 'The change breaks the print view, because both used the same helper.', 'After: TaxCalculator has 40 lines and no database.', 'The test needs 5 lines and runs in a millisecond.', 'Printing and saving were not even opened.']],
+  real: [
+    ['Controllers in web apps', 'Read the request, call a service, write the answer. No rules in there.'],
+    ['Unix tools', 'grep finds, sort sorts, and you join them.'],
+    ['Services', 'The same idea on a larger scale: payments, search, mail.'],
+  ],
+  words: [
+    ['Responsibility', 'One reason to change, from one group of people.'],
+    ['Cohesion', 'How well the things inside a class belong together. High is good.'],
+    ['God class', 'A class that knows and does everything.'],
+  ],
+  oops: [
+    ['"One class, one method"', 'It is about one reason to change, not about counting methods.'],
+    ['UserManager, OrderHelper, Utils', 'Names like these take in everything. Name a class after the one job it has.'],
+  ],
+  quiz: [
+    ['Which class has more than one job?', ['Report that calculates, draws a PDF and sends mail', 'PasswordHasher with hash() and verify()', 'Cart with add(), remove() and total()'], 'Three groups of people would want changes there. The others stay within one topic.'],
+    ['How do you recognise the jobs?', ['Ask who would ask for a change', 'Count the lines', 'Count the imports'], 'Different people mean different reasons to change.'],
+    ['What is the danger of splitting too much?', ['You jump through ten files to follow one simple thing', 'The program gets slower', 'The compiler complains'], 'Keep together what changes together.'],
+  ],
+  remember: ['One reason to change.', 'Look out for the word "and".', 'Keep together what changes together.'],
   questions: [
     ['Is a class with 20 methods wrong?', 'Not by itself. If all of them serve one job, such as a list, it is fine.'],
     ['Does total() belong in Invoice?', 'Yes. It uses only the data of the invoice and is part of what an invoice is.'],
