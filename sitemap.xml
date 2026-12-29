@@ -39,8 +39,11 @@
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/object-storage/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/queues/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/pub-sub/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/concepts/kafka/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/idempotency/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/outbox/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/concepts/inbox/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/concepts/retries/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/saga/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/cqrs/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/concepts/stream-processing/</loc></url>
