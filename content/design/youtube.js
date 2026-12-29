@@ -114,6 +114,25 @@ lesson({
   stores: [['Object storage', 'Originals and pieces', 'Huge, cheap, never edited'], ['CDN', 'Popular pieces', 'Nearly all bytes come from here'], ['Postgres or MySQL', 'Video data', 'Small and connected'], ['Queue', 'Encoding jobs', 'Slow work with retries'], ['ClickHouse', 'Watch events', 'Adds up billions of rows']],
   pitch: 'The author uploads in parts straight to object storage. We cut the video into 4-second pieces and encode each piece in each version as its own small job, low quality first, so it can be watched within minutes and a crash costs seconds of work. The player loads pieces from a CDN and picks the quality for each one by how fast the last came.',
   tradeoffs: [['4-second pieces', 'Longer ones', 'More files, and a slightly larger total size'], ['Encode before anyone watches', 'On request', 'Work for videos nobody opens, so do 4K later'], ['Views counted later', 'Exact and live', 'The number runs behind and may go down'], ['Keep originals', 'Delete them', 'More storage, but new formats stay possible']],
+  how: [
+    ['Start with a folder and a video tag', 'Upload a file, save it, and send it back. It works for a few friends.'],
+    ['The upload breaks at 95%', 'Cut it into parts and send them straight to object storage. Only the missing part is sent again.'],
+    ['Phones cannot play the original', 'Make several versions: 240p for a train, 1080p for a TV. This is heavy work, so it goes to workers through a queue.'],
+    ['One hour of video takes hours to convert', 'Cut it into 4-second pieces and convert many at the same time. A crash costs one piece.'],
+    ['The network changes while you watch', 'The player loads piece by piece and picks the quality for each one by how fast the last came.'],
+    ['Viewers are all over the world', 'A CDN keeps the popular pieces close to them. Storage only sees the rest.'],
+  ],
+  oops: [
+    ['Sending video through your API servers', 'They would do nothing but copy bytes. Upload to storage, watch from the CDN.'],
+    ['Making all versions before the video goes live', 'Low quality first, so it can be watched within minutes. 4K comes later, or only if many people watch.'],
+    ['UPDATE views = views + 1 on each view', 'Send views to a queue and count in groups, as with likes.'],
+  ],
+  quiz: [
+    ['Why 4-second pieces?', ['Work can be split, and quality can change in between', 'Browsers cannot play more', 'It saves storage'], 'It also lets you jump to any place without loading the rest.'],
+    ['Who chooses the quality while watching?', ['The player', 'The author', 'The database'], 'Only the player knows how fast the last piece came.'],
+    ['A worker crashes while converting. What is lost?', ['A few seconds of work', 'The whole video', 'All views'], 'Only its piece goes back into the queue.'],
+  ],
+  remember: ['Pieces make upload, converting and watching easier.', 'Low quality first, the rest later.', 'The CDN carries nearly all of the bytes.'],
   questions: [
     ['How does the player choose the quality?', 'By how fast the last pieces came and how many seconds it has saved up. With a small reserve it is careful, with a large one it tries a better version.'],
     ['How do you save CDN cost?', 'Put only popular videos near viewers and serve the rest from fewer places. Better formats, such as AV1, send fewer bytes for the same picture, so use them for the most watched videos.'],
