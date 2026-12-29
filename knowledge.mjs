@@ -2,6 +2,7 @@
 // Run: node knowledge.mjs > lessons.json
 import { all, load } from './build.mjs';
 import { site, tracks } from './course.mjs';
+import { textJs } from './javascript.mjs';
 
 const list = rows => rows.map(r => `- ${r}`).join('\n');
 const pairs = rows => list(rows.map(([a, ...b]) => `${a}: ${b.join('. ')}`));
@@ -33,7 +34,9 @@ const SKIP = new Set(['hero', 'contents', 'links', 'board', 'calc']);
 
 // Which tab shows which part of a lesson. The tab ids must match the layouts in shared/page.js.
 const quiz = L => ['quiz', 'Quiz', [['test', 'Quiz', { items: L.quiz }], ['keep', 'Remember this', { items: L.remember }]]];
-const sample = L => L.code && ['code', 'Example in code', { text: L.code.text, out: L.code.out }];
+// Readers see JavaScript first, so the tutor gets that too
+const shown = c => ({ text: c.lines ? textJs(c.lines) : c.text, out: c.out });
+const sample = L => L.code && ['code', 'Example in code', shown(L.code)];
 const terms = L => L.words && ['words', 'Words to use', { items: L.words }];
 const live = L => L.live && ['live', 'Live coding', [['live', 'Writing it step by step', { data: L.live }]]];
 const concept = L => [
@@ -50,7 +53,7 @@ const layouts = {
     ['think', 'Think it through', [['how', 'From the question to a design', { items: L.how }]]],
     ['classes', 'Classes', [['classes', 'The classes', { items: L.classes }], ['cards', 'Why this shape', { items: L.why }]]],
     live(L),
-    ['code', 'Code', [['code', 'The full solution', L.code]]],
+    ['code', 'Code', [['code', 'The full solution', shown(L.code)], L.also && ['code', L.also.title, shown(L.also)]]],
     ['interview', 'Interview', [terms(L), ['oops', 'Common mistakes', { items: L.oops }], ['questions', 'Follow-up questions', { items: L.questions }]]],
     quiz(L)],
   design: L => L.tabs ? [...L.tabs.map(t => [t.id, t.name, [...t.blocks.map(b => [b.type, b.title, b]), t.id === 'interview' && terms(L), t.id === 'interview' && L.oops && ['oops', 'Common mistakes', { items: L.oops }]]]), ['build', 'Build it up', [['how', 'Start small, then fix what breaks', { items: L.how }]]], quiz(L)] : [

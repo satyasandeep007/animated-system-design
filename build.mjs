@@ -4,8 +4,10 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { site, repo, tracks, paths } from './course.mjs';
+import { scripts } from './javascript.mjs';
 
 const helper = readFileSync('shared/sketch.js', 'utf8');
+process.removeAllListeners('warning').on('warning', () => {}); // Node still calls its type stripping experimental
 // Lessons are plain browser scripts, so they run here in a small pretend window
 export function load(track, id) {
   const window = {};
@@ -56,7 +58,9 @@ if (import.meta.filename === process.argv[1]) {
     const asked = L.questions || (L.tabs || []).flatMap(t => t.blocks).filter(b => b.type === 'questions').flatMap(b => b.items);
     (L.words || []).forEach(([w, m]) => words.push([id, w, m]));
     asked.forEach(([q, a]) => questions.push([id, q, a]));
-    files[`${track}/${id}/index.html`] = headOf(`${L.title}: ${tracks[track].name}`, L.idea, `${track}/${id}/`, '../../') + tail('../../', ['shared/sketch.js', 'shared/code.js', 'shared/player.js', ...(track === 'design' ? ['shared/traffic.js'] : []), ...(L.board ? ['shared/board.js', 'shared/whiteboard.js'] : []), 'shared/buddy.js', 'shared/progress.js', 'content/catalog.js', `content/${track}/${id}.js`, 'shared/page.js']);
+    const js = scripts(L);
+    if (js) files[`${track}/${id}/js.js`] = `// Made by build.mjs from content/${track}/${id}.js. Do not edit.\nwindow.JS = ${JSON.stringify(js).replace(/<\//g, '<\\/')};\n`;
+    files[`${track}/${id}/index.html`] = headOf(`${L.title}: ${tracks[track].name}`, L.idea, `${track}/${id}/`, '../../') + tail('../../', ['shared/sketch.js', 'shared/code.js', 'shared/player.js', ...(track === 'design' ? ['shared/traffic.js'] : []), ...(L.board ? ['shared/board.js', 'shared/whiteboard.js'] : []), 'shared/buddy.js', 'shared/progress.js', 'content/catalog.js', `content/${track}/${id}.js`, ...(js ? [`${track}/${id}/js.js`] : []), 'shared/page.js']);
   }
   const count = Object.keys(items).length;
   const about = `A free, open source system design course. ${count} animated lessons on HLD and LLD, with ${questions.length} interview questions.`;
