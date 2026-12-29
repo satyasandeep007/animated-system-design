@@ -4,7 +4,7 @@
   const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const url = id => `../../${COURSE.items[id].track}/${id}/index.html`;
   const head = b => b.title ? `<div><h2>${esc(b.title)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}</div>` : '';
-  const code = (title, text) => `<div class="code"><div><h3>${esc(title)}</h3><button type="button" class="copy">Copy</button></div><pre>${paint(text)}</pre></div>`;
+  const code = (title, text, out) => `<div class="code">${sample(title, text, out)}</div>`;
   const stages = {};
   const mix = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -26,7 +26,8 @@
     stage: () => '<div class="mount"></div>',
     board: () => '<div class="wb-mount"></div>',
     calc: () => '<div class="calc"></div>',
-    code: b => code(b.name, b.text) + (b.out ? `<div class="code"><div><h3>It prints</h3></div><pre class="out">${esc(b.out)}</pre></div>` : ''),
+    code: b => code(b.name, b.text, b.out),
+    live: () => '<div class="live-mount"></div>',
     classes: b => `<div class="schema">${b.items.map(([name, kind, fields, methods, note]) => `<section><h3>${esc(name)} <small>${esc(kind)}</small></h3><ul>${fields.map(f => `<li>${esc(f)}</li>`).join('')}${methods.map(m => `<li class="fn">${esc(m)}</li>`).join('')}</ul>${note ? `<p>${esc(note)}</p>` : ''}</section>`).join('')}</div>`,
     api: () => '<div class="api"><nav aria-label="Endpoints"></nav><div class="detail" aria-live="polite"></div></div>',
     schema: b => `<div class="schema">${b.tables.map(t => `<section data-table="${t.name}"><h3>${t.name}</h3><ul>${t.cols.map(([n, type, k]) => `<li>${n}<span>${k === 'PK' ? '<b>key</b> ' : k ? `<button type="button" data-to="${k}">${k}</button> ` : ''}${type}</span></li>`).join('')}</ul>${t.note ? `<p>${esc(t.note)}</p>` : ''}</section>`).join('')}</div>`,
@@ -63,6 +64,7 @@
       fill();
     },
     stage(box, b, tab) { box.querySelector('.mount').stage = b; (stages[tab] ||= []).push(box.querySelector('.mount')); },
+    live(box, b, tab) { const m = box.querySelector('.live-mount'); m.live = b.data; (stages[tab] ||= []).push(m); },
     board(box, b, tab) { box.querySelector('.wb-mount').data = b.data; (stages[tab] ||= []).push(box.querySelector('.wb-mount')); },
     calc(box, b) {
       const root = box.querySelector('.calc'), v = Object.fromEntries(b.inputs.map(i => [i.id, i.value]));
@@ -153,7 +155,8 @@
       DONE('problem', 'Problem', '', [{ type: 'stage', title: 'Watch it work', lead: 'Press any box to read what it does.', ...l.stage }, { type: 'lists', title: 'What it must do', items: [['Requirements', l.needs, 'good'], ['Ask the interviewer', l.ask, 'careful']] }]),
       DONE('think', 'Think it through', '', [{ type: 'how', title: 'From the question to a design', items: l.how }]),
       DONE('classes', 'Classes', '', [{ type: 'classes', title: 'The classes', items: l.classes }, { type: 'cards', title: 'Why this shape', items: l.why }]),
-      DONE('code', 'Code', '', [{ type: 'code', name: 'TypeScript, ready to run', text: l.code.text, out: l.code.out }]),
+      DONE('live', 'Live coding', '', [{ type: 'live', title: 'Let us write it together', lead: 'This is how it goes in an interview: say what you think, write a small piece, then the next one.', data: { ...l.live, file: l.id + '.ts', out: l.code.out } }]),
+      DONE('code', 'Code', '', [{ type: 'code', title: 'The full solution', lead: `Copy it into ${l.id}.ts and run it with: npx tsx ${l.id}.ts`, name: l.id + '.ts', text: l.code.text, out: l.code.out }]),
       DONE('interview', 'Interview', '', [...slips(l), { type: 'questions', title: 'Follow-up questions', lead: 'Answer out loud before you open one.', items: l.questions }]),
       ...last(l)],
     design: l => l.tabs ? l.tabs.flatMap(t => t.id === 'overview' ? [t, ...wall(l)] : t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...slips(l)] }] : [t]).concat(last(l)) : [
@@ -206,7 +209,7 @@
   });
 
   // A stage measures itself, so it is only built once its tab is on screen
-  const wakeStages = (id, on) => on && (stages[id] || []).forEach(m => { m.player ||= m.data ? new Whiteboard(m, m.data) : new Stage(m, m.stage); });
+  const wakeStages = (id, on) => on && (stages[id] || []).forEach(m => { m.player ||= m.live ? new LiveCode(m, m.live) : m.data ? new Whiteboard(m, m.data) : new Stage(m, m.stage); });
   if (!many) wakeStages(tabs[0].id, true);
   else {
     const links = [...document.querySelectorAll('[role="tab"]')], bar = document.querySelector('.tabs');
