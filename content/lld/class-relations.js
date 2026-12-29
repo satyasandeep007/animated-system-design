@@ -31,39 +31,89 @@ lesson({
   use: ['The first ten minutes of an LLD interview', 'Explaining a design to your team', 'Finding out that two classes know too much of each other'],
   avoid: ['Drawing every class of a program', 'Long talks about hollow or filled diamonds. Say in words what you mean'],
   say: 'The order owns its items, so they are created and deleted with it. It knows its customer, who exists alone. To pay, it only uses the Payment interface, so card and UPI can be swapped. One customer has many orders, and one order has at least one item.',
-  code: { title: 'The five lines in code', text: `interface Payment { pay(cents: number): string }            // a promise
-class CardPayment implements Payment {                       // is a
-  // Keeps the promise in its own way.
-  pay(cents: number) { return 'card paid ' + cents; }
+  code: { title: 'The five lines in code', text: `//@ ts
+// A promise: this can be paid with.
+interface Payment {
+  pay(cents: number): string;
 }
 
-// Two simple things the order works with.
-class Customer { constructor(public name: string) {} }
-class Product { constructor(public name: string, public cents: number) {} }
+//@ js
+// Every kind of payment has pay(cents).
+
+//@ all
+// IS A: a card payment is a payment.
+class CardPayment implements Payment {
+  // Keeps the promise in its own way.
+  pay(cents: number) {
+    return \`card paid \${cents}\`;
+  }
+}
+
+// Someone who buys.
+class Customer {
+  name: string;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+}
+
+// Something to buy.
+class Product {
+  name: string;
+  cents: number;
+
+  constructor(name: string, cents: number) {
+    this.name = name;
+    this.cents = cents;
+  }
+}
 
 // One line of the order.
 class OrderItem {
-  constructor(public product: Product, public count: number) {}   // has: comes from outside
+  product: Product;
+  count: number;
+
+  constructor(product: Product, count: number) {
+    this.product = product; // HAS: the product comes from outside
+    this.count = count;
+  }
+
   // Price times number.
-  total() { return this.product.cents * this.count; }
+  total() {
+    return this.product.cents * this.count;
+  }
 }
 
 // It owns its lines and knows its customer.
 class Order {
-  private items: OrderItem[] = [];
-  constructor(public customer: Customer) {}                  // knows
+  customer: Customer;
+  private items: OrderItem[];
+
+  constructor(customer: Customer) {
+    this.customer = customer; // KNOWS: the customer lives on without the order
+    this.items = [];
+  }
+
   // The order makes its own lines.
   add(product: Product, count: number) {
-    this.items.push(new OrderItem(product, count));          // owns: made in here
+    this.items.push(new OrderItem(product, count)); // OWNS: made in here
   }
-  checkout(payment: Payment) {                               // uses: only for this call
-    return payment.pay(this.items.reduce((sum, i) => sum + i.total(), 0));
+
+  // USES: the payment is only needed for this call.
+  checkout(payment: Payment) {
+    let total = 0;
+    for (const item of this.items) {
+      total += item.total();
+    }
+    return payment.pay(total);
   }
 }
 
-const order = new Order(new Customer('Asha'));
-order.add(new Product('Tea', 300), 2);
-order.add(new Product('Cup', 900), 1);
+const order = new Order(new Customer("Asha"));
+order.add(new Product("Tea", 300), 2);
+order.add(new Product("Cup", 900), 1);
+
 console.log(order.customer.name, order.checkout(new CardPayment()));`, out: 'Asha card paid 1500' },
   story: [
     ['🏫', 'A school', 'A school has rooms. Tear down the school and the rooms are gone.'],

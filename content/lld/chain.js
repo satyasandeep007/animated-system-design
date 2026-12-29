@@ -33,25 +33,62 @@ lesson({
   use: ['Web middleware', 'Approval steps: team lead, manager, director', 'Validation with many rules'],
   avoid: ['Links that secretly depend on an earlier one', 'A chain so long that nobody knows what runs'],
   say: 'Every request goes through a chain: login, rate limit, validation, then the handler. Each link can stop it. A new rule is a new link, and the handler stays free of checks.',
-  code: { title: 'A tiny middleware chain', text: `type Req = { user?: string; count: number; item?: string };
-type Next = () => string;
-type Handler = (req: Req, next: Next) => string;
+  code: { title: 'A tiny middleware chain', text: `//@ ts
+type OrderRequest = { user?: string; count: number; item?: string };
+type Handler = (request: OrderRequest, next: () => string) => string;
 
-// Three small checks. Each one stops here or calls the next one.
-const login: Handler = (r, next) => r.user ? next() : '401 who are you?';
-const limit: Handler = (r, next) => r.count <= 5 ? next() : '429 slow down';
-const valid: Handler = (r, next) => r.item ? next() : '400 which item?';
+//@ js
+// A handler gets the request and next(). It answers itself, or it calls next().
 
-// Put the handlers in a row. After the last one comes the real work.
-const chain = (handlers: Handler[], end: (r: Req) => string) => (r: Req) => {
-  const go = (i: number): string => i < handlers.length ? handlers[i](r, () => go(i + 1)) : end(r);
-  return go(0);
+//@ all
+// First: do we know who is asking?
+const checkLogin: Handler = (request, next) => {
+  if (!request.user) return "401 who are you?";
+  return next();
 };
 
-const handle = chain([login, limit, valid], r => '201 saved ' + r.item);
-console.log(handle({ user: 'asha', count: 1, item: 'chair' }));
-console.log(handle({ user: 'asha', count: 9, item: 'chair' }));
-console.log(handle({ count: 1 }));`, out: `201 saved chair
+// Then: not too many requests?
+const checkLimit: Handler = (request, next) => {
+  if (request.count > 5) return "429 slow down";
+  return next();
+};
+
+// Last: is the order complete?
+const checkOrder: Handler = (request, next) => {
+  if (!request.item) return "400 which item?";
+  return next();
+};
+
+// Runs the handlers in a row. After the last one comes the real work.
+class Pipeline {
+  private handlers: Handler[];
+  private work: (request: OrderRequest) => string;
+
+  constructor(handlers: Handler[], work: (request: OrderRequest) => string) {
+    this.handlers = handlers;
+    this.work = work;
+  }
+
+  // Start with the first handler.
+  handle(request: OrderRequest) {
+    return this.run(request, 0);
+  }
+
+  // Each handler gets a next() that starts the one after it.
+  private run(request: OrderRequest, index: number): string {
+    if (index === this.handlers.length) return this.work(request);
+
+    const handler = this.handlers[index];
+    return handler(request, () => this.run(request, index + 1));
+  }
+}
+
+const handlers = [checkLogin, checkLimit, checkOrder];
+const pipeline = new Pipeline(handlers, request => \`201 saved \${request.item}\`);
+
+console.log(pipeline.handle({ user: "asha", count: 1, item: "chair" }));
+console.log(pipeline.handle({ user: "asha", count: 9, item: "chair" }));
+console.log(pipeline.handle({ count: 1 }));`, out: `201 saved chair
 429 slow down
 401 who are you?` },
   story: [

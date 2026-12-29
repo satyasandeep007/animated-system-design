@@ -31,36 +31,47 @@ lesson({
   avoid: ['Slow work or network calls while holding a lock', 'Two locks taken in different orders. That is how deadlocks start', 'Sharing at all, if a message or a copy would do'],
   say: 'The check and the update must be one step. Inside one process I use a mutex around just those lines. Across servers a mutex does not help, so I do it in the database with a row lock or a conditional update.',
   code: { title: 'The same race in async code', text: `let balance = 100;
+
 // Give the others a chance to run.
-const pause = () => new Promise<void>(r => setTimeout(r, 1));
+const pause = () => new Promise<void>(resolve => setTimeout(resolve, 1));
 
 // Read, wait, write. In between, someone else can change the balance.
-async function unsafe(amount: number) {
-  const now = balance;      // read
-  await pause();            // others run here
-  balance = now - amount;   // write an old answer
-}
+const withdraw = async (amount: number) => {
+  const current = balance;    // read
+  await pause();              // others run here
+  balance = current - amount; // write an old answer
+};
 
 // Lets one job run at a time.
 class Mutex {
-  private last: Promise<void> = Promise.resolve();
+  private last: Promise<unknown>;
+
+  constructor() {
+    this.last = Promise.resolve(); // nobody is waiting yet
+  }
+
   // Start when the job before is finished.
-  runExclusive<T>(work: () => Promise<T>): Promise<T> {
-    const result = this.last.then(work);
-    this.last = result.then(() => {}, () => {}); // also go on after an error
+  runExclusive(job: () => Promise<void>) {
+    const result = this.last.then(job);
+    this.last = result.catch(() => {}); // also go on after an error
     return result;
   }
 }
 
 // The same two withdrawals, first without and then with the mutex.
-async function demo() {
-  await Promise.all([unsafe(30), unsafe(50)]);
-  console.log('unsafe:', balance, '(should be 20)');
+const demo = async () => {
+  await Promise.all([withdraw(30), withdraw(50)]);
+  console.log("unsafe:", balance, "(should be 20)");
+
   balance = 100;
-  const m = new Mutex();
-  await Promise.all([m.runExclusive(() => unsafe(30)), m.runExclusive(() => unsafe(50))]);
-  console.log('with a mutex:', balance);
-}
+  const mutex = new Mutex();
+  await Promise.all([
+    mutex.runExclusive(() => withdraw(30)),
+    mutex.runExclusive(() => withdraw(50)),
+  ]);
+  console.log("with a mutex:", balance);
+};
+
 demo();`, out: `unsafe: 50 (should be 20)
 with a mutex: 20` },
   story: [

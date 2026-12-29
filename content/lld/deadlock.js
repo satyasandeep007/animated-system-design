@@ -38,34 +38,79 @@ lesson({
   say: 'A transfer needs both accounts. I always lock the one with the smaller id first, so no circle can form. In SQL I do the same with SELECT ... FOR UPDATE ordered by id. If the database still reports a deadlock, I repeat the whole transaction a few times.',
   code: { title: 'Transfers that never get stuck', text: `// One at a time. The others wait in a row.
 class Lock {
-  private last: Promise<void> = Promise.resolve();
-  // Wait for your turn. You get a function that opens the lock again.
-  acquire(): Promise<() => void> {
-    let free!: () => void;
-    const mine = new Promise<void>(done => { free = done; });
-    const ready = this.last.then(() => free);
-    this.last = mine;
-    return ready;
+  private locked: boolean;
+  private waiting: (() => void)[];
+
+  constructor() {
+    this.locked = false;
+    this.waiting = [];
+  }
+
+  // Take the lock, or wait for your turn.
+  async acquire() {
+    if (!this.locked) {
+      this.locked = true;
+      return;
+    }
+    await new Promise<void>(resolve => this.waiting.push(resolve));
+  }
+
+  // Hand the lock to the next one. If nobody waits, it is free.
+  release() {
+    const next = this.waiting.shift();
+    if (next) {
+      next();
+    } else {
+      this.locked = false;
+    }
   }
 }
 
 // Each account has its own lock.
-class Account { lock = new Lock(); constructor(public id: number, public cents: number) {} }
+class Account {
+  id: number;
+  cents: number;
+  lock: Lock;
 
-// Always lock the smaller id first, so two transfers can never wait for each other.
-async function transfer(from: Account, to: Account, cents: number) {
-  const [first, second] = from.id < to.id ? [from, to] : [to, from];   // the whole trick
-  const release1 = await first.lock.acquire();
-  const release2 = await second.lock.acquire();
-  try {
-    if (from.cents < cents) throw new Error('not enough money');
-    from.cents -= cents; to.cents += cents;
-  } finally { release2(); release1(); }
+  constructor(id: number, cents: number) {
+    this.id = id;
+    this.cents = cents;
+    this.lock = new Lock();
+  }
 }
 
-const a = new Account(1, 1000), b = new Account(2, 1000);
-Promise.all([transfer(a, b, 300), transfer(b, a, 100), transfer(a, b, 50)])
-  .then(() => console.log(a.cents, b.cents, a.cents + b.cents));`, out: '750 1250 2000' },
+// Two transfers can never wait for each other, because both lock in the same order.
+const transfer = async (from: Account, to: Account, cents: number) => {
+  // The whole trick: the smaller id always comes first
+  const [first, second] = from.id < to.id ? [from, to] : [to, from];
+
+  await first.lock.acquire();
+  await second.lock.acquire();
+
+  try {
+    if (from.cents < cents) throw new Error("not enough money");
+    from.cents -= cents;
+    to.cents += cents;
+  } finally {
+    second.lock.release();
+    first.lock.release();
+  }
+};
+
+// Three transfers at the same time, in both directions.
+const demo = async () => {
+  const asha = new Account(1, 1000);
+  const ben = new Account(2, 1000);
+
+  await Promise.all([
+    transfer(asha, ben, 300),
+    transfer(ben, asha, 100),
+    transfer(asha, ben, 50),
+  ]);
+  console.log(asha.cents, ben.cents, asha.cents + ben.cents);
+};
+
+demo();`, out: '750 1250 2000' },
   story: [
     ['🌉', 'The narrow bridge', 'Two cars meet in the middle of a narrow bridge. Neither wants to drive back.'],
     ['🍴', 'One knife, one fork', 'Asha has the knife and waits for the fork. Ben has the fork and waits for the knife. Both stay hungry.'],

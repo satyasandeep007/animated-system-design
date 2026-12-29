@@ -25,37 +25,94 @@ lesson({
   use: ['Undo and redo', 'Jobs that run later or are retried', 'A log of everything that was done', 'Buttons and shortcuts that share one action'],
   avoid: ['Undo by copying the whole document each time, if it is large', 'Commands for simple calls that nobody stores'],
   say: 'Each edit is a command with execute and undo. The editor has two stacks: undo moves a command from one to the other, and any new command clears the redo stack.',
-  code: { title: 'An editor with undo', text: `// Every action knows how to do itself and how to undo itself.
-interface Command { execute(): void; undo(): void; }
+  code: { title: 'An editor with undo', text: `//@ ts
+// Every action knows how to do itself and how to undo itself.
+interface Command {
+  execute(): void;
+  undo(): void;
+}
 
+//@ js
+// Every command has execute() and undo(): it can do itself and take itself back.
+
+//@ all
 // The text we work on.
-class Doc { text = ''; }
+class TextDocument {
+  text: string;
+
+  constructor() {
+    this.text = "";
+  }
+}
+
 // Typing some letters, as an object we can keep.
 class InsertText implements Command {
-  constructor(private doc: Doc, private s: string) {}
+  private doc: TextDocument;
+  private letters: string;
+
+  constructor(doc: TextDocument, letters: string) {
+    this.doc = doc;
+    this.letters = letters;
+  }
+
   // Add the letters.
-  execute() { this.doc.text += this.s; }
+  execute() {
+    this.doc.text += this.letters;
+  }
+
   // Take exactly these letters away again.
-  undo() { this.doc.text = this.doc.text.slice(0, -this.s.length); }
+  undo() {
+    this.doc.text = this.doc.text.slice(0, -this.letters.length);
+  }
 }
 
 // Remembers what was done, so it can go back and forward.
 class Editor {
-  private done: Command[] = [];
-  private undone: Command[] = [];
-  // A new action makes the old "redo" list useless.
-  execute(c: Command) { c.execute(); this.done.push(c); this.undone = []; }
+  private undoStack: Command[];
+  private redoStack: Command[];
+
+  constructor() {
+    this.undoStack = [];
+    this.redoStack = [];
+  }
+
+  // A new action makes the old redo list useless.
+  execute(command: Command) {
+    command.execute();
+    this.undoStack.push(command);
+    this.redoStack = [];
+  }
+
   // Take back the last action and keep it for redo.
-  undo() { const c = this.done.pop(); if (c) { c.undo(); this.undone.push(c); } }
+  undo() {
+    const command = this.undoStack.pop();
+    if (!command) return;
+
+    command.undo();
+    this.redoStack.push(command);
+  }
+
   // Do the last undone action again.
-  redo() { const c = this.undone.pop(); if (c) { c.execute(); this.done.push(c); } }
+  redo() {
+    const command = this.redoStack.pop();
+    if (!command) return;
+
+    command.execute();
+    this.undoStack.push(command);
+  }
 }
 
-const doc = new Doc(), editor = new Editor();
-editor.execute(new InsertText(doc, 'Hello'));
-editor.execute(new InsertText(doc, ' world'));
-editor.undo(); console.log(doc.text);
-editor.redo(); console.log(doc.text);`, out: `Hello
+const doc = new TextDocument();
+const editor = new Editor();
+
+editor.execute(new InsertText(doc, "Hello"));
+editor.execute(new InsertText(doc, " world"));
+
+editor.undo();
+console.log(doc.text);
+
+editor.redo();
+console.log(doc.text);`, out: `Hello
 Hello world` },
   story: [
     ['📝', 'A note for the kitchen', 'The waiter does not cook. He writes "two soups, table 4" and puts the note on the rail.'],

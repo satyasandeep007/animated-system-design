@@ -29,34 +29,59 @@ lesson({
   use: ['Databases, email, payments, clocks and random numbers', 'Anything you want to replace in a test', 'Outside companies that you may change'],
   avoid: ['An interface for every class', 'Passing ten dependencies. That class does too much', 'A global object where anyone can fetch anything'],
   say: 'The service gets its repository, mailer and clock through the constructor as interfaces. In production I pass the real ones and in tests small fakes, so the rules are tested in milliseconds with no database.',
-  code: { title: 'The same rule, two mailers', text: `// The rule needs "something that can send". Nothing more.
-interface Mailer { send(to: string, text: string): void; }
+  code: { title: 'The same rule, two mailers', text: `//@ ts
+// The rule needs "something that can send". Nothing more.
+interface Mailer {
+  send(to: string, text: string): void;
+}
 
+//@ js
+// A mailer is anything with send(to, text). The rule needs nothing more.
+
+//@ all
 // The business rule. It does not know who sends the mail.
 class SignupService {
-  constructor(private mailer: Mailer) {}
+  private mailer: Mailer;
+
+  constructor(mailer: Mailer) {
+    this.mailer = mailer;
+  }
+
   // Say welcome, whoever delivers it.
-  signup(email: string) { this.mailer.send(email, 'Welcome!'); }
+  signup(email: string) {
+    this.mailer.send(email, "Welcome!");
+  }
 }
 
 // For trying things out: print the mail.
 class ConsoleMailer implements Mailer {
   // A real one would talk to a mail server here.
-  send(to: string, text: string) { console.log('to', to + ':', text); }
+  send(to: string, text: string) {
+    console.log(\`to \${to}: \${text}\`);
+  }
 }
 
 // For tests: only remember who got a mail.
 class FakeMailer implements Mailer {
-  sent: string[] = [];
+  sent: string[];
+
+  constructor() {
+    this.sent = [];
+  }
+
   // Nothing leaves the computer.
-  send(to: string) { this.sent.push(to); }
+  send(to: string) {
+    this.sent.push(to);
+  }
 }
 
-new SignupService(new ConsoleMailer()).signup('asha@example.com');
+const service = new SignupService(new ConsoleMailer());
+service.signup("asha@example.com");
 
-const fake = new FakeMailer();
-new SignupService(fake).signup('test@example.com');
-console.log('test passed:', fake.sent.length === 1);`, out: `to asha@example.com: Welcome!
+const fakeMailer = new FakeMailer();
+const testService = new SignupService(fakeMailer);
+testService.signup("test@example.com");
+console.log("test passed:", fakeMailer.sent.length === 1);`, out: `to asha@example.com: Welcome!
 test passed: true` },
   story: [
     ['💡🔩', 'A lamp screwed to the wall', 'Your lamp is wired into the wall. For another lamp you need an electrician.'],

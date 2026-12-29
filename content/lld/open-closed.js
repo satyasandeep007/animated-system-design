@@ -29,22 +29,41 @@ lesson({
   use: ['Rules that business people keep adding', 'Plugins, file formats, payment methods', 'The second or third time you add a branch in the same place'],
   avoid: ['An interface for something that has one version and always will', 'Guessing the future. Wait for the second case'],
   say: 'Discounts change every month, so each one is a class behind an interface, and the price service only loops over them. A new discount is a new file and its own test.',
-  code: { title: 'Discounts as a list', text: `// A discount turns one price into another.
-interface Discount { apply(price: number): number; }
+  code: { title: 'Discounts as a list', text: `//@ ts
+// A discount turns one price into another.
+interface Discount {
+  apply(price: number): number;
+}
 
-const student: Discount = { apply: p => p * 0.9 };
-const festival: Discount = { apply: p => p * 0.8 };
-const member: Discount = { apply: p => p - 50 };
+//@ all
+// Each discount has apply(price). A new one is only a new line here.
+const student: Discount = { apply: price => price * 0.9 };
+const festival: Discount = { apply: price => price * 0.8 };
+const member: Discount = { apply: price => price - 50 };
 
 // It never changes when a new discount is added.
 class PriceService {
-  constructor(private discounts: Discount[]) {}
+  private discounts: Discount[];
+
+  constructor(discounts: Discount[]) {
+    this.discounts = discounts;
+  }
+
   // Apply all discounts, one after the other.
-  final(price: number) { return this.discounts.reduce((p, d) => d.apply(p), price); }
+  finalPrice(price: number) {
+    let result = price;
+    for (const discount of this.discounts) {
+      result = discount.apply(result);
+    }
+    return result;
+  }
 }
 
-console.log(new PriceService([student]).final(1000));
-console.log(new PriceService([student, festival, member]).final(1000));`, out: `900
+const forStudents = new PriceService([student]);
+const forEveryone = new PriceService([student, festival, member]);
+
+console.log(forStudents.finalPrice(1000));
+console.log(forEveryone.finalPrice(1000));`, out: `900
 670` },
   story: [
     ['🔌', 'A socket in the wall', 'You buy a new lamp and plug it in. Nobody opens the wall.'],

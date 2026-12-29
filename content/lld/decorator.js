@@ -33,34 +33,60 @@ lesson({
   use: ['Extra behaviour around a call', 'Behaviour that you switch on for some objects only', 'Code you cannot edit'],
   avoid: ['Ten layers, where nobody can follow a call', 'Wrappers that only work in one order without saying so'],
   say: 'The repository stays simple. Caching, timing and retries are decorators with the same interface, added where the objects are created. I can switch caching off in a test by not adding it.',
-  code: { title: 'Two wrappers', text: `// All three classes below look the same from outside.
-interface UserSource { get(id: number): string; }
+  code: { title: 'Two wrappers', text: `//@ ts
+// All three classes below look the same from outside.
+interface UserSource {
+  get(id: number): string;
+}
 
+//@ js
+// All three classes below look the same from outside: each one has get(id).
+
+//@ all
 // The real thing, and it is slow.
 class UserApi implements UserSource {
   // Pretend to call another server.
-  get(id: number) { console.log('  slow call for', id); return 'user ' + id; }
+  get(id: number) {
+    console.log("  slow call for", id);
+    return \`user \${id}\`;
+  }
 }
 
 // A wrapper that remembers answers.
 class Caching implements UserSource {
-  private saved = new Map<number, string>();
-  constructor(private inner: UserSource) {}
+  private inner: UserSource;
+  private cache: Map<number, string>;
+
+  constructor(inner: UserSource) {
+    this.inner = inner;
+    this.cache = new Map();
+  }
+
   // Ask the inner one only the first time.
   get(id: number) {
-    if (!this.saved.has(id)) this.saved.set(id, this.inner.get(id));
-    return this.saved.get(id)!;
+    if (!this.cache.has(id)) {
+      this.cache.set(id, this.inner.get(id));
+    }
+    return this.cache.get(id)!;
   }
 }
 
 // A wrapper that writes down each call.
 class Logging implements UserSource {
-  constructor(private inner: UserSource) {}
+  private inner: UserSource;
+
+  constructor(inner: UserSource) {
+    this.inner = inner;
+  }
+
   // Write a line, then pass the call on.
-  get(id: number) { console.log('get', id); return this.inner.get(id); }
+  get(id: number) {
+    console.log("get", id);
+    return this.inner.get(id);
+  }
 }
 
-const users: UserSource = new Logging(new Caching(new UserApi()));
+const users = new Logging(new Caching(new UserApi()));
 users.get(7);
 users.get(7);`, out: `get 7
   slow call for 7

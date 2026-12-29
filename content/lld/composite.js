@@ -31,35 +31,82 @@ lesson({
   use: ['Things that contain things of the same kind', 'Prices of bundles that contain bundles', 'Rules such as "all of" and "any of"'],
   avoid: ['Data without a real tree', 'Putting add() on leaves, where it can only fail'],
   say: 'File and Folder both have size(). A folder adds up the sizes of its children and does not care what they are. So the code for one file also works for a whole tree. add() exists only on Folder, because a file cannot hold anything.',
-  code: { title: 'Files and folders', text: `// A file and a folder can do the same things.
-interface Entry { name: string; size(): number; print(level?: number): void }
+  code: { title: 'Files and folders', text: `//@ ts
+// A file and a folder can do the same things.
+interface Entry {
+  name: string;
+  size(): number;
+  print(level?: number): void;
+}
 
+//@ js
+// A file and a folder can do the same things: both have name, size() and print().
+
+//@ all
 // A leaf: it has no children.
 class FileEntry implements Entry {
-  constructor(public name: string, private kb: number) {}
+  name: string;
+  private kb: number;
+
+  constructor(name: string, kb: number) {
+    this.name = name;
+    this.kb = kb;
+  }
+
   // A file knows its own size.
-  size() { return this.kb; }
+  size() {
+    return this.kb;
+  }
+
   // One line, moved to the right by its depth.
-  print(level = 0) { console.log(' '.repeat(level * 2) + this.name + ' ' + this.kb); }
+  print(level = 0) {
+    console.log(\`\${"  ".repeat(level)}\${this.name} \${this.kb}\`);
+  }
 }
 
 // A branch: it holds files and other folders.
 class Folder implements Entry {
-  private children: Entry[] = [];
-  constructor(public name: string) {}
-  // Returns the folder, so calls can be put in a row.
-  add(...items: Entry[]) { this.children.push(...items); return this; }
+  name: string;
+  private children: Entry[];
+
+  constructor(name: string) {
+    this.name = name;
+    this.children = [];
+  }
+
+  // Put a file or a folder in here.
+  add(entry: Entry) {
+    this.children.push(entry);
+  }
+
   // Add up the children. A folder asks its own children.
-  size() { return this.children.reduce((sum, c) => sum + c.size(), 0); }
+  size() {
+    let total = 0;
+    for (const child of this.children) {
+      total += child.size();
+    }
+    return total;
+  }
+
   // Print this folder, then everything in it one step deeper.
   print(level = 0) {
-    console.log(' '.repeat(level * 2) + this.name + '/ ' + this.size());
-    for (const c of this.children) c.print(level + 1);
+    console.log(\`\${"  ".repeat(level)}\${this.name}/ \${this.size()}\`);
+
+    for (const child of this.children) {
+      child.print(level + 1);
+    }
   }
 }
 
-const photos = new Folder('photos').add(new FileEntry('sun.jpg', 30), new FileEntry('sea.jpg', 50));
-new Folder('home').add(new FileEntry('notes.txt', 2), photos).print();`, out: `home/ 82
+const photos = new Folder("photos");
+photos.add(new FileEntry("sun.jpg", 30));
+photos.add(new FileEntry("sea.jpg", 50));
+
+const home = new Folder("home");
+home.add(new FileEntry("notes.txt", 2));
+home.add(photos);
+
+home.print();`, out: `home/ 82
   notes.txt 2
   photos/ 80
     sun.jpg 30

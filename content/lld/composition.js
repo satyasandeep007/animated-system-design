@@ -30,23 +30,43 @@ lesson({
   use: ['Behaviour that mixes in many ways', 'Behaviour that changes at run time', 'Code you want to test in small pieces'],
   avoid: ['Inheriting only to reuse a few lines', 'More than two levels of inheritance', 'Wrapping everything in tiny objects when one class is clear'],
   say: 'I use inheritance only when the child can really stand in for the parent. Otherwise I pass the behaviour in as a part behind an interface, so I can mix, replace and test it.',
-  code: { title: 'One robot, any abilities', text: `// Something a robot can do.
-interface Ability { act(): string; }
-const walk: Ability = { act: () => 'walks' };
-const talk: Ability = { act: () => 'talks' };
-const fly: Ability = { act: () => 'flies' };
+  code: { title: 'One robot, any abilities', text: `//@ ts
+// Something a robot can do.
+interface Ability {
+  act(): string;
+}
+
+//@ all
+// Three abilities. Each one is a small object with act().
+const walk: Ability = { act: () => "walks" };
+const talk: Ability = { act: () => "talks" };
+const fly: Ability = { act: () => "flies" };
 
 // A robot has abilities. It is not a kind of ability.
 class Robot {
-  constructor(private name: string, private abilities: Ability[]) {}
+  private name: string;
+  private abilities: Ability[];
+
+  constructor(name: string, abilities: Ability[]) {
+    this.name = name;
+    this.abilities = abilities;
+  }
+
   // New abilities can come while the program runs.
-  learn(a: Ability) { this.abilities.push(a); }
+  learn(ability: Ability) {
+    this.abilities.push(ability);
+  }
+
   // Ask each ability in turn.
-  show() { return this.name + ' ' + this.abilities.map(a => a.act()).join(' and '); }
+  show() {
+    const actions = this.abilities.map(ability => ability.act());
+    return \`\${this.name} \${actions.join(" and ")}\`;
+  }
 }
 
-const bolt = new Robot('Bolt', [walk, talk]);
+const bolt = new Robot("Bolt", [walk, talk]);
 console.log(bolt.show());
+
 bolt.learn(fly);
 console.log(bolt.show());`, out: `Bolt walks and talks
 Bolt walks and talks and flies` },

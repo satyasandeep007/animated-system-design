@@ -30,29 +30,42 @@ lesson({
   use: ['Files or tables too large for memory', 'APIs with pages', 'Your own collections: trees, graphs, rings'],
   avoid: ['Changing the collection while you walk through it', 'Writing one by hand where a generator does it'],
   say: 'The export goes through millions of rows. I hand out an iterator that loads 1,000 at a time with a cursor. The code that writes the file is a simple loop, memory stays small, and if someone stops halfway we have not read the rest.',
-  code: { title: 'Pages that look like one list', text: `const all = ['Asha', 'Ben', 'Chen', 'Dia', 'Eli'];
+  code: { title: 'Pages that look like one list', text: `const allUsers = ["Asha", "Ben", "Chen", "Dia", "Eli"];
 let calls = 0;
+
 // Pretend to load one page from a server.
-function fetchPage(from: number, size: number) { calls++; return all.slice(from, from + size); }
+const fetchPage = (from: number, size: number) => {
+  calls++;
+  return allUsers.slice(from, from + size);
+};
 
 // Looks like one long list, but loads the next page only when it is needed.
 function* users(size = 2) {
-  for (let from = 0; ; from += size) {
+  let from = 0;
+
+  while (true) {
     const page = fetchPage(from, size);
-    yield* page;                          // hand them out one by one
-    if (page.length < size) return;       // that was the last page
+    for (const user of page) {
+      yield user; // hand them out one by one
+    }
+
+    if (page.length < size) return; // that was the last page
+    from += size;
   }
 }
 
-for (const name of users()) { if (name === 'Ben') break; }
-console.log('after Ben:', calls, 'call');
+for (const user of users()) {
+  if (user === "Ben") break;
+}
+console.log("after Ben:", calls, "call");
 
 calls = 0;
-console.log([...users()].join(' '), '|', calls, 'calls');
+const everyone = [...users()];
+console.log(everyone.join(" "), "|", calls, "calls");
 
 // The same thing by hand
-const it = users()[Symbol.iterator]();
-console.log(it.next().value, it.next().value);`, out: `after Ben: 1 call
+const iterator = users();
+console.log(iterator.next().value, iterator.next().value);`, out: `after Ben: 1 call
 Asha Ben Chen Dia Eli | 3 calls
 Asha Ben` },
   story: [

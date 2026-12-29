@@ -32,27 +32,45 @@ lesson({
   use: ['A process that crosses services or companies', 'Steps that take seconds or days', 'Each step has a sensible undo'],
   avoid: ['A saga when one database transaction would do', 'Steps that are not safe to repeat', 'Forgetting that the undo can fail too'],
   say: 'An orchestrator reserves the flight, reserves the hotel, then charges. It saves its state after every step. If the charge fails it cancels in reverse order and retries until the cancellations succeed. Every step has an idempotency key.',
-  code: { title: 'Run forward, undo backward', text: `type Step = { name: string; run: () => void; undo: () => void };
+  code: { title: 'Run forward, undo backward', text: `//@ ts
+type Step = { name: string; run: () => void; undo: () => void };
 
+//@ js
+// A step is { name, run, undo }. Both run and undo are functions.
+
+//@ all
 // Do the steps in order. If one fails, undo the finished ones.
-function runSaga(steps: Step[]) {
+const runSaga = (steps: Step[]) => {
   const done: Step[] = [];
+
   try {
-    for (const step of steps) { step.run(); done.push(step); }
-    return 'booked';
-  } catch (e) {
-    for (const step of done.reverse()) step.undo(); // the last one first
-    return 'cancelled: ' + (e as Error).message;
+    for (const step of steps) {
+      step.run();
+      done.push(step);
+    }
+    return "booked";
+  } catch (err) {
+    for (const step of done.reverse()) {
+      step.undo(); // the last one first
+    }
+    return \`cancelled: \${(err as Error).message}\`;
   }
-}
+};
 
 // A step that only prints what it does.
-const log = (s: string) => () => console.log(s);
-console.log(runSaga([
-  { name: 'flight', run: log('reserve flight'), undo: log('cancel flight') },
-  { name: 'hotel', run: log('reserve hotel'), undo: log('cancel hotel') },
-  { name: 'pay', run: () => { throw new Error('card refused'); }, undo: log('refund') },
-]));`, out: `reserve flight
+const log = (text: string) => () => console.log(text);
+
+// The card company says no.
+const payByCard = () => {
+  throw new Error("card refused");
+};
+
+const result = runSaga([
+  { name: "flight", run: log("reserve flight"), undo: log("cancel flight") },
+  { name: "hotel", run: log("reserve hotel"), undo: log("cancel hotel") },
+  { name: "pay", run: payByCard, undo: log("refund") },
+]);
+console.log(result);`, out: `reserve flight
 reserve hotel
 cancel hotel
 cancel flight

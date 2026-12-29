@@ -33,32 +33,45 @@ lesson({
   use: ['Orders, payments, bookings, tickets', 'Machines: vending machine, elevator, traffic light', 'A class with many true/false flags'],
   avoid: ['Classes for two states', 'Changing the status field from anywhere. Only the machine may do it'],
   say: 'An order has one status and a table of allowed moves. Every change goes through one function that checks the table, and in SQL I update with "WHERE status = paid", so two requests cannot both ship it.',
-  code: { title: 'A table of allowed moves', text: `type Status = 'placed' | 'paid' | 'shipped' | 'cancelled';
-const moves: Record<Status, Partial<Record<string, Status>>> = {
-  placed: { pay: 'paid', cancel: 'cancelled' },
-  paid: { ship: 'shipped', cancel: 'cancelled' },
-  shipped: {},
-  cancelled: {},
+  code: { title: 'A table of allowed moves', text: `type Status = "PLACED" | "PAID" | "SHIPPED" | "CANCELLED";
+
+// From each state: which action is allowed, and where does it lead?
+const transitions: Record<Status, Record<string, Status>> = {
+  PLACED: { pay: "PAID", cancel: "CANCELLED" },
+  PAID: { ship: "SHIPPED", cancel: "CANCELLED" },
+  SHIPPED: {},
+  CANCELLED: {},
 };
 
 // It looks up in the table what is allowed.
 class Order {
-  status: Status = 'placed';
+  status: Status;
+
+  constructor() {
+    this.status = "PLACED";
+  }
+
   // Not in the table means not allowed. There is no long if.
   handle(action: string) {
-    const next = moves[this.status][action];
-    if (!next) throw new Error('Cannot ' + action + ' when ' + this.status);
-    this.status = next;
+    const nextStatus = transitions[this.status][action];
+    if (!nextStatus) throw new Error(\`Cannot \${action} when \${this.status}\`);
+
+    this.status = nextStatus;
     return this.status;
   }
 }
 
 const order = new Order();
-console.log(order.handle('pay'));
-console.log(order.handle('ship'));
-try { order.handle('cancel'); } catch (e) { console.log((e as Error).message); }`, out: `paid
-shipped
-Cannot cancel when shipped` },
+console.log(order.handle("pay"));
+console.log(order.handle("ship"));
+
+try {
+  order.handle("cancel");
+} catch (err) {
+  console.log((err as Error).message);
+}`, out: `PAID
+SHIPPED
+Cannot cancel when SHIPPED` },
   story: [
     ['🚦', 'A traffic light', 'Red, green, yellow. What happens next depends on where it is now.'],
     ['📱', 'The same button', 'Press the side button: if the phone is off it starts, if it is on it goes to sleep. One button, different results.'],

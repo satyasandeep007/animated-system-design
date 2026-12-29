@@ -31,18 +31,50 @@ lesson({
   say: 'I want one pool per process, so I create it at start-up and inject it. I avoid a static getInstance, because it hides the dependency and makes tests affect each other.',
   code: { title: 'The classic form, and the better one', text: `// A pool of connections. There should be only one.
 class ConnectionPool {
-  private static one?: ConnectionPool;
-  // Private, so nobody else can make a second one.
-  private constructor(readonly size: number) {}
-  // Make it at the first call, then always give the same one.
-  static getInstance() { return this.one ??= new ConnectionPool(10); }
-}
-console.log('same object:', ConnectionPool.getInstance() === ConnectionPool.getInstance());
+  private static instance: ConnectionPool | null = null;
+  size: number;
 
-// Better: one object, made in one place, and handed in
-class Orders { constructor(private pool: { size: number }) {} info() { return 'pool of ' + this.pool.size; } }
-console.log(new Orders(ConnectionPool.getInstance()).info());
-console.log(new Orders({ size: 1 }).info(), 'in a test');`, out: `same object: true
+//@ ts
+  // Private, so nobody else can make a second one.
+  private constructor(size: number) {
+    this.size = size;
+  }
+//@ js
+  // JavaScript cannot forbid "new ConnectionPool()", so we agree not to use it.
+  constructor(size) {
+    this.size = size;
+  }
+//@ all
+
+  // Make it at the first call, then always give the same one.
+  static getInstance() {
+    if (!ConnectionPool.instance) {
+      ConnectionPool.instance = new ConnectionPool(10);
+    }
+    return ConnectionPool.instance;
+  }
+}
+
+const first = ConnectionPool.getInstance();
+const second = ConnectionPool.getInstance();
+console.log("same object:", first === second);
+
+// Better: make one object in one place, and hand it in.
+class Orders {
+  private pool: { size: number };
+
+  constructor(pool: { size: number }) {
+    this.pool = pool;
+  }
+
+  // Works with any pool.
+  info() {
+    return \`pool of \${this.pool.size}\`;
+  }
+}
+
+console.log(new Orders(first).info());
+console.log(new Orders({ size: 1 }).info(), "in a test");`, out: `same object: true
 pool of 10
 pool of 1 in a test` },
   story: [

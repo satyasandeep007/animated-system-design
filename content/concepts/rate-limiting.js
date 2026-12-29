@@ -33,25 +33,37 @@ lesson({
   say: 'The gateway runs a token bucket per API key in Redis. Checking and taking a token is one atomic script, so gateways cannot overspend. If Redis is down I let normal traffic through with a rough local limit, but keep login strict.',
   code: { title: 'Token bucket', text: `// Each request takes a token. New ones drip in all the time.
 class TokenBucket {
+  private size: number;
+  private perSecond: number;
   private tokens: number;
-  private last = 0;
-  // The bucket starts full.
-  constructor(private size: number, private perSecond: number) {
-    this.tokens = size;
+  private lastRefill: number;
+
+  constructor(size: number, perSecond: number) {
+    this.size = size;
+    this.perSecond = perSecond;
+    this.tokens = size; // the bucket starts full
+    this.lastRefill = 0;
   }
 
-  // Fill up for the time that has passed, then take one.
-  allow(now: number) { // now is in seconds
-    this.tokens = Math.min(this.size, this.tokens + (now - this.last) * this.perSecond);
-    this.last = now;
+  // Fill up for the time that has passed, then take one. "now" is in seconds.
+  allow(now: number) {
+    const newTokens = (now - this.lastRefill) * this.perSecond;
+    this.tokens = Math.min(this.size, this.tokens + newTokens);
+    this.lastRefill = now;
+
     if (this.tokens < 1) return false;
-    this.tokens -= 1;
+    this.tokens--;
     return true;
   }
 }
 
 const bucket = new TokenBucket(3, 1);
-console.log([0, 0, 0, 0, 1, 1].map(t => bucket.allow(t) ? 'ok' : '429').join(' '));`, out: 'ok ok ok 429 ok 429' },
+const answers: string[] = [];
+
+for (const second of [0, 0, 0, 0, 1, 1]) {
+  answers.push(bucket.allow(second) ? "ok" : "429");
+}
+console.log(answers.join(" "));`, out: 'ok ok ok 429 ok 429' },
   story: [
     ['🪣', 'A bucket of coins', 'Every guest at the arcade gets a bucket that holds 10 coins. Each game costs one.'],
     ['💧', 'It fills up slowly', 'Every second one new coin drops in, until the bucket is full.'],
