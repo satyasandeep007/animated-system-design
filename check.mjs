@@ -35,6 +35,8 @@ function checkStage(where, s) {
   }
   const tiles = (id, text) => { if (text.split(/\s+/).filter(Boolean).length > 8) bad(`"${id}" shows more than 8 tiles`); };
   for (const [id, n] of Object.entries(s.nodes)) if (n.start?.cells) tiles(id, n.start.cells);
+  // Live traffic: [after this step, go to that step, for this share of the requests, note on the box]
+  for (const f of s.flows) for (const [from, to, share, note] of f.skip || []) if (!(from >= 1 && to > from + 1 && to <= f.steps.length && share > 0 && share < 1 && note?.length <= 19)) bad(`"${f.name}" has a skip that does not fit its steps`);
   for (const f of s.flows) f.steps.forEach((step, i) => {
     steps++;
     const at = `"${f.name || 'flow'}" step ${i + 1}`;

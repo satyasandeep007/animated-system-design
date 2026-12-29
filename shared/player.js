@@ -46,6 +46,10 @@
   class Stage {
     constructor(host, spec) {
       Object.assign(this, { host, spec, flow: 0, i: 0, speed: 1, token: 0, playing: !calm.matches, away: true });
+      this.build();
+    }
+    build() {
+      const { host, spec } = this;
       host.classList.add('stage');
       host.innerHTML = `
         <div class="picks" role="group" aria-label="Choose what to watch"${spec.flows.length < 2 ? ' hidden' : ''}>${spec.flows.map((f, n) => `<button type="button" data-flow="${n}">${esc(f.name)}</button>`).join('')}</div>
@@ -55,17 +59,13 @@
           </div>
           <div><div class="about" hidden></div><ol class="steps"></ol></div>
         </div>
-        <ul class="key" aria-label="What the signs mean">${[...new Set(Object.values(spec.nodes).map(n => n.kind))].filter(k => SIGN[k]).map(k => `<li><svg viewBox="-12 -12 24 24" class="node ${k}" aria-hidden="true">${badge(k, 0, 0)}</svg>${SIGN[k][0]}</li>`).join('')}</ul>
+        ${this.legend()}
         <div class="code" hidden></div>`;
       this.svg = host.querySelector('svg');
       this.list = host.querySelector('.steps');
       this.info = host.querySelector('.about');
       this.bar = host.querySelector('.bar i');
-      host.addEventListener('click', e => this.click(e));
-      this.svg.addEventListener('keydown', e => {
-        const n = e.target.closest('[data-node]');
-        if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.explain(n.dataset.node); }
-      });
+      this.listen();
       this.draw();
       this.hold();
       this.pick(0);
@@ -86,6 +86,15 @@
         if (this.playing) this.go(this.i);
       }, { threshold: .35 });
       this.sight.observe(host.querySelector('.board'));
+    }
+
+    legend() { return `<ul class="key" aria-label="What the signs mean">${[...new Set(Object.values(this.spec.nodes).map(n => n.kind))].filter(k => SIGN[k]).map(k => `<li><svg viewBox="-12 -12 24 24" class="node ${k}" aria-hidden="true">${badge(k, 0, 0)}</svg>${SIGN[k][0]}</li>`).join('')}</ul>`; }
+    listen() {
+      this.host.addEventListener('click', e => this.click(e));
+      this.svg.addEventListener('keydown', e => {
+        const n = e.target.closest('[data-node]');
+        if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.explain(n.dataset.node); }
+      });
     }
 
     get steps() { return this.spec.flows[this.flow].steps; }
