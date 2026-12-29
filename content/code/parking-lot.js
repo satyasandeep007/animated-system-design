@@ -24,10 +24,10 @@ lesson({
   needs: ['Spots of several sizes on several floors', 'Give a fitting spot and a ticket', 'Work out the fee when leaving', 'Never give one spot to two vehicles'],
   ask: ['May a car use a large spot?', 'How is the price worked out, and does it change?', 'How many entrances work at the same time?', 'Are there reserved or charging spots?'],
   classes: [
-    ['ParkingLot', 'class', ['free: Map<Size, ParkingSpot[]>', 'tickets', 'fee: FeeStrategy'], ['park(vehicle)', 'unpark(ticketId)', 'freeSpots(size)'], ''],
-    ['ParkingSpot', 'type', ['id', 'size', 'floor'], [], 'Only facts. Whether it is free is known in one place, the lot.'],
+    ['ParkingLot', 'class', ['free: Map<Size, ParkingSpot[]>', 'tickets', 'fees: FeeStrategy'], ['park(plate, size, now)', 'unpark(ticketId, now)'], ''],
+    ['ParkingSpot', 'type', ['id', 'size'], [], 'Only facts. Whether it is free is known in one place, the lot.'],
     ['Ticket', 'type', ['id', 'plate', 'spot', 'from'], [], 'Cannot change after it is given out.'],
-    ['FeeStrategy', 'interface', [], ['fee(from, to, size)'], 'The part that business people will change.'],
+    ['FeeStrategy', 'interface', [], ['fee(hours, size)'], 'The part that business people will change.'],
   ],
   why: [
     ['A list of free spots per size', 'Finding a spot takes one step. No search through every floor.'],
@@ -50,21 +50,35 @@ lesson({
 // Cars of three sizes come in, get a ticket and a spot, and pay when they leave.
 
 //@ 2
-// The order matters: a bigger number is a bigger spot.
-enum Size { Small, Medium, Large }
+// From small to large. The order matters: a bigger spot fits a smaller car.
+const SIZES = ["SMALL", "MEDIUM", "LARGE"] as const;
+//@ 2 ts
+type Size = (typeof SIZES)[number];
 type ParkingSpot = { id: number; size: Size };
 type Ticket = { id: number; plate: string; spot: ParkingSpot; from: number };
+//@ 2 js
 
-//@ 3
+// A spot is { id, size }. A ticket is { id, plate, spot, from }.
+
+//@ 3 ts
 // How much does it cost? The rule can change without changing the lot.
-interface FeeStrategy { fee(hours: number, size: Size): number; }
+interface FeeStrategy {
+  fee(hours: number, size: Size): number;
+}
 
-// A price for each hour. An hour that has started counts as a full one.
+//@ 3 all
+// A price for each hour. Another rule only needs its own fee() method.
 class HourlyFeeStrategy implements FeeStrategy {
-  private rate = { [Size.Small]: 10, [Size.Medium]: 20, [Size.Large]: 40 };
-  // At least one hour, even if you leave at once.
+  private rates: Record<Size, number>;
+
+  constructor() {
+    this.rates = { SMALL: 10, MEDIUM: 20, LARGE: 40 };
+  }
+
+  // An hour that has started counts as a full one. You pay for at least one.
   fee(hours: number, size: Size) {
-    return Math.max(1, Math.ceil(hours)) * this.rate[size];
+    const startedHours = Math.max(1, Math.ceil(hours));
+    return startedHours * this.rates[size];
   }
 }
 
@@ -74,50 +88,82 @@ class ParkingLot {
 //@ 1-3
 
 //@ 4
-  private free = new Map<Size, ParkingSpot[]>([[Size.Small, []], [Size.Medium, []], [Size.Large, []]]);
-  private tickets = new Map<number, Ticket>();
-  private nextId = 1;
+  private fees: FeeStrategy;
+  private free: Map<Size, ParkingSpot[]>;
+  private tickets: Map<number, Ticket>;
+  private nextId: number;
 
-  // Sort the spots by size, so that finding one never needs a search.
-  constructor(spots: ParkingSpot[], private fees: FeeStrategy) {
-    for (const s of spots) this.free.get(s.size)!.push(s);
+  constructor(spots: ParkingSpot[], fees: FeeStrategy) {
+    this.fees = fees;
+    this.free = new Map();
+    this.tickets = new Map();
+    this.nextId = 1;
+
+    // One list of free spots for each size, so finding one needs no search
+    for (const size of SIZES) {
+      this.free.set(size, spots.filter(spot => spot.size === size));
+    }
   }
 
   // A car comes in: give it the smallest spot that fits, and a ticket.
 //@ 5
-  park(plate: string, needs: Size, now: number): Ticket {
-    for (let size = needs; size <= Size.Large; size++) {
-      const spot = this.free.get(size)!.shift();
-      if (!spot) continue; // none of this size, try a bigger one
-      const ticket = { id: this.nextId++, plate, spot, from: now };
-      this.tickets.set(ticket.id, ticket);
-      return ticket;
-    }
-    throw new Error('No spot for ' + plate);
+  park(plate: string, size: Size, now: number) {
+    const spot = this.takeSpot(size);
+    if (!spot) throw new Error(\`No spot for \${plate}\`);
+
+    const ticket = { id: this.nextId++, plate, spot, from: now };
+    this.tickets.set(ticket.id, ticket);
+    return ticket;
   }
 //@ 4
 
   // A car leaves: the spot is free again. Returns what to pay.
 //@ 6
   unpark(ticketId: number, now: number) {
-    const t = this.tickets.get(ticketId);
-    if (!t) throw new Error('Unknown or used ticket');
+    const ticket = this.tickets.get(ticketId);
+    if (!ticket) throw new Error("Unknown or used ticket");
+
     this.tickets.delete(ticketId); // a ticket works only once
-    this.free.get(t.spot.size)!.push(t.spot);
-    return this.fees.fee(now - t.from, t.spot.size);
+    this.free.get(ticket.spot.size)!.push(ticket.spot);
+
+    return this.fees.fee(now - ticket.from, ticket.spot.size);
+  }
+//@ 5
+
+  // Start with the size of the car, then try the bigger ones.
+  private takeSpot(size: Size) {
+    const fitting = SIZES.slice(SIZES.indexOf(size));
+
+    for (const option of fitting) {
+      const spot = this.free.get(option)!.shift();
+      if (spot) return spot;
+    }
+
+    return null;
   }
 //@ 1
 }
 //@ 7
 
-const spots = [{ id: 1, size: Size.Small }, { id: 3, size: Size.Medium }, { id: 5, size: Size.Large }];
+const spots: ParkingSpot[] = [
+  { id: 1, size: "SMALL" },
+  { id: 3, size: "MEDIUM" },
+  { id: 5, size: "LARGE" },
+];
 const lot = new ParkingLot(spots, new HourlyFeeStrategy());
-const a = lot.park('CAR-1', Size.Medium, 10);
-const b = lot.park('CAR-2', Size.Medium, 10); // no medium left, so it gets the large one
-console.log('spots', a.spot.id, b.spot.id);
-try { lot.park('TRUCK-1', Size.Large, 11); } catch (e) { console.log((e as Error).message); }
-console.log('fee', lot.unpark(a.id, 12.5));    // 2.5 hours count as 3
-console.log('spot', lot.park('CAR-3', Size.Medium, 13).spot.id);`, out: `spots 3 5
+
+const first = lot.park("CAR-1", "MEDIUM", 10);
+const second = lot.park("CAR-2", "MEDIUM", 10); // no medium left, so it gets the large one
+console.log("spots", first.spot.id, second.spot.id);
+
+try {
+  lot.park("TRUCK-1", "LARGE", 11);
+} catch (err) {
+  console.log((err as Error).message);
+}
+
+console.log("fee", lot.unpark(first.id, 12.5)); // 2.5 hours count as 3
+console.log("spot", lot.park("CAR-3", "MEDIUM", 13).spot.id);`, out: `spots 3 5
 No spot for TRUCK-1
 fee 60
 spot 3` },

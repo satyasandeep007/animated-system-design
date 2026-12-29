@@ -16,8 +16,8 @@ lesson({
   needs: ['Book a room for a time and a number of people', 'Never book a room twice at the same time', 'Pick a room for the user', 'Cancel a meeting'],
   ask: ['Do meetings repeat every week?', 'Do rooms need extras, such as a screen?', 'Are there different time zones?', 'Time to clean between meetings?'],
   classes: [
-    ['MeetingScheduler', 'class', ['rooms'], ['book(who, slot, people)', 'cancel(meeting)'], ''],
-    ['Room', 'class', ['name, seats', 'meetings, sorted by start'], ['isFree(slot)', 'add(meeting)'], ''],
+    ['MeetingScheduler', 'class', ['rooms'], ['book(who, slot, people)'], ''],
+    ['Room', 'class', ['name, seats', 'meetings, sorted by start'], ['isFree(slot)', 'add(meeting)', 'remove(meeting)'], ''],
     ['TimeSlot', 'type', ['start', 'end (not included)'], [], 'Saying that the end is not included removes a whole group of bugs.'],
   ],
   why: [
@@ -42,32 +42,45 @@ lesson({
 
 //@ 2
 type TimeSlot = { start: number; end: number }; // the end does not belong to it
-type Meeting = TimeSlot & { who: string };
+type Meeting = { who: string; start: number; end: number };
 
 // Two slots clash if each one starts before the other one ends.
-const overlaps = (a: TimeSlot, b: TimeSlot) => a.start < b.end && b.start < a.end;
+const overlaps = (a: TimeSlot, b: TimeSlot) => {
+  return a.start < b.end && b.start < a.end;
+};
 
 //@ 3
 // One room with its meetings.
 class Room {
-  private meetings: Meeting[] = [];
-  constructor(readonly name: string, readonly seats: number) {}
+  name: string;
+  seats: number;
+  private meetings: Meeting[];
+
+  constructor(name: string, seats: number) {
+    this.name = name;
+    this.seats = seats;
+    this.meetings = [];
+  }
 
   // Free means: no meeting clashes with this slot.
-  isFree(s: TimeSlot) {
-    return !this.meetings.some(m => overlaps(m, s));
+  isFree(slot: TimeSlot) {
+    for (const meeting of this.meetings) {
+      if (overlaps(meeting, slot)) return false;
+    }
+    return true;
   }
 
   // Check again here, so a room can never be booked twice.
-  add(m: Meeting) {
-    if (!this.isFree(m)) throw new Error(this.name + ' is taken');
-    this.meetings.push(m);
+  add(meeting: Meeting) {
+    if (!this.isFree(meeting)) throw new Error(\`\${this.name} is taken\`);
+
+    this.meetings.push(meeting);
     this.meetings.sort((a, b) => a.start - b.start);
   }
 
   // Someone cancelled.
-  remove(m: Meeting) {
-    this.meetings = this.meetings.filter(x => x !== m);
+  remove(meeting: Meeting) {
+    this.meetings = this.meetings.filter(other => other !== meeting);
   }
 }
 
@@ -79,44 +92,73 @@ class MeetingScheduler {
 //@ 4
   private rooms: Room[];
 
-  // Small rooms first, so the first one that fits is the best one.
   constructor(rooms: Room[]) {
+    // Small rooms first, so the first one that fits is the best one
     this.rooms = [...rooms].sort((a, b) => a.seats - b.seats);
   }
 
   // Take the first room that is big enough and free.
   book(who: string, slot: TimeSlot, people: number) {
-    if (slot.start >= slot.end) throw new Error('It must end after it starts');
-    const room = this.rooms.find(r => r.seats >= people && r.isFree(slot));
-    if (!room) return who + ': no room';
-    room.add({ ...slot, who });
-    return who + ': ' + room.name;
+    if (slot.start >= slot.end) throw new Error("It must end after it starts");
+
+    const room = this.findRoom(slot, people);
+    if (!room) return \`\${who}: no room\`;
+
+    room.add({ who, start: slot.start, end: slot.end });
+    return \`\${who}: \${room.name}\`;
+  }
+
+  // The rooms are sorted, so the first match is the smallest.
+  private findRoom(slot: TimeSlot, people: number) {
+    for (const room of this.rooms) {
+      if (room.seats >= people && room.isFree(slot)) return room;
+    }
+    return null;
   }
 //@ 1
 }
 //@ 5
 
 // How many rooms are needed at the busiest moment? A start is +1, an end is -1.
-function minMeetingRooms(slots: TimeSlot[]) {
-  const events = slots
-    .flatMap(s => [[s.start, 1], [s.end, -1]])
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1]); // at the same time, ends come first
-  let now = 0, most = 0;
-  for (const [, change] of events) {
-    now += change;
-    most = Math.max(most, now);
+const minMeetingRooms = (slots: TimeSlot[]) => {
+  const events: { time: number; change: number }[] = [];
+
+  for (const slot of slots) {
+    events.push({ time: slot.start, change: 1 });
+    events.push({ time: slot.end, change: -1 });
   }
+
+  // At the same time, ends come first
+  events.sort((a, b) => a.time - b.time || a.change - b.change);
+
+  let current = 0;
+  let most = 0;
+
+  for (const event of events) {
+    current += event.change;
+    most = Math.max(most, current);
+  }
+
   return most;
-}
+};
 //@ 6
 
-const s = new MeetingScheduler([new Room('Blue', 10), new Room('Red', 4)]);
-console.log(s.book('Asha', { start: 9, end: 11 }, 3));
-console.log(s.book('Ben', { start: 10, end: 12 }, 3));  // Red is taken, so Blue
-console.log(s.book('Chen', { start: 10, end: 11 }, 2)); // both are taken
-console.log(s.book('Asha', { start: 11, end: 12 }, 2)); // Red is free again at 11
-const day = [{ start: 9, end: 11 }, { start: 10, end: 12 }, { start: 11, end: 13 }];
-console.log('rooms needed:', minMeetingRooms(day));`, out: `Asha: Red
+const scheduler = new MeetingScheduler([
+  new Room("Blue", 10),
+  new Room("Red", 4),
+]);
+
+console.log(scheduler.book("Asha", { start: 9, end: 11 }, 3));
+console.log(scheduler.book("Ben", { start: 10, end: 12 }, 3));  // Red is taken, so Blue
+console.log(scheduler.book("Chen", { start: 10, end: 11 }, 2)); // both are taken
+console.log(scheduler.book("Asha", { start: 11, end: 12 }, 2)); // Red is free again at 11
+
+const day = [
+  { start: 9, end: 11 },
+  { start: 10, end: 12 },
+  { start: 11, end: 13 },
+];
+console.log("rooms needed:", minMeetingRooms(day));`, out: `Asha: Red
 Ben: Blue
 Chen: no room
 Asha: Red
@@ -148,7 +190,7 @@ rooms needed: 2` },
   questions: [
     ['How do you handle weekly meetings?', 'Store the rule and create the single dates for the next few months. Moving one week is then an exception to the rule.'],
     ['How do you stop double booking in a database?', 'Postgres can do it for you: an exclusion constraint on (room, time range) refuses two ranges that overlap. Otherwise lock the row of the room first.'],
-    ['Why do ends come before starts in roomsNeeded?', 'At 11 one meeting leaves and another enters. Counting the leaving one first avoids asking for a room too many.'],
+    ['Why do ends come before starts in minMeetingRooms?', 'At 11 one meeting leaves and another enters. Counting the leaving one first avoids asking for a room too many.'],
   ],
   more: ['movie-tickets', 'transactions', 'airbnb'],
 });

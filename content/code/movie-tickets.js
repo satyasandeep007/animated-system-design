@@ -24,7 +24,7 @@ lesson({
   needs: ['Show the free seats of a show', 'Hold several seats at once, all or none', 'Confirm after payment, release after a timeout', 'Never sell a seat twice'],
   ask: ['How long is a hold?', 'How many seats per person?', 'Do prices depend on the seat or the day?', 'One cinema or many?'],
   classes: [
-    ['Show', 'class', ['seats: Map<id, Seat>', 'clock'], ['free()', 'hold(user, seats)', 'confirm(holdId)'], ''],
+    ['Show', 'class', ['seats: Map<id, Seat>', 'holds: Map<id, Hold>', 'clock'], ['free()', 'hold(user, seats)', 'confirm(holdId)'], ''],
     ['Seat', 'type', ['hold?', 'bookedBy?'], [], ''],
     ['Hold', 'type', ['id', 'user', 'seats', 'until'], [], 'Ends by itself when the time is up.'],
   ],
@@ -48,10 +48,14 @@ lesson({
 // Problem: book cinema tickets
 // Choose seats, keep them while you pay, then book. No seat is ever sold twice.
 
-//@ 2
+//@ 2 ts
 // Seats kept for one person until a certain time.
 type Hold = { id: number; user: string; seats: string[]; until: number };
-type Seat = { hold?: Hold; bookedBy?: string };
+type Seat = { hold: Hold | null; bookedBy: string | null };
+
+//@ 2 js
+// A hold keeps seats for one person: { id, user, seats, until }
+// A seat knows both: { hold, bookedBy }. Both are null while it is free.
 
 //@ 1
 // One film at one time in one hall.
@@ -59,21 +63,33 @@ class Show {
 //@ 1-2
 
 //@ 3
-  private seats = new Map<string, Seat>();
-  private holds = new Map<number, Hold>();
-  private nextId = 1;
+  private seats: Map<string, Seat>;
+  private holds: Map<number, Hold>;
+  private clock: () => number;
+  private holdFor: number;
+  private nextId: number;
 
-  // The clock comes from outside, so a test can move the time.
-  constructor(ids: string[], private now: () => number, private holdFor = 5) {
-    ids.forEach(id => this.seats.set(id, {}));
+  constructor(seatIds: string[], clock: () => number, holdFor = 5) {
+    this.seats = new Map();
+    this.holds = new Map();
+    this.clock = clock; // from outside, so a test can move the time
+    this.holdFor = holdFor;
+    this.nextId = 1;
+
+    for (const id of seatIds) {
+      this.seats.set(id, { hold: null, bookedBy: null });
+    }
   }
 
 //@ 4
   // Free means: not booked, and no hold that is still running.
-  private isFree(id: string) {
-    const s = this.seats.get(id);
-    if (!s) throw new Error('No seat ' + id);
-    return !s.bookedBy && !(s.hold && s.hold.until > this.now());
+  private isFree(seatId: string) {
+    const seat = this.seats.get(seatId);
+
+    if (!seat) throw new Error(\`No seat \${seatId}\`);
+    if (seat.bookedBy) return false;
+    if (seat.hold && seat.hold.until > this.clock()) return false;
+    return true;
   }
 
   // All seats you can choose right now.
@@ -84,12 +100,22 @@ class Show {
 //@ 3
   // Keep some seats for a few minutes. All of them or none.
 //@ 5
-  hold(user: string, ids: string[]) {
-    const taken = ids.filter(id => !this.isFree(id));
-    if (taken.length) throw new Error(taken.join(', ') + ' taken');
-    const hold = { id: this.nextId++, user, seats: ids, until: this.now() + this.holdFor };
+  hold(user: string, seatIds: string[]) {
+    const taken = seatIds.filter(id => !this.isFree(id));
+    if (taken.length) throw new Error(\`\${taken.join(", ")} taken\`);
+
+    const hold = {
+      id: this.nextId++,
+      user,
+      seats: seatIds,
+      until: this.clock() + this.holdFor,
+    };
+
     this.holds.set(hold.id, hold);
-    ids.forEach(id => { this.seats.get(id)!.hold = hold; });
+    for (const id of seatIds) {
+      this.seats.set(id, { hold, bookedBy: null });
+    }
+
     return hold;
   }
 
@@ -98,24 +124,40 @@ class Show {
 //@ 6
   confirm(holdId: number) {
     const hold = this.holds.get(holdId);
-    if (!hold || hold.until <= this.now()) throw new Error('The hold has ended');
-    hold.seats.forEach(id => this.seats.set(id, { bookedBy: hold.user }));
+    if (!hold || hold.until <= this.clock()) throw new Error("The hold has ended");
+
+    for (const id of hold.seats) {
+      this.seats.set(id, { hold: null, bookedBy: hold.user });
+    }
+
     this.holds.delete(holdId);
-    return hold.user + ' has ' + hold.seats.join(', ');
+    return \`\${hold.user} has \${hold.seats.join(", ")}\`;
   }
 //@ 1
 }
 //@ 7
 
 let minute = 0;
-const show = new Show(['A1', 'A2', 'A3', 'A4'], () => minute);
-const asha = show.hold('Asha', ['A2', 'A3']);
-try { show.hold('Ben', ['A3', 'A4']); } catch (e) { console.log((e as Error).message); }
-console.log('free:', show.free().join(' ')); // A4 is still free: Ben got none of his seats
+const show = new Show(["A1", "A2", "A3", "A4"], () => minute);
+
+const ashaHold = show.hold("Asha", ["A2", "A3"]);
+
+try {
+  show.hold("Ben", ["A3", "A4"]);
+} catch (err) {
+  console.log((err as Error).message);
+}
+console.log("free:", show.free().join(" ")); // A4 is still free: Ben got none of his seats
 
 minute = 6; // the hold of Asha is over
-console.log(show.confirm(show.hold('Ben', ['A3', 'A4']).id));
-try { show.confirm(asha.id); } catch (e) { console.log((e as Error).message); }`, out: `A3 taken
+const benHold = show.hold("Ben", ["A3", "A4"]);
+console.log(show.confirm(benHold.id));
+
+try {
+  show.confirm(ashaHold.id);
+} catch (err) {
+  console.log((err as Error).message);
+}`, out: `A3 taken
 free: A1 A4
 Ben has A3, A4
 The hold has ended` },

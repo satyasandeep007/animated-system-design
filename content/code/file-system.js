@@ -60,30 +60,46 @@ lesson({
 
 //@ 2
 // Files and folders look the same from outside.
-interface Entry { name: string; size(): number }
+interface Entry {
+  name: string;
+  size(): number;
+}
 
 // A file has text.
 class FileNode implements Entry {
-  constructor(public name: string, public text = '') {}
+  name: string;
+  text: string;
+
+  constructor(name: string, text = "") {
+    this.name = name;
+    this.text = text;
+  }
+
   // One letter counts as one byte.
-  size() { return this.text.length; }
+  size() {
+    return this.text.length;
+  }
 }
 
 // A folder has entries, and those can be folders again.
 class Directory implements Entry {
-  children = new Map<string, Entry>();
-  constructor(public name: string) {}
+  name: string;
+  children: Map<string, Entry>;
+
+  constructor(name: string) {
+    this.name = name;
+    this.children = new Map();
+  }
+
   // Ask each child. A folder asks its own children in turn.
   size() {
-    let sum = 0;
-    for (const c of this.children.values()) sum += c.size();
-    return sum;
+    let total = 0;
+    for (const child of this.children.values()) {
+      total += child.size();
+    }
+    return total;
   }
 }
-
-//@ 4
-// '/docs/old/' becomes ['docs', 'old']
-const split = (path: string) => path.split('/').filter(Boolean);
 
 //@ 1
 // The only class that people use.
@@ -91,12 +107,16 @@ class FileSystem {
 //@ 1-2
 
 //@ 3
-  private root = new Directory('');
+  private root: Directory;
+
+  constructor() {
+    this.root = new Directory("");
+  }
 
   // Make a folder, and the folders above it if they are missing.
 //@ 6
   mkdir(path: string) {
-    this.walk(split(path), true);
+    this.walk(this.split(path), true);
   }
 
 //@ 3
@@ -104,10 +124,12 @@ class FileSystem {
 //@ 6
   write(path: string, text: string) {
     const { folder, name } = this.parent(path);
-    const old = folder.children.get(name);
-    if (old instanceof Directory) throw new Error(path + ' is a folder');
-    if (old instanceof FileNode) old.text = text;
-    else folder.children.set(name, new FileNode(name, text));
+
+    if (folder.children.get(name) instanceof Directory) {
+      throw new Error(\`\${path} is a folder\`);
+    }
+
+    folder.children.set(name, new FileNode(name, text));
   }
 
 //@ 3
@@ -116,7 +138,8 @@ class FileSystem {
   read(path: string) {
     const { folder, name } = this.parent(path);
     const file = folder.children.get(name);
-    if (!(file instanceof FileNode)) throw new Error('no such file: ' + name);
+
+    if (!(file instanceof FileNode)) throw new Error(\`no such file: \${name}\`);
     return file.text;
   }
 
@@ -124,63 +147,100 @@ class FileSystem {
   // The names in a folder, in order. Folders end with a slash.
 //@ 7
   list(path: string) {
-    return [...this.walk(split(path)).children.values()]
-      .map(e => e instanceof Directory ? e.name + '/' : e.name)
-      .sort();
+    const folder = this.walk(this.split(path));
+    const names: string[] = [];
+
+    for (const child of folder.children.values()) {
+      names.push(child instanceof Directory ? \`\${child.name}/\` : child.name);
+    }
+
+    return names.sort();
   }
 
   // The size of a folder with everything in it.
   size(path: string) {
-    return this.walk(split(path)).size();
+    return this.walk(this.split(path)).size();
   }
 
 //@ 3
   // Search the whole tree. The rule says which files we want.
 //@ 8
-  *find(rule: (f: FileNode) => boolean, at: Directory = this.root, path = ''): Generator<string> {
-    for (const e of at.children.values()) {
-      if (e instanceof Directory) yield* this.find(rule, e, path + '/' + e.name);
-      else if (e instanceof FileNode && rule(e)) yield path + '/' + e.name;
+  *find(rule: (file: FileNode) => boolean, folder = this.root, path = ""): Generator<string> {
+    for (const child of folder.children.values()) {
+      const childPath = \`\${path}/\${child.name}\`;
+
+      if (child instanceof Directory) {
+        yield* this.find(rule, child, childPath);
+      } else if (rule(child as FileNode)) {
+        yield childPath;
+      }
     }
   }
 
 //@ 5
   // Split a path into its folder and its last name.
   private parent(path: string) {
-    const parts = split(path);
+    const parts = this.split(path);
     const name = parts.pop();
-    if (!name) throw new Error('a name is needed');
+
+    if (!name) throw new Error("a name is needed");
     return { folder: this.walk(parts), name };
   }
 
 //@ 4
+  // "/docs/old/" becomes ["docs", "old"]
+  private split(path: string) {
+    return path.split("/").filter(Boolean);
+  }
+
   // Go down one folder at a time, from the root.
-  private walk(parts: string[], create = false): Directory {
-    let here = this.root;
+  private walk(parts: string[], create = false) {
+    let current = this.root;
+
     for (const part of parts) {
-      let next = here.children.get(part);
-      if (!next && create) here.children.set(part, next = new Directory(part));
-      if (!next) throw new Error('not found: ' + part);
-      if (!(next instanceof Directory)) throw new Error('not a folder: ' + part);
-      here = next;
+      if (create && !current.children.has(part)) {
+        current.children.set(part, new Directory(part));
+      }
+
+      const next = current.children.get(part);
+      if (!next) throw new Error(\`not found: \${part}\`);
+      if (!(next instanceof Directory)) throw new Error(\`not a folder: \${part}\`);
+
+      current = next;
     }
-    return here;
+
+    return current;
   }
 //@ 1
 }
 //@ 9
 
-const fs = new FileSystem();
-fs.mkdir('/docs/old');
-fs.mkdir('/pics');
-fs.write('/docs/plan.txt', 'hello');
-fs.write('/docs/old/plan.txt', 'hi');
-fs.write('/pics/cat.jpg', 'x'.repeat(20));
-console.log(fs.list('/docs').join(' '), '|', fs.read('/docs/plan.txt'));
-console.log(fs.size('/docs'), fs.size('/'));
-console.log([...fs.find(f => f.name.endsWith('.txt'))].join(' '));
-try { fs.read('/docs/cat.jpg'); } catch (e) { console.log((e as Error).message); }
-try { fs.list('/docs/plan.txt'); } catch (e) { console.log((e as Error).message); }`, out: `old/ plan.txt | hello
+const files = new FileSystem();
+
+files.mkdir("/docs/old");
+files.mkdir("/pics");
+files.write("/docs/plan.txt", "hello");
+files.write("/docs/old/plan.txt", "hi");
+files.write("/pics/cat.jpg", "x".repeat(20));
+
+console.log(files.list("/docs").join(" "), "|", files.read("/docs/plan.txt"));
+console.log(files.size("/docs"), files.size("/"));
+
+// Our rule: the name ends with .txt
+const isText = (file: FileNode) => file.name.endsWith(".txt");
+console.log([...files.find(isText)].join(" "));
+
+try {
+  files.read("/docs/cat.jpg");
+} catch (err) {
+  console.log((err as Error).message);
+}
+
+try {
+  files.list("/docs/plan.txt");
+} catch (err) {
+  console.log((err as Error).message);
+}`, out: `old/ plan.txt | hello
 7 27
 /docs/old/plan.txt /docs/plan.txt
 no such file: cat.jpg

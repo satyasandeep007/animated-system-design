@@ -19,9 +19,9 @@ lesson({
   needs: ['Calls from floors and buttons inside', 'Serve stops in a sensible order', 'Never move with an open door', 'Several lifts: choose the best one for a call'],
   ask: ['How many floors and lifts?', 'Do people on a floor press up and down, or only "call"?', 'What should be best: waiting time, or energy?', 'Is there a weight limit?'],
   classes: [
-    ['Elevator', 'class', ['floor', 'direction', 'stops: Set'], ['call(floor)', 'step()', 'distanceTo(floor)'], 'step() moves one floor. A real one is driven by a timer.'],
+    ['Elevator', 'class', ['floor', 'direction', 'stops: Set'], ['call(floor)', 'step()', 'costFor(floor)'], 'step() moves one floor. A real one is driven by a timer.'],
     ['Dispatcher', 'class', ['elevators'], ['call(floor)'], 'Picks a lift. The rule for picking is the part that will change.'],
-    ['Direction', 'type', ['up | down | idle'], [], ''],
+    ['Direction', 'type', ['"UP" | "DOWN" | "IDLE"'], [], ''],
   ],
   why: [
     ['Direction plus a set of stops', 'That is all the state this order needs. It is called SCAN, or the elevator algorithm. Disks used it too.'],
@@ -46,7 +46,7 @@ lesson({
 // People press buttons on floors. Lifts pick them up without turning around too often.
 
 //@ 2
-type Direction = 'up' | 'down' | 'idle';
+type Direction = "UP" | "DOWN" | "IDLE";
 
 //@ 1
 // One lift: where it is, where it goes, and where it must stop.
@@ -54,9 +54,17 @@ class Elevator {
 //@ 1-1
 
 //@ 2
-  private stops = new Set<number>(); // a set: pressing twice changes nothing
-  direction: Direction = 'idle';
-  constructor(readonly name: string, public floor: number) {}
+  name: string;
+  private floor: number;
+  private direction: Direction;
+  private stops: Set<number>;
+
+  constructor(name: string, floor: number) {
+    this.name = name;
+    this.floor = floor;
+    this.direction = "IDLE";
+    this.stops = new Set(); // a Set: pressing twice changes nothing
+  }
 
   // Someone wants to go to this floor, or waits there.
   call(floor: number) {
@@ -67,29 +75,48 @@ class Elevator {
   // One step of time: open the door here, or move one floor. Returns the floor if
   // it stopped.
 //@ 4
-  step(): number | null {
-    if (this.stops.delete(this.floor)) return this.floor; // it was a stop: open the door
+  step() {
+    if (this.stops.has(this.floor)) {
+      this.stops.delete(this.floor);
+      return this.floor; // open the door
+    }
 //@ 5
 
-    // Keep the direction while there is a stop ahead. Turn only when there is none.
-    const above = [...this.stops].some(f => f > this.floor);
-    const below = [...this.stops].some(f => f < this.floor);
-    if (this.direction === 'down') this.direction = below ? 'down' : above ? 'up' : 'idle';
-    else this.direction = above ? 'up' : below ? 'down' : 'idle';
+    this.direction = this.nextDirection();
 //@ 6
 
-    if (this.direction === 'up') this.floor++;
-    if (this.direction === 'down') this.floor--;
+    if (this.direction === "UP") this.floor++;
+    if (this.direction === "DOWN") this.floor--;
 //@ 4
     return null;
+  }
+//@ 5
+
+  // Keep the direction while there is a stop ahead. Turn only when there is none.
+  private nextDirection(): Direction {
+    const stops = [...this.stops];
+    const above = stops.some(stop => stop > this.floor);
+    const below = stops.some(stop => stop < this.floor);
+
+    if (this.direction === "DOWN" && below) return "DOWN";
+    if (above) return "UP";
+    if (below) return "DOWN";
+    return "IDLE";
   }
 //@ 7
 
   // How good is this lift for that floor? A small number is better.
   costFor(floor: number) {
-    const gap = Math.abs(floor - this.floor);
-    const towards = this.direction === 'idle' || (this.direction === 'up') === (floor >= this.floor);
-    return towards ? gap : gap + 20; // it is leaving, so it would have to come back
+    const distance = Math.abs(floor - this.floor);
+    if (this.isLeaving(floor)) return distance + 20; // it would have to come back
+    return distance;
+  }
+
+  // Is it driving away from this floor?
+  private isLeaving(floor: number) {
+    if (this.direction === "UP") return floor < this.floor;
+    if (this.direction === "DOWN") return floor > this.floor;
+    return false;
   }
 //@ 1
 }
@@ -97,30 +124,45 @@ class Elevator {
 
 // Sends the best lift when someone presses a button.
 class Dispatcher {
-  constructor(private lifts: Elevator[]) {}
+  private elevators: Elevator[];
+
+  constructor(elevators: Elevator[]) {
+    this.elevators = elevators;
+  }
 
   // Compare all lifts and call the one with the smallest cost.
   call(floor: number) {
-    const best = this.lifts.reduce((a, b) => b.costFor(floor) < a.costFor(floor) ? b : a);
+    let best = this.elevators[0];
+
+    for (const elevator of this.elevators) {
+      if (elevator.costFor(floor) < best.costFor(floor)) best = elevator;
+    }
+
     best.call(floor);
     return best.name;
   }
 }
 //@ 9
 
-const lift = new Elevator('L1', 5);
-lift.call(7);
-lift.step(); // it is on its way up now
-lift.call(2);
-lift.call(9);
-const order: number[] = [];
-for (let i = 0; i < 20; i++) { const f = lift.step(); if (f !== null) order.push(f); }
-console.log('stops at', order.join(', '));
+const elevator = new Elevator("L1", 5);
+elevator.call(7);
+elevator.step(); // it is on its way up now
+elevator.call(2);
+elevator.call(9);
 
-const goingUp = new Elevator('L1', 4); // close, but it is leaving
+const visited: number[] = [];
+for (let i = 0; i < 20; i++) {
+  const floor = elevator.step();
+  if (floor !== null) visited.push(floor);
+}
+console.log("stops at", visited.join(", "));
+
+const goingUp = new Elevator("L1", 4); // close, but it is leaving
 goingUp.call(10);
 goingUp.step();
-console.log('floor 3 gets', new Dispatcher([goingUp, new Elevator('L2', 9)]).call(3));`, out: `stops at 7, 9, 2
+
+const dispatcher = new Dispatcher([goingUp, new Elevator("L2", 9)]);
+console.log("floor 3 gets", dispatcher.call(3));`, out: `stops at 7, 9, 2
 floor 3 gets L2` },
   how: [
     ['Begin with one lift', 'It has a floor, a direction and the stops people asked for. Do not start with a building of ten.'],
