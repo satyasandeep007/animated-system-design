@@ -33,6 +33,41 @@ lesson({
   use: ['Several services and outside clients', 'You want one set of rules for login and limits', 'You need to move or split services without changing the app'],
   avoid: ['Letting it become one big shared program', 'Running a single copy', 'Long work inside it. It should be fast and boring'],
   say: 'Clients talk to one gateway. It checks the token, applies rate limits, adds a trace id and routes the call. It is stateless, so I run several copies. Permission checks stay in the services, because only they know who owns what.',
+  story: [
+    ['🏨', 'A big hotel', 'It has a kitchen, a cleaning team, a spa and a garage. Guests should not have to find each of them.'],
+    ['💁‍♀️', 'The front desk', 'You ask at one place. They check that you are a guest and pass your wish to the right team.'],
+    ['🎫', 'Checked once', 'Because the desk checks your key, the spa does not need to ask for your passport again.'],
+  ],
+  link: 'The teams are services and the front desk is the API gateway. Checking the key is authentication, and "not so many wishes at once" is rate limiting.',
+  why: 'With twenty services, every one of them would need login checks, limits, logging and public addresses. Twenty teams would build that in twenty ways, and one would forget it. A gateway does these jobs once, and phones only need to know one address.',
+  how: [
+    ['Take the request', 'The phone calls api.shop.example/orders. HTTPS ends here, so the gateway can read the request.'],
+    ['Check who it is', 'It checks the signature of the token. A missing or false token gets a 401 and never reaches a service.'],
+    ['Check how much', 'It looks at the budget of this caller. Too many calls get a 429 with a hint when to come back.'],
+    ['Send it on', 'By its path, /orders goes to the order service. The gateway adds headers such as the user id and a trace id.'],
+    ['Shape the answer', 'It can join answers from two services for one screen, compress them, and keep simple ones in a cache.'],
+  ],
+  example: ['One screen on a slow phone', ['The home screen needs a profile, orders and offers. One trip over mobile takes 200 ms.', 'Three calls after each other: 600 ms.', 'With one call the gateway asks all three services side by side, 20 ms inside the data centre.', 'Total: 200 + 20 = 220 ms.', 'Nearly three times faster, and less battery used.']],
+  real: [
+    ['Kong, Apigee, AWS API Gateway', 'Ready products with login, limits and statistics.'],
+    ['Mobile apps', 'Often have their own small gateway that sends exactly what the app needs.'],
+    ['Public APIs', 'Keys, plans and limits for each customer are kept here.'],
+  ],
+  words: [
+    ['Authentication', 'Who are you?'],
+    ['Authorisation', 'Are you allowed to do this?'],
+    ['Backend for frontend (BFF)', 'A gateway made for one kind of client, for example the phone app.'],
+  ],
+  oops: [
+    ['Putting business rules in the gateway', '"Orders over 500 need approval" belongs in the order service. Keep the gateway thin, or it becomes one big program again.'],
+    ['"The gateway checked it, so services trust everything"', 'The gateway knows who you are. The order service must still check that this order is yours.'],
+  ],
+  quiz: [
+    ['Which job belongs in the gateway?', ['Checking that the token is valid', 'Working out the price of a cart', 'Deciding if an order may be cancelled'], 'The token check is the same for all services. The other two are business rules.'],
+    ['A user calls /orders/99, which belongs to someone else. Who stops it?', ['The order service', 'The gateway', 'The load balancer'], 'Only the order service knows who owns order 99.'],
+    ['What is the main risk of a gateway?', ['If it is down, everything is down', 'It makes services slower to build', 'It cannot be used with HTTPS'], 'So run several copies of it in different zones and keep it simple.'],
+  ],
+  remember: ['One front door for many services.', 'Do shared jobs there: login, limits, routing, logs.', 'Keep business rules out of it.'],
   questions: [
     ['How is it different from a load balancer?', 'A load balancer picks one copy of the same service. A gateway picks which service, and applies rules on the way. Many products do both.'],
     ['Does it slow things down?', 'It adds a hop, usually a few milliseconds. It often saves more by joining calls and stopping bad traffic.'],
