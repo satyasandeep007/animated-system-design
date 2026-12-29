@@ -48,6 +48,40 @@ console.log(hello(new HomePrinter()));
 console.log(copy(new OfficeMachine()));
 // copy(new HomePrinter()) does not compile: scan is missing`, out: `printed hello
 printed page 1` },
+  story: [
+    ['📺🎛️', 'A remote with 70 buttons', 'Grandpa wants to change the channel. He is afraid of the other 69 buttons.'],
+    ['🔘🔘', 'A small remote', 'On, off, louder, quieter, next. He is happy, and nothing can go wrong.'],
+    ['🎮', 'Another one for you', 'You get one for games. Both talk to the same TV.'],
+  ],
+  link: 'The big remote is one fat interface. The small ones are small interfaces, made for the person who uses them.',
+  why: 'If an interface has ten methods and a class can do three, it must fake seven. And code that needs one method depends on all ten, so a change in the others can still force it to change. Small interfaces keep both sides free.',
+  how: [
+    ['Look at who uses it', 'The office prints and scans. The home only prints.'],
+    ['One interface per need', 'Printer with print(), Scanner with scan(), Fax with fax().'],
+    ['A class can have several', 'class OfficeMachine implements Printer, Scanner. class HomePrinter implements Printer.'],
+    ['Ask for as little as you can', 'function printReport(p: Printer). Now it works with both and a test needs only one fake method.'],
+  ],
+  example: ['Testing a report', ['Before: Machine has 8 methods, and the test writes a fake with 8 methods, 7 of them empty.', 'Somebody adds staple() to Machine: 5 fakes and 3 classes must be edited.', 'After: printReport needs Printer, and the fake is one line.', 'staple() goes into its own interface, and nobody else changes.']],
+  real: [
+    ['Readers and writers', 'Many languages split streams into Reader and Writer. Go even has them with one method each.'],
+    ['Repositories', 'A report only needs find(). Do not hand it delete().'],
+    ['Listening to events', 'Subscribe only to those you need.'],
+  ],
+  words: [
+    ['Fat interface', 'One with many methods that few users need all of.'],
+    ['Role interface', 'A small one that describes what one user needs.'],
+    ['Stub', 'A tiny fake used in a test.'],
+  ],
+  oops: [
+    ['One interface for each method, always', 'Group methods that are always used together, such as open() and close().'],
+    ['Shaping the interface after the class', 'Shape it after the caller: what does this function need?'],
+  ],
+  quiz: [
+    ['A class has to write five empty methods to fit an interface. What does that tell you?', ['The interface is too big', 'The class is too small', 'This is normal'], 'Split it so that nobody promises what they cannot do.'],
+    ['A report only reads orders. What should it receive?', ['Something with find()', 'The whole database object', 'An admin account'], 'With less power it can do less harm, and it is easier to test.'],
+    ['Who decides the shape of a good interface?', ['The code that calls it', 'The class that implements it', 'The database'], 'It describes what the caller needs.'],
+  ],
+  remember: ['Do not force anyone to have methods they do not need.', 'Shape interfaces after the caller.', 'Group what is used together.'],
   questions: [
     ['How is this different from single responsibility?', 'Single responsibility is about why a class changes. This one is about what callers are made to depend on.'],
     ['Does it matter in TypeScript, where types are matched by shape?', 'Yes. You can ask for just the methods you use, and any object that has them fits.'],

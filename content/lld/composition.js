@@ -46,6 +46,41 @@ console.log(bolt.show());
 bolt.learn(fly);
 console.log(bolt.show());`, out: `Bolt walks and talks
 Bolt walks and talks and flies` },
+  story: [
+    ['🧸', 'Toys from one mould', 'A factory has a mould for a dog. For a flying dog it needs a new mould, and for a flying, singing dog another.'],
+    ['🧱', 'Building blocks', 'With blocks you take a body and add wings, wheels or a speaker. Any mix works.'],
+    ['🔁', 'Change it later', 'No longer want wings? Take them off and put on wheels. With a mould you would have to start again.'],
+  ],
+  link: 'Moulds are inheritance: you decide once and for all. Blocks are composition: an object has parts, and parts can be changed.',
+  why: 'Inheritance looks like the easy way to reuse code. But a class has one place in the family tree, and real things do not fit in one tree. Add "can fly" and "can swim" and you soon need a class for every mix. And a small change in the parent can break all its children.',
+  how: [
+    ['Find what differs', 'Robots differ in how they move and how they talk.'],
+    ['Make a small interface for each', 'Mover with move(), Speaker with speak().'],
+    ['Write the parts', 'Walks, Rolls, Flies. Beeps, Talks. Each is small and can be tested alone.'],
+    ['Put parts into the object', 'new Robot(new Flies(), new Talks()). The robot passes the work on: move() calls mover.move().'],
+    ['Change parts when needed', 'Wing broken? robot.mover = new Walks(). An inherited method cannot be changed while the program runs.'],
+  ],
+  example: ['Count the classes', ['3 ways to move, 3 ways to talk, 2 kinds of power.', 'With inheritance: one class for each mix, 3 x 3 x 2 = 18.', 'With composition: 3 + 3 + 2 = 8 parts and one Robot.', 'A fourth way to talk: 6 more classes, or 1 more part.']],
+  real: [
+    ['React', 'Components are put into components. Nobody inherits from Button.'],
+    ['Game engines', 'A game object has parts: position, picture, sound, body.'],
+    ['Go and Rust', 'Have no class inheritance at all, and people build large systems in them.'],
+  ],
+  words: [
+    ['Is a', 'A van is a car. This may be inheritance.'],
+    ['Has a', 'A car has an engine. This is composition.'],
+    ['Delegation', 'Passing the work on to a part you hold.'],
+  ],
+  oops: [
+    ['"Never use inheritance"', 'It is fine for a real and stable "is a", such as your own error types. Prefer composition for the rest.'],
+    ['class Stack extends ArrayList', 'Then a stack also has insert in the middle. A stack should have a list, not be one.'],
+  ],
+  quiz: [
+    ['A car and an engine. What is the relation?', ['The car has an engine', 'The car is an engine', 'The engine is a car'], 'So the engine is a field of the car.'],
+    ['What is the problem of a deep family tree?', ['A change at the top can break everything below', 'It uses a lot of disk space', 'It cannot be drawn'], 'This is called the fragile base class problem.'],
+    ['What can composition do that inheritance cannot?', ['Change behaviour while the program runs', 'Reuse code', 'Have methods'], 'You just put in another part.'],
+  ],
+  remember: ['Ask: is a, or has a?', 'Small parts, freely mixed.', 'Prefer composition, and use inheritance with care.'],
   questions: [
     ['When is inheritance the right choice?', 'When there is a true and stable "is a", the parent is made to be extended, and every child keeps all its promises.'],
     ['What is the diamond problem?', 'A class has two parents that both define the same method. Which one counts? Composition avoids the question.'],
