@@ -8,7 +8,7 @@ lesson({
     wires: 'users-lb lb-s1 lb-s2 lb-s3 s1-state s2-state s3-state',
     flows: [
       { name: 'One server', steps: [
-        ['One server does everything', 'This is a good start. It is cheap and simple.', 'users>lb>s2=100 / s', 's1 down not added; s3 down not added; s2 ok 20% busy'],
+        ['One server does everything', 'This is a good start. It is cheap and simple.', 'users>lb>s2=100 / s', 's1 off not added; s3 off not added; s2 ok 20% busy'],
         ['Traffic grows, buy a bigger one', 'Scaling up needs no code change. More processors and memory, same program.', 'users>lb>s2=800 / s', 's2 wait 90% busy'],
         ['Then it stops', 'There is a largest machine you can buy, and when this one dies everything is gone.', '!users>lb>s2=2,000 / s', 's2 down no spare'],
       ] },

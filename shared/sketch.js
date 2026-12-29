@@ -2,7 +2,7 @@
 // No browser code here: build.mjs and check.mjs load this file too.
 {
   const W = globalThis.window ?? globalThis;
-  const TONES = ['ok', 'wait', 'bad', 'down'];
+  const TONES = ['ok', 'wait', 'bad', 'down', 'off'];
   const KIND = { edge: 'edgebox' };
 
   // 'api ok saved; q = 3 2 1; db -'  ->  { api: {tone, note}, q: {cells}, db: {} }

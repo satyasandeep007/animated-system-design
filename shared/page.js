@@ -121,7 +121,7 @@
     concepts: l => [DONE('start', 'Start here', '', [
       { type: 'story', title: 'Think of it like this', items: l.story, link: l.link },
       { type: 'plain', title: 'Why do we need it?', text: l.why },
-      { type: 'stage', title: 'Watch it work', lead: 'Pick what to watch. Press any box to read what it does.', ...l.stage },
+      { type: 'stage', title: 'Watch it work', lead: 'It plays by itself. Press any box to read what it does.', ...l.stage },
       { type: 'words', title: 'New words', items: l.words }]),
       DONE('how', 'How it works', 'Step by step, with an example', [
       { type: 'how', title: 'Step by step', items: l.how },
@@ -149,7 +149,7 @@
       DONE('overview', 'Overview', '', [{ type: 'stage', title: 'The hard part', lead: l.problem, ...l.hard, flows: l.hard.flows.slice(0, 1) }, { type: 'facts', items: l.facts }, { type: 'contents', title: 'What is in each tab' }]),
       DONE('scope', 'Scope', 'What we build, the targets, and how big it gets', [{ type: 'cards', title: 'What we are building', items: l.needs }, { type: 'table', title: 'What "good" means here', head: ['Quality', 'Target', 'Why'], rows: l.targets }, sizing(l.size)]),
       grow(l),
-      DONE('architecture', 'Architecture', 'Watch requests move through the system', [{ type: 'stage', title: 'Follow a request', lead: 'Pick a journey, or press any box to read what it does.', ...l.system }, { type: 'cards', title: 'The ideas behind it', items: l.ideas }]),
+      DONE('architecture', 'Architecture', 'Watch requests move through the system', [{ type: 'stage', title: 'Follow a request', lead: 'The journeys play one after another. Pick one, or press any box to read what it does.', ...l.system }, { type: 'cards', title: 'The ideas behind it', items: l.ideas }]),
       DONE('hard', 'Hard part', l.problem, [{ type: 'stage', title: l.problem, lead: 'Start with the problem, then see how each fix changes the ending.', ...l.hard }, { type: 'table', title: 'Which one to pick', head: ['Option', 'Good at', 'Costs you', 'Use it when'], rows: l.options, pick: l.pick ?? 0 }]),
       DONE('apis', 'APIs', 'Endpoints with requests, responses and rules', [{ type: 'api', title: 'The contract', items: l.apis }]),
       DONE('data', 'Data', 'Tables, and why each store was chosen', [{ type: 'schema', title: 'The tables', tables: l.tables }, { type: 'table', title: 'Which store and why', head: ['Store', 'Holds', 'Why this one'], rows: l.stores }]),
@@ -194,7 +194,7 @@
   });
 
   // A stage measures itself, so it is only built once its tab is on screen
-  const wakeStages = (id, on) => (stages[id] || []).forEach((m, k) => { if (!on) return m.player?.hide(); m.player ||= new Stage(m, m.stage); if (k === 0) m.player.show(); });
+  const wakeStages = (id, on) => on && (stages[id] || []).forEach(m => { m.player ||= new Stage(m, m.stage); });
   if (!many) wakeStages(tabs[0].id, true);
   else {
     const links = [...document.querySelectorAll('[role="tab"]')], bar = document.querySelector('.tabs');

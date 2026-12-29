@@ -49,7 +49,7 @@
 
   class Stage {
     constructor(host, spec) {
-      Object.assign(this, { host, spec, flow: 0, i: 0, speed: 1, token: 0, playing: false });
+      Object.assign(this, { host, spec, flow: 0, i: 0, speed: 1, token: 0, playing: !calm.matches, away: true });
       host.classList.add('stage');
       host.innerHTML = `
         <div class="picks" role="group" aria-label="Choose what to watch"${spec.flows.length < 2 ? ' hidden' : ''}>${spec.flows.map((f, n) => `<button type="button" data-flow="${n}">${esc(f.name)}</button>`).join('')}</div>
@@ -64,15 +64,32 @@
       this.svg = host.querySelector('svg');
       this.list = host.querySelector('.steps');
       this.info = host.querySelector('.about');
+      this.bar = host.querySelector('.bar i');
       host.addEventListener('click', e => this.click(e));
       this.svg.addEventListener('keydown', e => {
         const n = e.target.closest('[data-node]');
         if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.explain(n.dataset.node); }
       });
       this.draw();
+      this.hold();
       this.pick(0);
-      this.watch = new ResizeObserver(() => { if (host.clientWidth && this.tall !== this.isTall()) { this.draw(); this.stop(); this.settle(); } });
+      this.button();
+      this.watch = new ResizeObserver(() => {
+        if (!host.clientWidth || host.clientWidth === this.width) return;
+        const flip = this.tall !== this.isTall();
+        if (flip) this.draw();
+        this.hold();
+        if (flip) this.go(this.i);
+      });
       this.watch.observe(host);
+      // Rest while the picture is out of sight or its tab is closed
+      this.sight = new IntersectionObserver(([e]) => {
+        const away = !e.isIntersecting;
+        if (away === this.away) return;
+        this.away = away;
+        if (this.playing) this.go(this.i);
+      }, { threshold: .35 });
+      this.sight.observe(host.querySelector('.board'));
     }
 
     get steps() { return this.spec.flows[this.flow].steps; }
@@ -180,13 +197,17 @@
       clearTimeout(this.timer);
       this.i = i;
       [...this.list.querySelectorAll('button')].forEach((b, n) => { n === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
-      this.host.querySelector('.bar i').style.setProperty('--done', (i + 1) / this.steps.length);
+      const still = calm.matches || !moves.length || this.away;
+      const longest = Math.max(1, ...moves.map(m => m.path.length - 1)), time = (longest * 950 + 250) / this.speed;
+      const read = (1500 + step.say.length * 48 + (i === this.steps.length - 1 ? 1200 : 0)) / this.speed;
+      this.bar.style.setProperty('--t', `${(still ? 0 : time) + read}ms`);
+      [...this.bar.children].forEach((b, n) => { b.className = ''; if (n === i) void b.offsetWidth; b.className = n < i ? 'done' : n === i ? 'now' : ''; });
       const end = () => {
         this.settle();
-        if (!this.playing) return;
-        this.timer = setTimeout(() => { if (mine === this.token) i + 1 < this.steps.length ? this.go(i + 1) : this.stop(); }, (1500 + step.say.length * 48) / this.speed);
+        if (!this.playing || this.away) return;
+        this.timer = setTimeout(() => { if (mine === this.token) this.turn(1); }, read);
       };
-      if (calm.matches || !moves.length) return end();
+      if (still) return end();
 
       this.layer.innerHTML = '';
       const runs = moves.map(m => {
@@ -205,7 +226,7 @@
       });
       const before = this.after(i - 1);
       this.paint(before);
-      const longest = Math.max(...runs.map(r => r.legs.length)), time = (longest * 950 + 250) / this.speed, t0 = performance.now();
+      const t0 = performance.now();
       let shown = -1;
       const frame = now => {
         if (mine !== this.token) return;
@@ -228,22 +249,49 @@
       requestAnimationFrame(frame);
     }
 
-    pick(n) {
+    // Show the steps and the code of one flow
+    fill(n) {
       this.flow = n;
-      this.info.hidden = true;
       this.host.querySelectorAll('[data-flow]').forEach((b, k) => b.setAttribute('aria-pressed', k === n));
       this.list.innerHTML = this.steps.map((s, k) => `<li><button type="button" data-step="${k}" class="${s.tone === 'bad' ? 'bad' : ''}"><strong>${esc(s.title)}</strong><span>${esc(s.say)}</span></button></li>`).join('');
+      this.bar.innerHTML = this.steps.map(() => '<b></b>').join('');
       const { code } = this.spec.flows[n], box = this.host.querySelector('.stage > .code, .code');
       box.hidden = !code;
       if (code) box.innerHTML = `<div><h3>${esc(code.title)}</h3><button type="button" class="copy">Copy</button></div><pre>${paint(code.text)}</pre>`;
-      this.go(0);
     }
-    start() { this.playing = true; this.button(); this.go(this.i >= this.steps.length - 1 ? 0 : this.i); }
+    // Keep room for the tallest step, so the text below never jumps while it plays
+    hold() {
+      const { flow, i, host } = this;
+      this.width = host.clientWidth;
+      host.style.minHeight = '';
+      let most = 0;
+      this.spec.flows.forEach((f, n) => {
+        this.fill(n);
+        for (const b of this.list.querySelectorAll('button')) { b.setAttribute('aria-current', 'step'); most = Math.max(most, host.offsetHeight); b.removeAttribute('aria-current'); }
+      });
+      host.style.minHeight = most + 'px';
+      this.fill(flow);
+      this.list.querySelectorAll('button')[i]?.setAttribute('aria-current', 'step');
+    }
+    pick(n, i = 0) {
+      this.info.hidden = true;
+      this.fill(n);
+      this.go(i);
+    }
+    // One step on or back. After the last step comes the next flow, and after the last flow the first one again
+    turn(by) {
+      const to = this.i + by, { flows } = this.spec;
+      if (this.steps[to]) return this.go(to);
+      const n = (this.flow + by + flows.length) % flows.length;
+      this.pick(n, by > 0 ? 0 : flows[n].steps.length - 1);
+    }
+    start() { this.playing = true; this.button(); this.info.hidden = true; this.go(this.i); }
     stop() { this.playing = false; clearTimeout(this.timer); this.button(); }
-    button() { this.host.querySelector('.go').textContent = this.playing ? 'Pause' : this.i >= this.steps.length - 1 ? 'Replay' : 'Play'; }
+    button() { this.host.querySelector('.go').textContent = this.playing ? 'Pause' : 'Play'; this.host.classList.toggle('playing', this.playing); }
     explain(id) {
       const n = this.spec.nodes[id];
       if (!n.about) return;
+      this.resume = this.playing || (!this.info.hidden && this.resume);
       this.stop();
       this.info.hidden = false;
       this.info.innerHTML = `<h3>${esc(n.name)}</h3><p>${esc(n.about)}</p><button type="button" data-do="close">Back to the steps</button>`;
@@ -253,17 +301,14 @@
       if (!t) return;
       const d = t.dataset;
       if (d.node) return this.explain(d.node);
-      if (d.flow) { this.playing = !calm.matches; this.pick(+d.flow); this.button(); }
-      if (d.step) { this.stop(); this.go(+d.step); this.button(); }
+      if (d.flow) this.pick(+d.flow);
+      if (d.step) this.go(+d.step);
       if (d.do === 'play') this.playing ? this.stop() : this.start();
-      if (d.do === 'back') { this.stop(); this.go(Math.max(0, this.i - 1)); this.button(); }
-      if (d.do === 'next') { this.stop(); this.go(Math.min(this.steps.length - 1, this.i + 1)); this.button(); }
+      if (d.do === 'back') this.turn(-1);
+      if (d.do === 'next') this.turn(1);
       if (d.do === 'speed') { this.speed = { 1: 1.5, 1.5: 2, 2: 0.5, 0.5: 1 }[this.speed]; t.textContent = this.speed + 'x'; }
-      if (d.do === 'close') this.info.hidden = true;
+      if (d.do === 'close') { this.info.hidden = true; if (this.resume) this.start(); }
     }
-    // Called when its tab opens and closes
-    show() { if (!calm.matches && !this.seen) { this.seen = true; this.start(); } }
-    hide() { this.stop(); }
   }
   window.Stage = Stage;
   window.esc = esc;

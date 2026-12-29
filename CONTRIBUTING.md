@@ -73,7 +73,7 @@ stage: sketch({
 
 - **Kinds:** `client`, `edge`, `service`, `store`, `cache`, `queue`, `state`, `cells`.
 - **What moves:** `a>b>c=label`. Use `|` for several at once, `!` in front for something wrong and `~` for something slow.
-- **What changes:** `box ok a note`. The moods are `ok`, `wait`, `bad`, `down` and `-` for normal.
+- **What changes:** `box ok a note`. The moods are `ok`, `wait`, `bad`, `down` (broken), `off` (not in use) and `-` for normal.
 - **Tiles:** a `cells` box shows a row of values: `'cells:Queue = 1 2 3'`. Change them with `queue = 2 3`. In front of a value, `*` is lit, `!` is wrong, `~` is waiting and `_` is empty.
 
 ## Code samples

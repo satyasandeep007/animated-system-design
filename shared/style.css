@@ -215,10 +215,14 @@ header.home > div > p { font-size: 19px; color: var(--mute); max-width: 56ch; }
 .board { border: 2px solid var(--line); border-radius: 24px; overflow: hidden; background: var(--raised) radial-gradient(var(--line) 1.4px, transparent 1.5px) 0 0 / 22px 22px; box-shadow: var(--shade); }
 .board svg { display: block; width: 100%; height: auto; }
 .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 2px solid var(--line); background: var(--panel); }
-.bar button { min-width: 44px; padding-inline: 14px; }
+.bar button { min-width: 44px; padding-inline: 14px; white-space: nowrap; }
 .bar .go { min-width: 92px; }
-.bar i { flex: 1; height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; }
-.bar i::before { content: ""; display: block; height: 100%; width: calc(var(--done, 0) * 100%); background: var(--go); border-radius: 8px; transition: width .4s; }
+.bar i { flex: 1; min-width: 0; display: flex; gap: 4px; }
+.bar b { flex: 1; min-width: 0; height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; }
+.bar .done, .stage:not(.playing) .bar .now { background: var(--go); }
+.playing .bar .now::before { content: ""; display: block; height: 100%; background: var(--go); border-radius: 8px; transform-origin: 0 0; animation: fill var(--t) linear both; }
+@media (max-width: 599px) { .bar { flex-wrap: wrap; } .bar i { flex: 1 0 100%; order: -1; margin-block: 2px 4px; } .bar .go { flex: 1; } }
+@keyframes fill { from { transform: scaleX(0); } }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--mute); font-size: 15px; font-weight: 700; list-style: none; }
 .key li { display: flex; align-items: center; gap: 6px; } .key svg { width: 22px; height: 22px; }
 .steps { list-style: none; display: grid; gap: 4px; counter-reset: st; }
@@ -264,7 +268,8 @@ header.home > div > p { font-size: 19px; color: var(--mute); max-width: 56ch; }
 .node.wait .shape { fill: var(--wait-soft); stroke: var(--wait); }
 .node.bad .shape, .node.down .shape { fill: var(--bad-soft); stroke: var(--bad); }
 .node.ok .rim { stroke: var(--ok); } .node.wait .rim { stroke: var(--wait); } .node.bad .rim, .node.down .rim { stroke: var(--bad); }
-.node.down .shape { stroke-dasharray: 5 5; }
+.node.down .shape, .node.off .shape { stroke-dasharray: 5 5; }
+.node.off .shape { fill: var(--panel); stroke: var(--edge); } .node.off .rim, .node.off .note rect { stroke: var(--edge); } .node.off text { fill: var(--mute); }
 .note rect { fill: var(--raised); stroke: var(--edge); stroke-width: 1.5; }
 .node.ok .note rect { stroke: var(--ok); } .node.wait .note rect { stroke: var(--wait); } .node.bad .note rect, .node.down .note rect { stroke: var(--bad); }
 .tile rect { fill: var(--panel); stroke: var(--edge); } .tile.lit rect { fill: var(--ok); stroke: var(--ok); } .tile.no rect { fill: var(--bad); stroke: var(--bad); } .tile.wt rect { fill: var(--sun); stroke: var(--wait); } .tile.empty rect { fill: none; stroke-dasharray: 3 3; }

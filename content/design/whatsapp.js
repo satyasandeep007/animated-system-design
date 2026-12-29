@@ -25,7 +25,7 @@ lesson({
         ['Two ticks', 'His phone confirms that it has 58. That travels back like a message.', 'ben>g2>queue>chat>g1>asha=has 58', 'asha ok 2 ticks'],
       ] },
       { name: 'Ben is offline', steps: [
-        ['Asha sends three messages', 'Saved as 58, 59 and 60.', 'asha>g1>chat>msgs=3 messages', 'msgs ok 58 to 60; ben down offline'],
+        ['Asha sends three messages', 'Saved as 58, 59 and 60.', 'asha>g1>chat>msgs=3 messages', 'msgs ok 58 to 60; ben off offline'],
         ['Wake him up', 'A push without the text, because we cannot read it.', 'chat>queue>push>ben=new message', 'push ok sent; ben wait asleep'],
         ['Ben comes back', 'His phone says: the last one I have is 57.', 'ben>g2>queue>chat=I have 57', 'ben wait loading'],
         ['Send everything after 57', 'In order, with no gap.', 'msgs>chat>queue>g2>ben=58, 59, 60', 'ben ok all 3; asha ok 2 ticks'],
