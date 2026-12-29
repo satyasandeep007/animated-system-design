@@ -1,0 +1,125 @@
+lesson({
+  id: 'web-crawler', title: 'Web crawler', line: 'Visit a billion pages, politely and only once',
+  idea: 'Take an address, load the page, find new addresses in it. The hard part is not to do too much.',
+  problem: 'Fast in total, slow for each site',
+  facts: [['1 billion', 'pages a month, which is about 400 a second'], ['1 per second', 'for each site at most, or we are an attack'], ['50 links', 'on an average page, and most of them are already known']],
+  needs: [['Must have', 'Follow links', 'Start with some pages and find the rest.'], ['Must have', 'Be polite', 'Obey robots.txt and wait between two requests.'], ['Must have', 'No page twice', 'The same address and the same content only once.'], ['Must have', 'Come back', 'News every hour, old pages once a month.'], ['Later', 'Pages made by scripts', 'They need a real browser, which costs far more.'], ['Not now', 'The search itself', 'It gets the pages from us.']],
+  targets: [['Amount', '400 pages a second on average', 'That gives a billion a month'], ['Politeness', 'Never more than 1 a second per site', 'We are guests'], ['Robust', 'A strange page must not stop anything', 'The web is full of them'], ['Can stop and go on', 'Nothing is lost after a crash', 'A full run takes weeks']],
+  size: { users: 1, writes: 35, reads: 1750, size: 100, unit: 'KB', write: 'Pages loaded (counted as one million users)', read: 'Links to check', writeSays: 'The network and storage carry this load.', readSays: '50 links for each page. So the check "seen before?" must be very cheap.' },
+  system: sketch({
+    label: 'Architecture of a web crawler. Press a box to read what it does.',
+    map: ['seeds front fetch web', 'seen links parse pages', 'plan rules dup .'],
+    tall: ['seeds . web', 'front rules fetch', 'seen . parse', 'links dup pages', '. plan .'],
+    boxes: {
+      seeds: ['client:First pages', 'Some thousand good places to start.'], front: ['queue:Frontier', 'All addresses that wait for a visit. One line for each site.'], fetch: ['service:Fetchers', 'Load pages. Each handles hundreds of slow sites at the same time.'],
+      web: ['edge:The web', 'Slow, broken, endless, and sometimes hostile.'], rules: ['cache:Site rules', 'robots.txt and the address of each site, kept for a day.'], parse: ['service:Parser', 'Reads the text and finds the links.'],
+      links: ['service:Link filter', 'Brings addresses into one form and drops what we do not want.'], seen: ['cache:Seen?', 'A Bloom filter over all known addresses.'], pages: ['store:Pages', 'Packed text in object storage.'],
+      dup: ['service:Same text?', 'A fingerprint of the text finds copies under other addresses.'], plan: ['service:Planner', 'Decides when to come back.'],
+    },
+    wires: 'seeds-front front-fetch fetch-web fetch-parse parse-links links-seen seen-front parse-pages parse-dup ?fetch-rules ?plan-front ?dup-plan',
+    flows: [
+      { name: 'One page', steps: [
+        ['Take an address', 'From a site whose waiting time is over.', 'seeds>front>fetch=shop.example/tea', 'front ok shop is due'],
+        ['May we?', 'The rules of the site were loaded this morning.', 'fetch>rules>fetch=allowed?', 'rules ok yes, 1 a second'],
+        ['Load it', 'At most 10 seconds and 5 MB. Then we give up.', 'fetch>web>fetch=GET /tea', 'web ok 200, 80 KB'],
+        ['Read it', 'Do we know this text already?', 'fetch>parse>dup=fingerprint', 'dup ok new text'],
+        ['Save it', 'Packed, about 20 KB.', 'parse>pages=text', 'pages ok +1'],
+        ['50 links', 'In one form: small letters, no #part, no tracking.', 'parse>links>seen=50 links', 'seen wait 50 lookups'],
+        ['3 are new', 'They go into the line of their site.', 'seen>front=3 new', 'front ok +3'],
+      ] },
+      { name: 'Be polite', steps: [
+        ['10,000 addresses of one shop', 'We could load them in 25 seconds. The shop would be down.', 'links>seen>front=10,000 new', 'front wait all of one shop'],
+        ['One line per site', 'And each line belongs to one fetcher, so two never visit at once.', 'front>fetch>web=1 a second', 'fetch ok others meanwhile'],
+        ['The site gets slow', 'It needs 4 seconds now. So we wait longer, for example ten times as long.', '!web>fetch=4 s', 'web wait busy; front ok shop: in 40 s'],
+      ] },
+      { name: 'Come back', steps: [
+        ['How often does it change?', 'The news page was new on each visit. An old article never was.', 'dup>plan=changed?', 'plan ok compares'],
+        ['Set the next visit', 'News in an hour, the article in a month.', 'plan>front=next visit', 'front ok planned'],
+        ['Ask cheaply', 'If-None-Match: has it changed? 304 means no, and nothing is sent.', 'front>fetch>web>fetch=changed?', 'web ok 304, 0 KB'],
+      ] },
+    ],
+    faults: [
+      { name: 'An endless calendar', steps: [
+        ['Next month, next month ...', 'Each page has a link to the next. It never ends.', 'web>fetch>parse>links=year 9999', 'links wait strange'],
+        ['Limits stop it', 'A maximum per site, a maximum length and depth of address, and many equal texts in a row.', '!links>seen=dropped', 'links ok trap found; front ok goes on'],
+      ] },
+      { name: 'A fetcher crashes', steps: [
+        ['200 addresses were on their way', 'They were lent out and not removed.', '!front>fetch=...', 'fetch down'],
+        ['After a minute they are free again', 'Another fetcher takes over these sites.', '~front>fetch>web=again', 'fetch ok new one; front ok nothing lost'],
+      ] },
+      { name: 'Seen? is lost', steps: [
+        ['The filter is gone', 'Now every link looks new.', '!links>seen=empty', 'seen down'],
+        ['Load the last copy', 'It is saved every hour. What came after is loaded twice at worst.', '', 'seen ok 1 hour old'],
+        ['Nothing breaks', 'Loading a page twice costs a bit of work. That is all.', 'links>seen>front=go on', 'front ok'],
+      ] },
+    ],
+  }),
+  ideas: [['It is a walk through a graph', 'Pages are points and links are arrows. The frontier is the list of what comes next.'], ['Politeness decides the design', 'One line per site and one fetcher per line. So the limit holds without any locks.'], ['Cheap checks first', 'Filter, then Bloom filter, then fingerprint. Loading a page is the most expensive step.'], ['Most of the time is waiting', 'A site answers in half a second. So one machine keeps hundreds of connections open at once.']],
+  hard: sketch({
+    label: 'Choosing the next address to load from three sites',
+    map: ['links line fetch', '. a .', '. b .', '. c .'],
+    tall: ['links . fetch', '. line .', '. a .', '. b .', '. c .'],
+    boxes: { links: 'service:New links', line: ['cells:One line =', 'All addresses in the order they were found.'], fetch: 'service:Fetcher', a: ['cells:Site A =', 'A large shop.'], b: ['cells:Site B =', 'A blog.'], c: ['cells:Site C =', 'A newspaper.'] },
+    wires: 'links-line line-fetch ?links-a ?links-b ?links-c ?a-fetch ?b-fetch ?c-fetch',
+    flows: [
+      { name: 'One line', steps: [
+        ['Links come in groups', 'A page of site A mostly has links to site A.', 'links>line=found', 'line = a1 a2 a3 a4 b1 c1'],
+        ['Take them in order', 'Four requests to A in the same moment.', '!line>fetch=a1 to a4', 'line = !a1 !a2 !a3 !a4 b1 c1; fetch bad A is angry'],
+        ['Or wait between them', 'Then B and C wait as well, though they could be loaded now.', '~line>fetch=a2 ... a3', 'line = ~a2 ~a3 ~a4 b1 c1; fetch wait mostly idle'],
+      ] },
+      { name: 'One per site', steps: [
+        ['Sort by site', 'Each has its own line and its own clock.', 'links>a=a1 to a4 | links>b=b1 | links>c=c1', 'a = a1 a2 a3 a4; b = b1; c = c1; line = '],
+        ['Take one of each', 'All at once, and no site gets more than one.', 'a>fetch=a1 | b>fetch=b1 | c>fetch=c1', 'a = !a1 a2 a3 a4; b = !b1; c = !c1; fetch ok 3 at once'],
+        ['A second later', 'A is due again. With 10,000 sites there is always something to do.', 'a>fetch=a2', 'a = !a2 a3 a4; b = ; c = ; fetch ok always busy'],
+      ] },
+      { name: 'With priority', steps: [
+        ['Not all pages are equal', 'The front page of a newspaper matters more than page 900 of a forum.', '', 'a = a2 a3 a4; c = c1 c2; b = b2; line = '],
+        ['Good ones first', 'Points for how many link to it, how often it changes, and how deep it is.', 'c>fetch=c1 first', 'c = *c1 c2; a = a2 a3 a4; fetch ok best first'],
+        ['Still one per second', 'Priority chooses the site, and the clock of the site still decides when.', 'a>fetch=a2', 'c = c2; a = *a2 a3 a4; fetch ok polite'],
+      ] },
+    ],
+  }),
+  options: [['One line per site, with priority', 'Polite, always busy, best pages first', 'More to manage', 'A crawler for the whole web'], ['One line per site', 'Polite and simple', 'Unimportant pages take the same time', 'Some thousand sites'], ['One line for all', 'Very easy', 'Rude or slow, and there is nothing in between', 'A single site']],
+  pick: 0,
+  apis: [
+    { verb: 'POST', path: '/v1/seeds', title: 'Add first pages', why: 'For people and other systems.', via: ['Link filter', 'Frontier'], ask: `{ "urls": ["https://news.example/"], "priority": "high" }`, get: '202 Accepted', rules: ['Go through the same checks as links that were found.'] },
+    { verb: 'POST', path: '/v1/frontier/lease', title: 'Give me work', why: 'What each fetcher calls.', via: ['Frontier'], ask: `{ "worker": "f-12", "sites": 200 }`, get: `200 OK
+{ "until": "10:01:00", "sites": [{ "host": "shop.example", "urls": ["/tea", "/cups"] }] }`, rules: ['Lent out for one minute. Not finished in time means that someone else gets it.', 'A site is never given to two workers.'] },
+    { verb: 'POST', path: '/v1/pages', title: 'Report a result', why: 'Also for errors.', via: ['Parser', 'Pages'], ask: `{ "url": "https://shop.example/tea", "status": 200, "etag": "x1", "body_key": "2027/01/04/ab12" }`, get: '204 No Content', rules: ['Doing it twice does no harm, because the address is the key.', 'On 429 or 503 the site gets a longer pause.'] },
+  ],
+  tables: [
+    { name: 'urls', cols: [['url_hash', 'bytea', 'PK'], ['host', 'text', 'hosts'], ['url', 'text'], ['next_visit', 'timestamptz'], ['etag', 'text'], ['priority', 'int']], note: 'Split by host, so one machine has everything about a site.' },
+    { name: 'hosts', cols: [['host', 'text', 'PK'], ['robots', 'text'], ['delay_ms', 'int'], ['next_allowed', 'timestamptz'], ['pages', 'int']], note: 'next_allowed is the clock of politeness.' },
+    { name: 'contents', cols: [['fingerprint', 'bigint', 'PK'], ['first_url', 'text'], ['body_key', 'text']], note: 'One text, however many addresses lead to it.' },
+  ],
+  stores: [['Object storage', 'Pages', '20 TB a month, written once and read in one go'], ['RocksDB or Cassandra', 'Addresses and sites', 'Very many small writes, always by site'], ['Memory with copies', 'Bloom filter, front of the lines', 'Hundreds of millions of checks an hour'], ['Kafka', 'Loaded pages', 'Parser, index and others each read it']],
+  pitch: 'It is a walk through a graph with rules. The frontier has one line per site, and each site belongs to one fetcher, so we never visit it more than once a second. Links are brought into one form and checked against a Bloom filter. A fingerprint of the text finds copies. Each address has a next visit that depends on how often it changed. Addresses are lent out, so a crash loses nothing.',
+  tradeoffs: [['A Bloom filter for "seen?"', 'An exact list', 'About 1 in 100 new pages is missed by mistake'], ['Sites belong to one fetcher', 'Any fetcher takes anything', 'A very large site can only be done slowly'], ['Load only HTML', 'Run a real browser', 'Pages that are built by scripts look empty'], ['At least once', 'Exactly once', 'Now and then a page is loaded twice']],
+  how: [
+    ['Start with 20 lines of code', 'A list of addresses and a set of known ones. Load, find links, add the new ones, repeat. It works for one site.'],
+    ['It is slow', 'Loading takes half a second, and the program only waits. So load hundreds at the same time.'],
+    ['Sites complain', 'Give each site its own line and its own clock. One request a second and not more.'],
+    ['The set of known addresses gets too large', '50 billion addresses of 80 bytes would be 4 TB. A Bloom filter needs about 60 GB, split over some machines.'],
+    ['Many addresses show the same thing', 'Bring addresses into one form, and compare fingerprints of the text.'],
+    ['The web changes', 'Come back. Often to pages that change often, rarely to the others.'],
+  ],
+  oops: [
+    ['Forgetting politeness', 'Name robots.txt and the pause between requests in the first minutes. It shapes the whole design.'],
+    ['Walking deep into one site first', 'You end up in a calendar in the year 9999. Go wide, and set limits for each site.'],
+    ['Looking up the address (DNS) for each page', 'That can take longer than the page. Keep the answers for a while.'],
+  ],
+  quiz: [
+    ['How do you make sure that a site gets only one request a second?', ['One line per site, handled by one fetcher', 'A very slow network', 'By asking the site each time'], 'With one owner there is nothing to agree on.'],
+    ['The Bloom filter says "seen", but that is wrong. What happens?', ['A page is missed, which we accept', 'The crawler crashes', 'The page is loaded twice'], 'A few missed pages are a fair price for 60 GB instead of 4 TB.'],
+    ['A fetcher crashes with 200 addresses. What happens to them?', ['Their time runs out and another one gets them', 'They are lost', 'A person must add them again'], 'They were lent out and never removed.'],
+  ],
+  remember: ['One line and one clock for each site.', 'Cheap checks before expensive loading.', 'Lend out work, so a crash loses nothing.'],
+  questions: [
+    ['How many machines do you need?', '400 pages a second x 100 KB = 40 MB a second, about 320 Mbit. If a page takes 1 second, 400 are loading at any time. That is little for one machine. In practice you take 5 to 10, for reading the pages, for peaks and for safety.'],
+    ['How do you find texts that are nearly the same?', 'With SimHash or MinHash: similar texts give similar fingerprints. If two differ in only a few bits, treat them as copies. That finds the same article with another advert.'],
+    ['What is in robots.txt?', 'Which parts a crawler should not visit, sometimes how long to wait, and where the list of pages (sitemap) is. It is a request and not a lock, and good crawlers obey it.'],
+    ['How do you handle pages built with JavaScript?', 'Load them normally first. If there is hardly any text, put them in a second, much smaller line that uses a real browser. That costs perhaps 50 times more.'],
+    ['How do you notice that something is wrong?', 'Watch pages per second, share of errors by site, share of new links, and the age of important pages. If new links suddenly reach 100%, the filter is broken or you are in a trap.'],
+  ],
+  more: ['bloom-filter', 'queues', 'rate-limiting', 'search-index'],
+});
