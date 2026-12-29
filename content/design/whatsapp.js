@@ -129,6 +129,25 @@ lesson({
   stores: [['Cassandra or ScyllaDB', 'Messages', 'Very many writes, always read by chat and number'], ['Redis', 'Which server a user is on', 'Changes all the time and can be rebuilt'], ['Postgres', 'Users, groups, members', 'Small, connected, and must be right'], ['Object storage', 'Encrypted files', 'Large and cheap']],
   pitch: 'Phones keep a WebSocket open to a connection server, and a map tells us who is where. A message is saved under its chat with the next number before the sender gets a tick. Then we deliver it, or send a push if the phone is asleep. On reconnect the phone says the last number it has and gets the rest. The message id from the phone makes retries safe.',
   tradeoffs: [['Order per chat', 'Order across all chats', 'Two chats may show messages in a different order of arrival'], ['Save, then tick', 'Tick at once', 'A few milliseconds more'], ['End to end encryption', 'Search and backup on the server', 'The phones must do that work'], ['Saved once per group', 'A copy for each member', 'Reading needs the group list']],
+  how: [
+    ['Start with one server', 'Both phones hold an open connection to it. Asha sends, the server passes it on to Ben. A nice demo in 50 lines.'],
+    ['Ben is offline', 'So save every message before you do anything else. When he comes back, he gets what he missed.'],
+    ['What did he miss?', 'Give each message a number inside its chat. "I have up to 57" is all the phone must say.'],
+    ['The reply gets lost and the phone sends again', 'The phone gives each message its own id. The server sees the known id and does not save a copy.'],
+    ['One server cannot hold millions of connections', 'Add connection servers. A map in Redis says which one holds Ben. Messages travel to it through a queue.'],
+    ['Phones sleep', 'Wake them with a push from Apple or Google, without the text, because the server cannot read it.'],
+  ],
+  oops: [
+    ['Showing "sent" before it is saved', 'One tick is a promise. Save first, then tick.'],
+    ['Sorting by the clock of the phone', 'Phone clocks are wrong. Use the number that the server gives inside the chat.'],
+    ['Saving one copy per member in large groups', 'Save it once under the group and let each member remember how far they have read.'],
+  ],
+  quiz: [
+    ['When may the first tick appear?', ['When the message is saved on the server', 'When Ben has read it', 'When Asha presses send'], 'From then on it cannot be lost.'],
+    ['Ben has up to number 57 and the chat is at 60. What does he get?', ['58, 59 and 60', 'All 60', 'Only 60'], 'One number is enough to fill the gap.'],
+    ['A connection server dies. Which messages are lost?', ['None, they were saved first', 'All of the last hour', 'Those of offline users'], 'It only held connections. Phones connect to another and ask again.'],
+  ],
+  remember: ['Save, tick, then deliver.', 'A number per chat gives order and shows gaps.', 'The id from the phone makes retries safe.'],
   questions: [
     ['Who gives out the numbers?', 'All messages of one chat go to the same partition, and one owner there counts up. Another way is a conditional write: save as 58 only if 58 does not exist.'],
     ['How do you show "online" and "typing"?', 'These may be lost. Send them straight to people who have the chat open, never save them, and let them end by themselves after a few seconds.'],
