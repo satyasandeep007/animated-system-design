@@ -1,0 +1,81 @@
+lesson({
+  id: 'multi-region', title: 'Regions and disaster recovery', line: 'A whole data centre goes dark. What now?',
+  idea: 'Run in more than one place. Then decide how much data you may lose and how long you may be down.',
+  stage: sketch({
+    label: 'Two regions with a copy of the data in each',
+    map: ['asha dns ben', 'mumbai . paris', 'db1 . db2'],
+    tall: ['asha . ben', '. dns .', 'mumbai . paris', 'db1 . db2'],
+    boxes: { asha: 'client:Asha, India', ben: 'client:Ben, France', dns: ['edge:Global routing', 'Sends each person to a good region.'], mumbai: ['service:Mumbai', 'A full copy of the app.'], paris: ['service:Paris', 'Another full copy.'], db1: ['store:DB Mumbai', 'Takes the writes in the first two stories.'], db2: ['store:DB Paris', 'Follows, about 100 ms or more behind.'] },
+    wires: 'asha-dns ben-dns dns-mumbai dns-paris mumbai-db1 paris-db2 db1-db2',
+    flows: [
+      { name: 'One leads', steps: [
+        ['Asha is near Mumbai', 'She is sent there and her order is saved there.', 'asha>dns>mumbai>db1=order', 'db1 ok saved'],
+        ['The copy follows', 'Over the ocean, a moment later.', 'db1>db2=copy', 'db2 ok 100 ms behind'],
+        ['Ben reads in Paris', 'Fast, because the copy is near him.', 'ben>dns>paris>db2=read', 'db2 ok 10 ms'],
+      ] },
+      { name: 'Mumbai goes dark', steps: [
+        ['No more power', 'The last few orders were not copied yet.', '!asha>dns>mumbai=no answer', 'mumbai down; db1 down'],
+        ['Decide to switch', 'Several checks from several places agree. Now Paris becomes the leader.', '', 'db2 wait becomes leader; dns wait switching'],
+        ['Everyone goes to Paris', 'Slower for Asha, but it works.', '~asha>dns>paris>db2=order', 'db2 ok leader; asha ok 150 ms'],
+        ['What was lost?', 'The orders of the last moment before the crash. They are found when Mumbai comes back, and joined by hand or by a job.', '', 'db1 bad 40 orders'],
+      ] },
+      { name: 'Both take writes', steps: [
+        ['Each writes nearby', 'Fast for both.', 'asha>dns>mumbai>db1=name: Asha K | ben>dns>paris>db2=cart: tea', 'db1 ok; db2 ok'],
+        ['Both change the same thing', 'At the same moment, on two continents.', 'mumbai>db1=price 90 | paris>db2=price 95', 'db1 wait price 90; db2 wait price 95'],
+        ['Which one is right?', 'Now you need a rule. Better: give each piece of data one home region.', '!db1>db2=90 or 95?', 'db1 bad conflict; db2 bad conflict'],
+      ] },
+    ],
+  }),
+  points: [
+    ['RPO: how much may be lost', 'The time between the last copy and the crash. With a copy that is 1 second behind you lose up to 1 second.'],
+    ['RTO: how long may it take', 'From the crash until it works again.'],
+    ['Zones first', 'Several data centres in one city are 1 to 2 ms apart, so copies can be exact. That covers most failures.'],
+    ['Practise it', 'A switch that was never tried will not work on the bad day.'],
+  ],
+  use: ['Zones: every serious product', 'A second region for backups: also nearly always', 'Several active regions: people around the world, or very strict goals'],
+  avoid: ['Two active regions "to be safe", without a plan for conflicts', 'Backups that nobody ever restored'],
+  say: 'I run in three zones of one region, which covers the usual failures without losing data. A second region holds a copy that is about a second behind. If the first is gone, we switch in about ten minutes and may lose a second of data. Users with strict privacy laws keep their data in a home region.',
+  story: [
+    ['🔑', 'The spare key', 'You have one at the neighbour. If you lose yours, you are back in within five minutes.'],
+    ['📷', 'Photos at the parents', 'Once a month you take a copy there. If your flat burns down, you lose at most one month.'],
+    ['🏠🏠', 'Two homes', 'You could also live in two places at once. Comfortable, but where is the blue jacket now?'],
+  ],
+  link: 'Five minutes is the RTO, one month is the RPO, and the blue jacket is a conflict between two active regions.',
+  why: 'Machines break daily, a data centre now and then, and a whole region rarely, but it does happen. For small failures you have copies next door. For the large ones you need a copy far away. And far away means slow, so you must choose between waiting, losing a little and dealing with conflicts.',
+  how: [
+    ['Write down the two numbers', 'Ask the business: how many minutes of data may we lose, and how long may we be down? A bank and a blog give different answers.'],
+    ['Backups', 'Cheapest. Lose hours, be down for hours.'],
+    ['Pilot light', 'The data is copied all the time, but the servers are off. Down for some tens of minutes.'],
+    ['Warm standby', 'A small copy is running and only has to grow. Down for minutes.'],
+    ['Active in both', 'Down for seconds. The most expensive and the hardest, because of conflicts.'],
+    ['Send people to the right place', 'With DNS (slow to change) or with one address that leads to the nearest place (anycast).'],
+  ],
+  example: ['Why not wait for the far copy?', ['Mumbai to Paris and back: about 120 ms.', 'A checkout with 5 writes, one after the other: 600 ms more.', 'So most people copy later and accept a loss of about a second.', '200 orders a second x 1 s = up to 200 orders to repair by hand.', 'For a ledger of money you may still choose to wait.']],
+  real: [
+    ['Cloud zones', 'Three zones for each region are the normal case.'],
+    ['Spanner, CockroachDB', 'Databases that agree across regions. Correct, and writes are slower.'],
+    ['Netflix', 'Switches off a whole region now and then to see that it works.'],
+  ],
+  words: [
+    ['Region and zone', 'A region is an area, such as Mumbai. A zone is one of its separate data centres.'],
+    ['RPO', 'How much data you may lose, measured in time.'],
+    ['RTO', 'How long you may be down.'],
+    ['Active-active', 'Several regions take writes at the same time.'],
+  ],
+  oops: [
+    ['"We have replicas, so we need no backups"', 'A wrong DELETE is copied everywhere within a second. Keep backups and restore one regularly.'],
+    ['Mixing up RPO and RTO', 'P for point: back to which point in time. T for time: how long it takes.'],
+  ],
+  quiz: [
+    ['A backup runs every 24 hours. What is the worst loss?', ['24 hours of data', 'Nothing', '1 hour'], 'If it crashes just before the next backup, a full day is gone.'],
+    ['Why can zones be copied exactly, but regions hardly?', ['Zones are 1 ms apart, regions 100 ms or more', 'Regions have other databases', 'Zones share a disk'], 'Waiting 1 ms on each write is fine. Waiting 100 ms is not.'],
+    ['Two active regions, one user. How do you avoid conflicts?', ['Give each user a home region for writes', 'Hope that it is rare', 'Switch off the copies'], 'One place decides for each piece of data.'],
+  ],
+  remember: ['RPO: how much is lost. RTO: how long it takes.', 'First zones, then regions.', 'Try out the switch and the backup.'],
+  questions: [
+    ['Who decides to switch to the other region?', 'Often a person, helped by one button that does everything. A wrong automatic switch can do more harm than ten minutes of waiting. Very strict systems do it by themselves, with a majority vote.'],
+    ['How do you go back afterwards?', 'The old region first becomes a follower and catches up. Data that was never copied is compared and joined. Then switch back at a quiet hour, as a planned step.'],
+    ['What about laws on where data may live?', 'Keep the data of these users only in their region, also backups and logs. Then a home region per user is not only fast but required.'],
+  ],
+  more: ['replication', 'consistency', 'cap', 'netflix'],
+});
