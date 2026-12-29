@@ -174,5 +174,11 @@ lesson({
     ['How do you find copied videos?', 'Make a fingerprint of picture and sound for each upload and compare it with those of known owners, before the video is shown.'],
     ['How is live video different?', 'There is no time to encode in advance. Pieces are made shorter, sent as soon as they are ready, and viewers are kept only a few seconds behind.'],
   ],
+  pushback: [
+    ['Uploads grow 10 times. What breaks first?', 'Transcoding, the heaviest work. Cut each video into pieces and transcode them side by side, put the pieces on a queue with priorities, and do short or popular videos first. Make rare sizes only for videos people actually watch.'],
+    ['A transcoding worker dies halfway. What happens?', 'Each piece is a job with a lease. When the lease ends, another worker takes it. A piece always gives the same output, so doing it twice is safe. The video goes public only when every piece is done.'],
+    ['How do you cut the CDN bill?', 'Most views go to a small share of videos. Keep the popular ones close to users and serve the long tail from fewer places. Better encoding gives a smaller file for the same picture, which saves on every view. Caches placed inside internet providers save even more.'],
+    ['How do you release a new player or codec safely?', 'To a small share of devices first. Compare start time, rebuffering and quality between the two groups, and keep the old format for devices that cannot play the new one.'],
+  ],
   more: ['object-storage', 'cdn', 'queues', 'netflix'],
 });

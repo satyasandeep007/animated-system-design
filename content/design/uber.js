@@ -177,5 +177,11 @@ lesson({
     ['Why not Kafka for finding drivers?', 'A log is good for history and for passing on events. To ask "who is near here now" you need an index by place.'],
     ['How do you test a new matching rule?', 'Replay old requests against it, then use it in one city or for a few hours at a time, and compare waiting times and cancellations.'],
   ],
+  pushback: [
+    ['New Year\'s Eve brings 10 times the ride requests in one city. What breaks?', 'Location writes and matching in the busiest map squares. Split hot squares into smaller ones, let drivers on a trip send their position less often, and queue requests per square so matching works through them in order instead of all fighting for the same drivers.'],
+    ['One region goes down. Can people still take rides?', 'Trips in progress must finish. Keep trip state in a store copied to a second region, and let the apps keep the trip on the phone and send it again later. New requests can move to the other region, because driver positions are rebuilt from new pings within seconds.'],
+    ['The payment at the end of a trip sometimes fails. How do you design for that?', 'Hold the expected amount on the card when the trip starts, take the real amount at the end with the trip id as the idempotency key, and if it fails, keep the trip finished and retry later. The rider owes money, but the driver is paid either way.'],
+    ['Which numbers do you alert on?', 'Time from request to match, the share of requests with no driver, and how old driver positions are. If positions get older than a few seconds, matching works with a wrong map even though nothing is down.'],
+  ],
   more: ['geo-index', 'realtime', 'distributed-locks', 'elevator'],
 });

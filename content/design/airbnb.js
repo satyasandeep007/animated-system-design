@@ -271,6 +271,12 @@ COMMIT;` } },
         ['Clean up', 'If nobody pays, a job opens the nights again.', 'clean'],
       ],
     },
+    pushback: [
+      ['Bookings grow 10 times. What do you shard by?', 'By home id. All nights of one home then live on one shard, so a booking locks rows in one place and never needs a transaction across shards. A page that lists all bookings of one guest reads from a copy built from events.'],
+      ['How do you move from one booking database to shards without downtime?', 'Copy existing homes to the new shards, write new bookings to both, and compare. Then move homes a few at a time, each with a short write pause for that home only. Keep the old database as the way back until the counts match for a week.'],
+      ['Hosts also list on other sites and get double booked. What do you do?', 'Other sites share calendars as files that are polled, so there is always a gap. Poll busy homes more often, block nights at once when our own booking is made, and when a clash still happens, have a clear rule and pay for the guest to stay elsewhere. Count how often it happens per 10,000 bookings.'],
+      ['Which team owns which part?', 'Search owns the index and may be a few seconds behind. Booking owns the night rows and is the only one that says yes. Payments owns money. They talk through events and one booking API, so each team can release on its own day.'],
+    ],
     tabs: [
       { id: 'overview', name: 'Overview', blocks: [
         { type: 'hero', src: '../../content/design/airbnb.svg', alt: 'Two travellers want the same home for the same three nights. One gets the nights and walks in. The other is offered the home next door.' },

@@ -157,5 +157,11 @@ lesson({
     ['How do you handle a folder with 100,000 files?', 'Load the list in pages and show files as names first. Load the bytes only when someone opens a file.'],
     ['How would two people write in one document at the same time?', 'That is another design: the document is not a file but a stream of small changes, joined with OT or CRDT. Say that you would build it as its own service.'],
   ],
+  pushback: [
+    ['Storage grows 10 times. What costs the most?', 'The bytes. Split files into blocks, keep each block only once across all users, and move blocks nobody has opened for months to a cheaper storage class.'],
+    ['A user deletes a whole folder by mistake. How do you help?', 'Never delete at once. Move it to a trash for 30 days and keep old versions of files. Restoring is then a change in the metadata, not a copy of the data.'],
+    ['The region with the metadata goes down. Can users still work?', 'They keep working offline on their devices. Sync waits until the metadata fails over to its copy in another region. Blocks are copied across regions, so no data is lost.'],
+    ['How do you keep company files safe?', 'Encrypt blocks with a key per customer kept in a key service, check sharing rights on every request, keep an audit log of who opened and shared what, and let admins block sharing outside the company.'],
+  ],
   more: ['object-storage', 'realtime', 'youtube', 'file-system'],
 });

@@ -162,5 +162,11 @@ Cache-Control: private, max-age=0`, rules: ['404 for an unknown code, 410 for on
     ['How do you delete expired links?', 'Check the date on every read, and let the store remove old rows by itself with a time to live. Do not hand a code out again.'],
     ['How do you run in several regions?', 'Give each region its own number ranges and copy the links everywhere. A new link may take a second to work on the other side of the world.'],
   ],
+  pushback: [
+    ['Traffic is 10 times bigger. What breaks first?', 'Reads, not writes. At 100,000 redirects a second the database suffers first, so hot codes must come from the cache and from the memory of each redirect server. Writes are still small, so number ranges and one database for writes last a long time.'],
+    ['Your whole cache cluster is lost. What happens?', 'Every redirect hits the database at once and it falls over. Let only one request per code through to the database, keep a small cache inside each server, and answer 503 for cold codes before you lose everything. Warm a new cache with the most clicked codes before you send traffic to it.'],
+    ['Marketing wants click counts per link, live. How do you add that without slowing redirects?', 'Never write to a database on the redirect path. Put a click event on a log such as Kafka and answer at once. A stream job adds up counts per minute for reports. Counts may be seconds late, and after a crash a click may count twice, which is fine for a report.'],
+    ['Which numbers do you promise and watch?', 'Redirect latency at p99 and errors, against a goal such as 99.95% under 50 ms. The cache hit rate, because a drop means the database is next. And how fast the number ranges are used, so they never run out by surprise.'],
+  ],
   more: ['unique-ids', 'caching', 'bloom-filter', 'rate-limiting'],
 });

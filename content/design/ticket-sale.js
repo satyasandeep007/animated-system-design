@@ -170,5 +170,11 @@ Idempotency-Key: 5f1c...
     ['How do you stop bots?', 'You cannot stop them all, but you can take away the gain: a shuffled start, a limit per account and card, names on tickets, and checks for strange behaviour while people wait.'],
     ['What do you watch on the day?', 'Holds per second, share of holds that get paid, waiting time, payment errors, and one alarm above all: seats sold more than once must be zero.'],
   ],
+  pushback: [
+    ['The sale is 10 times bigger than planned. What breaks?', 'The waiting room is built for this, so the risk moves to the edge: the CDN, login and the queue itself. Make the waiting room a static page with a signed token, and let the backend admit a fixed number per second whatever the crowd.'],
+    ['Bots buy half the tickets. What do you do?', 'Limits per account and per card, a check when people join the queue, a cap on tickets per person, and tickets in the name of a person. Measure the share of buyers that look automated after every sale.'],
+    ['The seat database fails during the sale. What happens?', 'Stop admitting people, so nobody holds a seat that cannot be saved. Fail over to the standby with no lost writes, which is why the seat store has a synchronous copy. Holds that ran out during the break are free again because of their end time.'],
+    ['How do you test this before the big day?', 'A load test against a copy of production with the real number of users, including the waiting room and a fake payment company. Then a game day where you switch off a database or a zone while the test runs.'],
+  ],
   more: ['movie-tickets', 'airbnb', 'transactions', 'rate-limiting'],
 });

@@ -55,7 +55,7 @@ if (import.meta.filename === process.argv[1]) {
   for (const { track, group, id } of all) {
     const L = load(track, id);
     items[id] = { id, track, group, title: L.title, line: L.line, mini: small(L) };
-    const asked = L.questions || (L.tabs || []).flatMap(t => t.blocks).filter(b => b.type === 'questions').flatMap(b => b.items);
+    const asked = [...(L.questions || (L.tabs || []).flatMap(t => t.blocks).filter(b => b.type === 'questions').flatMap(b => b.items)), ...(L.pushback || [])];
     (L.words || []).forEach(([w, m]) => words.push([id, w, m]));
     asked.forEach(([q, a]) => questions.push([id, q, a]));
     const js = scripts(L);

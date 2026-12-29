@@ -47,7 +47,7 @@ You do not need to know any of it before you start. There is no account and noth
 | 🎯 **Here to practise** | The [question bank](https://satyasandeep007.github.io/system-design/#questions). Answer aloud first, then check |
 | 🔎 **Stuck on a word** | The [dictionary](https://satyasandeep007.github.io/system-design/#words) |
 
-### Four learning paths
+### Five learning paths
 
 Go from left to right and stop whenever you like.
 
@@ -59,6 +59,9 @@ Go from left to right and stop whenever you like.
 
 **LLD round soon.** Classes, patterns and working code.<br>
 [How to run an LLD interview](https://satyasandeep007.github.io/system-design/guides/lld-interview/) → [Class diagrams](https://satyasandeep007.github.io/system-design/lld/class-relations/) → [Single responsibility](https://satyasandeep007.github.io/system-design/lld/single-responsibility/) → [Dependency inversion](https://satyasandeep007.github.io/system-design/lld/dependency-inversion/) → [Strategy](https://satyasandeep007.github.io/system-design/lld/strategy/) → [State](https://satyasandeep007.github.io/system-design/lld/state/) → [Observer](https://satyasandeep007.github.io/system-design/lld/observer/) → [Factory](https://satyasandeep007.github.io/system-design/lld/factory/) → [LRU cache](https://satyasandeep007.github.io/system-design/code/lru-cache/) → [Parking lot](https://satyasandeep007.github.io/system-design/code/parking-lot/) → [Splitwise](https://satyasandeep007.github.io/system-design/code/splitwise/)
+
+**SDE3 and tech lead.** Run it, change it safely and defend every choice.<br>
+[How to run an HLD interview](https://satyasandeep007.github.io/system-design/guides/hld-interview/) → [Rough numbers](https://satyasandeep007.github.io/system-design/guides/estimation/) → [Transactions and locks](https://satyasandeep007.github.io/system-design/concepts/transactions/) → [Consistency models](https://satyasandeep007.github.io/system-design/concepts/consistency/) → [Idempotency](https://satyasandeep007.github.io/system-design/concepts/idempotency/) → [Outbox pattern](https://satyasandeep007.github.io/system-design/concepts/outbox/) → [Saga pattern](https://satyasandeep007.github.io/system-design/concepts/saga/) → [Circuit breaker and retries](https://satyasandeep007.github.io/system-design/concepts/circuit-breaker/) → [Observability](https://satyasandeep007.github.io/system-design/concepts/observability/) → [Safe releases](https://satyasandeep007.github.io/system-design/concepts/deployments/) → [Regions and disaster recovery](https://satyasandeep007.github.io/system-design/concepts/multi-region/) → [Payment system](https://satyasandeep007.github.io/system-design/design/payments/) → [Notification system](https://satyasandeep007.github.io/system-design/design/notifications/) → [A sample interview](https://satyasandeep007.github.io/system-design/guides/mock-interview/)
 
 **Money and correctness.** Never lose it, never do it twice.<br>
 [Transactions and locks](https://satyasandeep007.github.io/system-design/concepts/transactions/) → [Idempotency](https://satyasandeep007.github.io/system-design/concepts/idempotency/) → [Outbox pattern](https://satyasandeep007.github.io/system-design/concepts/outbox/) → [Saga pattern](https://satyasandeep007.github.io/system-design/concepts/saga/) → [Distributed locks](https://satyasandeep007.github.io/system-design/concepts/distributed-locks/) → [Encryption and hashing](https://satyasandeep007.github.io/system-design/concepts/encryption/) → [Ticket sale](https://satyasandeep007.github.io/system-design/design/ticket-sale/) → [Payment system](https://satyasandeep007.github.io/system-design/design/payments/)
@@ -92,7 +95,7 @@ The [full plan](https://satyasandeep007.github.io/system-design/guides/study-pla
 | --- | --- | --- |
 | [**Guides**](https://satyasandeep007.github.io/system-design/#guides) | How to run the interview, size a system and pick a database | Short reads to use before and between the lessons |
 | [**HLD concepts**](https://satyasandeep007.github.io/system-design/#concepts) | The building blocks of large systems | A story, an animation, an example with numbers, when to use it, what to say, a quiz |
-| [**HLD problems**](https://satyasandeep007.github.io/system-design/#design) | Whole systems, each built around its hardest part | A whiteboard, scope, architecture, APIs, data, failures, interview questions |
+| [**HLD problems**](https://satyasandeep007.github.io/system-design/#design) | Whole systems, each built around its hardest part | A timed "try it first" tab with a self-score, a whiteboard, scope, architecture, APIs, data, failures, interview questions and senior pushback questions |
 | [**LLD concepts**](https://satyasandeep007.github.io/system-design/#lld) | Clean classes, SOLID and design patterns | The same as an HLD concept, plus code that runs |
 | [**LLD problems**](https://satyasandeep007.github.io/system-design/#code) | Class design problems from start to finish | Requirements, the thinking, the classes, the solution coded live in JavaScript or TypeScript, follow-up questions |
 

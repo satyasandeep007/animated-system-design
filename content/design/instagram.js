@@ -175,5 +175,11 @@ lesson({
     ['How do stories disappear after 24 hours?', 'Save the end time and check it on every read. The store removes old rows by itself later.'],
     ['How do you stop fake likes?', 'Rate limits, patterns across accounts and devices, and a slow job that removes them. The count follows, because it comes from the rows.'],
   ],
+  pushback: [
+    ['Uploads grow 10 times. What costs the most money?', 'Storage and network for photos, not servers. Keep only the sizes you need, move old photos to cheaper storage classes, and serve almost everything from the CDN. One percent more CDN hits saves more than any database tuning.'],
+    ['A bad release makes the feed empty for 5% of users. How do you notice and stop it?', 'Watch the share of feeds that come back empty, not only errors, because an empty feed is still a 200. Release to 1% first, compare it with the rest, and turn it off with a flag. Alert on the difference between the groups.'],
+    ['How do you delete a user and all their photos, as the law asks?', 'Hide the account at once. Then a job removes their photos from storage and the CDN, their rows, and their ids from other feeds and caches. Keep a record that the deletion happened, without the data. Backups expire on their own schedule, and you say how long that is.'],
+    ['How would you split this into teams?', 'Upload and media, feed, social graph, and ranking. Each owns its data and talks through events such as "photo posted" and "user followed". The feed team does not read the graph database directly. It listens to events and keeps its own copy.'],
+  ],
   more: ['object-storage', 'twitter', 'caching', 'cache-writes'],
 });
