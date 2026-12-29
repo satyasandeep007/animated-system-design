@@ -39,14 +39,14 @@ const makers: Record<string, () => Sender> = {
   sms: () => new SmsSender(),
 };
 // The only place that knows the classes.
-function makeSender(channel: string): Sender {
+function createSender(channel: string): Sender {
   const make = makers[channel];
   if (!make) throw new Error('Unknown channel: ' + channel);
   return make();
 }
 
-console.log(makeSender('sms').send('Your order is here'));
-try { makeSender('pigeon'); } catch (e) { console.log((e as Error).message); }`, out: `sms: Your order is here
+console.log(createSender('sms').send('Your order is here'));
+try { createSender('pigeon'); } catch (e) { console.log((e as Error).message); }`, out: `sms: Your order is here
 Unknown channel: pigeon` },
   story: [
     ['🍕📞', 'Ordering a pizza', 'You say "a Margherita, please". You do not say how to make the dough.'],

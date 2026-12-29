@@ -37,7 +37,7 @@ lesson({
   avoid: ['A default timeout of a minute, or none', 'Retrying a payment with no idempotency key', 'A fallback that nobody has ever tested'],
   say: 'Each outside call has a timeout, at most two retries with random backoff, and a circuit breaker. If suggestions are down, the page loads without them. For payments there is no fallback, so we show a clear "pending" state.',
   code: { title: 'The three states', text: `// Stops calling a service that is broken, and tries again later.
-class Breaker {
+class CircuitBreaker {
   private failures = 0;
   private openUntil = 0;
   constructor(private limit: number, private restMs: number) {}
@@ -56,7 +56,7 @@ class Breaker {
   }
 }
 
-const breaker = new Breaker(2, 1000);
+const breaker = new CircuitBreaker(2, 1000);
 let calls = 0;
 // A service that always fails, and counts how often it was really called.
 const broken = () => { calls++; throw new Error('down'); };

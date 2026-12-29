@@ -40,7 +40,7 @@ const hash = (s: string) => {
 };
 
 // Servers and keys on one circle. A key belongs to the next server.
-class Ring {
+class HashRing {
   private points: [number, string][] = [];
 
   // Each server gets 200 places, so the load is even.
@@ -55,7 +55,7 @@ class Ring {
   }
 }
 
-const ring = new Ring();
+const ring = new HashRing();
 ['A', 'B', 'C'].forEach(s => ring.add(s));
 const keys = Array.from({ length: 10000 }, (_, i) => 'user' + i);
 const before = keys.map(k => ring.find(k));

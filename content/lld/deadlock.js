@@ -40,7 +40,7 @@ lesson({
 class Lock {
   private last: Promise<void> = Promise.resolve();
   // Wait for your turn. You get a function that opens the lock again.
-  take(): Promise<() => void> {
+  acquire(): Promise<() => void> {
     let free!: () => void;
     const mine = new Promise<void>(done => { free = done; });
     const ready = this.last.then(() => free);
@@ -55,12 +55,12 @@ class Account { lock = new Lock(); constructor(public id: number, public cents: 
 // Always lock the smaller id first, so two transfers can never wait for each other.
 async function transfer(from: Account, to: Account, cents: number) {
   const [first, second] = from.id < to.id ? [from, to] : [to, from];   // the whole trick
-  const free1 = await first.lock.take();
-  const free2 = await second.lock.take();
+  const release1 = await first.lock.acquire();
+  const release2 = await second.lock.acquire();
   try {
     if (from.cents < cents) throw new Error('not enough money');
     from.cents -= cents; to.cents += cents;
-  } finally { free2(); free1(); }
+  } finally { release2(); release1(); }
 }
 
 const a = new Account(1, 1000), b = new Account(2, 1000);

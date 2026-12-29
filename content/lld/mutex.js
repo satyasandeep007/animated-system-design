@@ -45,7 +45,7 @@ async function unsafe(amount: number) {
 class Mutex {
   private last: Promise<void> = Promise.resolve();
   // Start when the job before is finished.
-  run<T>(work: () => Promise<T>): Promise<T> {
+  runExclusive<T>(work: () => Promise<T>): Promise<T> {
     const result = this.last.then(work);
     this.last = result.then(() => {}, () => {}); // also go on after an error
     return result;
@@ -58,7 +58,7 @@ async function demo() {
   console.log('unsafe:', balance, '(should be 20)');
   balance = 100;
   const m = new Mutex();
-  await Promise.all([m.run(() => unsafe(30)), m.run(() => unsafe(50))]);
+  await Promise.all([m.runExclusive(() => unsafe(30)), m.runExclusive(() => unsafe(50))]);
   console.log('with a mutex:', balance);
 }
 demo();`, out: `unsafe: 50 (should be 20)

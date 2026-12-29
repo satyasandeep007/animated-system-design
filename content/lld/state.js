@@ -45,7 +45,7 @@ const moves: Record<Status, Partial<Record<string, Status>>> = {
 class Order {
   status: Status = 'placed';
   // Not in the table means not allowed. There is no long if.
-  do(action: string) {
+  handle(action: string) {
     const next = moves[this.status][action];
     if (!next) throw new Error('Cannot ' + action + ' when ' + this.status);
     this.status = next;
@@ -54,9 +54,9 @@ class Order {
 }
 
 const order = new Order();
-console.log(order.do('pay'));
-console.log(order.do('ship'));
-try { order.do('cancel'); } catch (e) { console.log((e as Error).message); }`, out: `paid
+console.log(order.handle('pay'));
+console.log(order.handle('ship'));
+try { order.handle('cancel'); } catch (e) { console.log((e as Error).message); }`, out: `paid
 shipped
 Cannot cancel when shipped` },
   story: [

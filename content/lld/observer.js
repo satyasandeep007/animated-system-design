@@ -38,7 +38,7 @@ class Subject<T> {
   // Returns a function that ends the subscription.
   subscribe(l: Listener<T>) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
   // Tell everyone. One broken listener must not stop the others.
-  tell(value: T) {
+  notify(value: T) {
     for (const l of [...this.listeners]) {
       try { l(value); } catch (e) { console.log('one listener failed'); }
     }
@@ -50,9 +50,9 @@ const off = price.subscribe(p => console.log('chart', p));
 price.subscribe(() => { throw new Error('bug'); });
 price.subscribe(p => console.log('alert', p));
 
-price.tell(105);
+price.notify(105);
 off();
-price.tell(106);`, out: `chart 105
+price.notify(106);`, out: `chart 105
 one listener failed
 alert 105
 one listener failed
