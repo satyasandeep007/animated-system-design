@@ -15,7 +15,7 @@ export const tracks = {
   } },
   design: { name: 'HLD problems', line: 'Whole systems, each built around its hardest part', groups: {
     'Classic systems': ['url-shortener', 'airbnb', 'uber', 'whatsapp', 'instagram', 'twitter', 'youtube', 'netflix', 'notifications', 'payments'],
-    'More systems': ['ticket-sale', 'autocomplete', 'file-drive', 'web-crawler'],
+    'More systems': ['ticket-sale', 'autocomplete', 'file-drive', 'web-crawler', 'distributed-rate-limiter', 'job-scheduler'],
     'Money and fintech': ['wallet', 'webhooks', 'crypto-withdrawal'],
   } },
   lld: { name: 'LLD concepts', line: 'Clean classes, SOLID and design patterns', groups: {
@@ -47,8 +47,8 @@ export const study = {
     ['hld-interview', 1], ['web-request', 2], ['protocols', 3], ['latency', 2], ['estimation', 1], ['scaling', 1], ['load-balancing', 1],
     ['proxies', 3], ['api-gateway', 3], ['api-styles', 2], ['pagination', 3], ['caching', 1], ['cache-writes', 2], ['cdn', 2], ['sql-vs-nosql', 1],
     ['indexing', 1], ['url-shortener', 1], ['choosing-a-database', 2], ['transactions', 1], ['replication', 1], ['sharding', 1],
-    ['consistent-hashing', 2], ['consistency', 1], ['cap', 2], ['distributed-locks', 1], ['ticket-sale', 1], ['airbnb', 2], ['queues', 1],
-    ['pub-sub', 1], ['notifications', 2], ['idempotency', 1], ['outbox', 1], ['payments', 1], ['wallet', 1], ['webhooks', 1], ['crypto-withdrawal', 1], ['rate-limiting', 1], ['circuit-breaker', 2],
+    ['consistent-hashing', 2], ['consistency', 1], ['cap', 2], ['distributed-locks', 1], ['job-scheduler', 2], ['ticket-sale', 1], ['airbnb', 2], ['queues', 1],
+    ['pub-sub', 1], ['notifications', 2], ['idempotency', 1], ['outbox', 1], ['payments', 1], ['wallet', 1], ['webhooks', 1], ['crypto-withdrawal', 1], ['rate-limiting', 1], ['distributed-rate-limiter', 1], ['circuit-breaker', 2],
     ['realtime', 2], ['whatsapp', 1], ['cache-stampede', 2], ['twitter', 1], ['unique-ids', 2], ['autocomplete', 2], ['geo-index', 2], ['uber', 2],
     ['object-storage', 3], ['youtube', 2], ['instagram', 3], ['file-drive', 3], ['search-index', 3], ['bloom-filter', 3], ['web-crawler', 3],
     ['netflix', 3], ['authentication', 2], ['encryption', 3], ['saga', 1], ['cqrs', 2], ['stream-processing', 2], ['microservices', 2],
