@@ -121,4 +121,10 @@
 <url><loc>https://satyasandeep007.github.io/system-design/code/rate-limiter/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/code/task-scheduler/</loc></url>
 <url><loc>https://satyasandeep007.github.io/system-design/code/message-broker/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/code/kv-store-ttl/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/code/promise-pool/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/code/retry-timeout/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/code/webhook-deduper/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/code/event-emitter/</loc></url>
+<url><loc>https://satyasandeep007.github.io/system-design/code/debounce-throttle/</loc></url>
 </urlset>
