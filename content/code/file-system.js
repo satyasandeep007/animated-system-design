@@ -1,0 +1,149 @@
+lesson({
+  id: 'file-system', title: 'File system', line: 'Folders in folders, found by a path',
+  idea: 'A tree of folders and files. A path is a list of names, and every command begins by walking down that list.',
+  stage: sketch({
+    label: 'A path being followed through a tree of folders',
+    map: ['user fs path', '. root .', 'docs . pics', 'plan . cat'],
+    tall: ['user . fs', '. path .', '. root .', 'docs . pics', 'plan . cat'],
+    boxes: { user: 'client:You', fs: ['service:FileSystem', 'Takes a path, walks to the right place and does the work.'], path: ['cells:Path =', 'The names, cut at each slash.'], root: ['state:/', 'The root. Every path starts here.'], docs: ['state:docs/', 'A folder: a map from names to entries.'], pics: ['state:pics/', 'Another folder.'], plan: ['store:plan.txt', 'A file with text.'], cat: ['store:cat.jpg', 'A file with 20 bytes.'] },
+    wires: 'user-fs fs-path fs-root root-docs root-pics docs-plan pics-cat',
+    flows: [
+      { name: 'Read a file', steps: [
+        ['read("/docs/plan.txt")', 'Cut the path at the slashes.', 'user>fs>path=read', 'path = docs plan.txt'],
+        ['Start at the root', 'Is there something called "docs"?', 'fs>root>docs=docs?', 'path = *docs plan.txt; docs ok found'],
+        ['One level down', 'Is there something called "plan.txt"?', 'docs>plan=plan.txt?', 'path = docs *plan.txt; plan ok found'],
+        ['Return the text', 'Two steps, however many files there are.', '', 'user ok has the text'],
+      ] },
+      { name: 'A wrong path', steps: [
+        ['read("/docs/cat.jpg")', 'The cat is in another folder.', 'user>fs>path=read', 'path = docs cat.jpg'],
+        ['docs is found', 'So far so good.', 'fs>root>docs=docs?', 'path = *docs cat.jpg; docs ok'],
+        ['There is no cat in here', 'Say exactly which part was not found.', '!docs>plan=cat.jpg?', 'path = docs !cat.jpg; user bad not found'],
+      ] },
+      { name: 'Size of all', steps: [
+        ['size("/")', 'The root asks its children, and they ask theirs.', 'fs>root>docs=size? | root>pics=size?', 'root wait adding'],
+        ['Files know their size', 'This is the composite pattern.', 'docs>plan=size? | pics>cat=size?', 'plan ok 5; cat ok 20'],
+        ['The numbers come back up', '5 + 20.', '', 'docs ok 5; pics ok 20; root ok 25'],
+      ] },
+    ],
+  }),
+  needs: ['Make folders, write and read files by path', 'List a folder in order of names', 'Size of a file or of a whole folder', 'Clear errors: not found, not a folder', 'Find files by a rule'],
+  ask: ['Only absolute paths, or also ".." ?', 'Should missing folders be made on the way?', 'Do we need users and rights?', 'Is it all in memory, or on a disk?'],
+  classes: [
+    ['Entry', 'interface', ['name'], ['size()'], 'What files and folders have in common.'],
+    ['FileNode', 'class', ['text'], ['size()'], 'A leaf.'],
+    ['Folder', 'class', ['children: Map<name, Entry>'], ['size()'], 'A map, so finding a name takes one step.'],
+    ['FileSystem', 'class', ['root'], ['mkdir, write, read', 'list, size, find'], 'The only class that knows about paths.'],
+  ],
+  why: [
+    ['Composite', 'A folder and a file both answer size(), so adding up a tree needs no special cases.'],
+    ['A map and not a list', 'A folder with 10,000 files still finds a name at once.'],
+    ['One walk() for all', 'Cutting the path and going down is written once. mkdir, read and list all use it.'],
+    ['Search takes a function', 'By name, by size, by both: find() gets a rule. That is a strategy.'],
+  ],
+  code: { text: `interface Entry { name: string; size(): number }
+class FileNode implements Entry {
+  constructor(public name: string, public text = '') {}
+  size() { return this.text.length; }
+}
+class Folder implements Entry {
+  children = new Map<string, Entry>();
+  constructor(public name: string) {}
+  size() { let sum = 0; for (const c of this.children.values()) sum += c.size(); return sum; }
+}
+
+class FileSystem {
+  private root = new Folder('');
+
+  mkdir(path: string) { this.walk(split(path), true); }
+
+  write(path: string, text: string) {
+    const { folder, name } = this.parent(path);
+    const old = folder.children.get(name);
+    if (old instanceof Folder) throw new Error(path + ' is a folder');
+    if (old instanceof FileNode) old.text = text;
+    else folder.children.set(name, new FileNode(name, text));
+  }
+
+  read(path: string) {
+    const { folder, name } = this.parent(path);
+    const file = folder.children.get(name);
+    if (!(file instanceof FileNode)) throw new Error('no such file: ' + name);
+    return file.text;
+  }
+
+  list(path: string) {
+    return [...this.walk(split(path)).children.values()]
+      .map(e => e instanceof Folder ? e.name + '/' : e.name).sort();
+  }
+
+  size(path: string) { return this.walk(split(path)).size(); }
+
+  *find(rule: (f: FileNode) => boolean, at: Folder = this.root, path = ''): Generator<string> {
+    for (const e of at.children.values()) {
+      if (e instanceof Folder) yield* this.find(rule, e, path + '/' + e.name);
+      else if (e instanceof FileNode && rule(e)) yield path + '/' + e.name;
+    }
+  }
+
+  private parent(path: string) {
+    const parts = split(path), name = parts.pop();
+    if (!name) throw new Error('a name is needed');
+    return { folder: this.walk(parts), name };
+  }
+
+  private walk(parts: string[], create = false): Folder {
+    let here = this.root;
+    for (const part of parts) {
+      let next = here.children.get(part);
+      if (!next && create) here.children.set(part, next = new Folder(part));
+      if (!next) throw new Error('not found: ' + part);
+      if (!(next instanceof Folder)) throw new Error('not a folder: ' + part);
+      here = next;
+    }
+    return here;
+  }
+}
+const split = (path: string) => path.split('/').filter(Boolean);
+
+const fs = new FileSystem();
+fs.mkdir('/docs/old');
+fs.mkdir('/pics');
+fs.write('/docs/plan.txt', 'hello');
+fs.write('/docs/old/plan.txt', 'hi');
+fs.write('/pics/cat.jpg', 'x'.repeat(20));
+console.log(fs.list('/docs').join(' '), '|', fs.read('/docs/plan.txt'));
+console.log(fs.size('/docs'), fs.size('/'));
+console.log([...fs.find(f => f.name.endsWith('.txt'))].join(' '));
+try { fs.read('/docs/cat.jpg'); } catch (e) { console.log((e as Error).message); }
+try { fs.list('/docs/plan.txt'); } catch (e) { console.log((e as Error).message); }`, out: `old/ plan.txt | hello
+7 27
+/docs/old/plan.txt /docs/plan.txt
+no such file: cat.jpg
+not a folder: plan.txt` },
+  how: [
+    ['Draw a small tree', 'Root, two folders, two files. Then follow /docs/plan.txt with your finger. You have just found the main method.'],
+    ['See what is the same', 'Files and folders have a name and a size. Only folders have children. That is the composite pattern.'],
+    ['Choose how to keep the children', 'A list means searching. A map from name to entry finds it at once and also stops two equal names.'],
+    ['Write walk() first', 'Cut the path, start at the root, go down name by name. Every other method is short after that.'],
+    ['Do the errors properly', 'Name not found, or a file in the middle of a path. Say which part was wrong.'],
+    ['Extend it', 'Search by name or size: pass in a rule. Rights: check them in walk(), because everyone goes through it.'],
+  ],
+  oops: [
+    ['Storing the full path in each file', 'Then renaming a folder means changing everything under it. Keep only the name, and the place gives the path.'],
+    ['Cutting the path again in each method', 'One walk() for all. Otherwise "//" or a slash at the end works in one place and not in another.'],
+    ['Moving a folder into itself', 'Before a move, check that the target is not inside the folder. Else that part of the tree is lost.'],
+  ],
+  quiz: [
+    ['A folder is renamed. How many files must be changed?', ['None', 'All in it', 'Only the large ones'], 'Files know only their own name.'],
+    ['Why a map for the children?', ['A name is found in one step', 'It is always sorted', 'It takes no memory'], 'With a list you would search through all names.'],
+    ['Which pattern lets size() work on both files and folders?', ['Composite', 'Singleton', 'Observer'], 'A leaf answers itself, and a group asks its children.'],
+  ],
+  remember: ['A tree of maps.', 'One walk() that all commands use.', 'Files know their name and not their path.'],
+  questions: [
+    ['How do you make size() fast for huge folders?', 'Keep a sum in each folder and update all parents when a file changes. Reading is then one step, and writing costs as many steps as the folder is deep.'],
+    ['How would you add ".." and relative paths?', 'Keep a current folder. While cutting the path, ".." removes the last name and "." does nothing. Then walk the clean list from the root.'],
+    ['How would you add links?', 'A Link entry holds a path. walk() follows it, but counts how many it has followed and stops after about 40, or a circle would never end.'],
+    ['How do several threads use it safely?', 'One read-write lock for the tree is a good start. For more speed lock per folder, always from the top down, so there is no deadlock.'],
+  ],
+  more: ['composite', 'iterator', 'strategy', 'object-storage'],
+});
