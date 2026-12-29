@@ -43,7 +43,7 @@ A reader who has never heard of the topic should understand it from your page al
 | `how` | The steps, in order: `[title, text]` | All but guides |
 | `example` | A small calculation or case with real values: `[title, [line, line, line]]` | Concepts |
 | `real` | Where people meet it | Concepts |
-| `words` | New words, each explained in one line. They also go into the dictionary | Concepts |
+| `words` | The usual names for the ideas, each explained in one line. They also go into the dictionary | All but guides |
 | `oops` | What people often say, and what is better | All but guides |
 | `quiz` | `[question, [right answer, wrong, wrong], why]`. The right one comes first, the page mixes them | All but guides |
 | `remember` | Three short lines to take away | All but guides |

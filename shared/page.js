@@ -130,6 +130,7 @@
   const last = l => l.quiz ? [DONE('quiz', 'Quiz', 'Check that it stuck', [{ type: 'test', title: 'Quick quiz', items: l.quiz }, { type: 'keep', name: 'Remember this', items: l.remember }, ...more(l.more)])] : [];
   const grow = l => DONE('build', 'Build it up', 'Start with one server and add only what is needed', [{ type: 'how', title: 'Start small, then fix what breaks', lead: 'This is also a good order for the interview. Each step answers a problem in the step before.', items: l.how }]);
   const slips = l => l.oops ? [{ type: 'oops', title: 'Common mistakes', lead: 'What people often do, and what is better.', items: l.oops }] : [];
+  const terms = l => l.words ? [{ type: 'words', title: 'Words to use', lead: 'These are the names interviewers know. Use them when you explain your design.', items: l.words }] : [];
   const layouts = {
     concepts: l => [DONE('start', 'Start here', '', [
       { type: 'story', title: 'Think of it like this', items: l.story, link: l.link },
@@ -157,9 +158,9 @@
       DONE('classes', 'Classes', '', [{ type: 'classes', title: 'The classes', items: l.classes }, { type: 'cards', title: 'Why this shape', items: l.why }]),
       DONE('live', 'Live coding', '', [{ type: 'live', title: 'Let us write it together', lead: 'This is how it goes in an interview: say what you think, write a small piece, then the next one.', data: { ...l.live, file: l.id + '.ts', out: l.code.out } }]),
       DONE('code', 'Code', '', [{ type: 'code', title: 'The full solution', lead: `Copy it into ${l.id}.ts and run it with: npx tsx ${l.id}.ts`, name: l.id + '.ts', text: l.code.text, out: l.code.out }]),
-      DONE('interview', 'Interview', '', [...slips(l), { type: 'questions', title: 'Follow-up questions', lead: 'Answer out loud before you open one.', items: l.questions }]),
+      DONE('interview', 'Interview', '', [...terms(l), ...slips(l), { type: 'questions', title: 'Follow-up questions', lead: 'Answer out loud before you open one.', items: l.questions }]),
       ...last(l)],
-    design: l => l.tabs ? l.tabs.flatMap(t => t.id === 'overview' ? [t, ...wall(l)] : t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...slips(l)] }] : [t]).concat(last(l)) : [
+    design: l => l.tabs ? l.tabs.flatMap(t => t.id === 'overview' ? [t, ...wall(l)] : t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...terms(l), ...slips(l)] }] : [t]).concat(last(l)) : [
       DONE('overview', 'Overview', '', [{ type: 'stage', title: 'The hard part', lead: l.problem, ...l.hard, flows: l.hard.flows.slice(0, 1) }, { type: 'facts', items: l.facts }, { type: 'contents', title: 'What is in each tab' }]),
       ...wall(l),
       DONE('scope', 'Scope', 'What we build, the targets, and how big it gets', [{ type: 'cards', title: 'What we are building', items: l.needs }, { type: 'table', title: 'What "good" means here', head: ['Quality', 'Target', 'Why'], rows: l.targets }, sizing(l.size)]),
@@ -169,7 +170,7 @@
       DONE('apis', 'APIs', 'Endpoints with requests, responses and rules', [{ type: 'api', title: 'The contract', items: l.apis }]),
       DONE('data', 'Data', 'Tables, and why each store was chosen', [{ type: 'schema', title: 'The tables', tables: l.tables }, { type: 'table', title: 'Which store and why', head: ['Store', 'Holds', 'Why this one'], rows: l.stores }]),
       DONE('failures', 'Failures', 'Break a part and see what people notice', [{ type: 'stage', title: 'Break something', ...l.system, flows: l.system.faults }]),
-      DONE('interview', 'Interview', 'The pitch, the tradeoffs and follow-up questions', [{ type: 'pitch', title: 'The 30-second pitch', text: l.pitch }, { type: 'table', title: 'The tradeoffs to say out loud', head: ['We chose', 'Instead of', 'And we accept'], rows: l.tradeoffs }, { type: 'questions', title: 'Questions you will get', items: l.questions }, ...slips(l)]),
+      DONE('interview', 'Interview', 'The pitch, the tradeoffs and follow-up questions', [{ type: 'pitch', title: 'The 30-second pitch', text: l.pitch }, { type: 'table', title: 'The tradeoffs to say out loud', head: ['We chose', 'Instead of', 'And we accept'], rows: l.tradeoffs }, { type: 'questions', title: 'Questions you will get', items: l.questions }, ...terms(l), ...slips(l)]),
       ...last(l)],
   };
   const tabs = layouts[me.track](L), many = tabs.length > 1;
