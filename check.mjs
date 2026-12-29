@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { all, load, stagesOf } from './build.mjs';
+import './shared/board.js';
 import { paths, tracks } from './course.mjs';
 
 const only = process.argv[2] || '';
@@ -83,6 +84,7 @@ for (const { track, id } of all) {
   rows('story', 3, 3); rows('how', 2, 3); rows('real', 2, 2); rows('words', 2, 2); rows('oops', 2, 2); rows('quiz', 3, 3);
   for (const [q, options] of L.quiz || []) if (!Array.isArray(options) || options.length < 3 || new Set(options).size !== options.length) problems.push(`${where}: the quiz question "${q}" needs at least 3 different answers, the right one first`);
   stagesOf(L).forEach(s => checkStage(where, s));
+  if (L.board) for (const b of layBoard(L.board).bad) problems.push(`${where}: whiteboard: ${b}`);
   await runCode(where, L.code);
   const text = readFileSync(`content/${track}/${id}.js`, 'utf8');
   for (const [what, found] of [['an email address', /[\w.+-]+@(?!example\.|x\.dev)[\w-]+\.[a-z]{2,}/i], ['a path on your computer', /\/(Users|home)\/[a-z]\w*\/(?=\w+\/)/], ['a key', /AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-\w{16,}|PRIVATE KEY-----/], ['a link to a private tool', /figma\.com|getpostman\.com|notion\.so|docs\.google\.com|atlassian\.net|slack\.com/]]) if (found.test(text)) problems.push(`${where}: has ${what}. This repository is public`);
