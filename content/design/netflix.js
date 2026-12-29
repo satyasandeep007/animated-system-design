@@ -114,6 +114,25 @@ lesson({
   stores: [['Object storage', 'Every version of every title', 'The source for all boxes'], ['Local boxes', 'What this area will watch', 'Short way, low cost'], ['Cassandra', 'Positions and history', 'Many small writes, in several regions'], ['Postgres or MySQL', 'Accounts and payments', 'Must be exact'], ['Memory caches', 'Titles and rows', 'Read on every page']],
   pitch: 'I split it in two. The cloud handles login, rights, the home page and positions. The video comes from boxes placed near viewers, filled at night with what each area will probably watch. Pressing play returns several boxes and a key, so the player can switch alone. Every part of the home page has a plan B, so a failure means fewer rows, not an error.',
   tradeoffs: [['Own boxes near viewers', 'Only a CDN contract', 'It pays off only at a very large size'], ['Copy in advance', 'Copy when asked', 'Some films travel for nothing'], ['Always show something', 'Always show the newest', 'Suggestions may be a day old'], ['Several active regions', 'One region', 'Data is copied everywhere, and two regions may briefly disagree']],
+  how: [
+    ['Start from YouTube', 'Converting and pieces are the same. What is different: a small, known library, and huge numbers of people at 8 in the evening.'],
+    ['Count the evening', '10 million viewers at 5 Mbit a second are 50 Tbit a second. No single data centre can send that.'],
+    ['Put the films near the viewers', 'Boxes full of disks stand inside the networks of internet providers. The film travels only the last few kilometres.'],
+    ['Fill them at night', 'You know which new season comes tomorrow. Copy it while lines are empty, so the evening is calm.'],
+    ['Split the work', 'The cloud handles login, rights, the home page and "continue watching". The boxes only send bytes.'],
+    ['Expect failure', 'The player gets a list of several boxes and changes by itself. Each row of the home page has a plan B.'],
+  ],
+  oops: [
+    ['Designing YouTube again', 'Talk about the differences: a known library, copying ahead, and staying up.'],
+    ['One service calling ten others with no plan B', 'If suggestions are down, show popular titles. The page must always load.'],
+    ['Saving the position on every second', 'Once a minute and on pause is enough. Losing a few seconds hurts nobody.'],
+  ],
+  quiz: [
+    ['Why can Netflix copy films in advance and YouTube cannot?', ['It knows what will be watched tomorrow', 'Its films are shorter', 'It has no CDN'], 'A user upload can go viral without warning. A new season has a date.'],
+    ['A box near you breaks during a film. What happens?', ['The player takes the next box on its list', 'The film stops', 'You must log in again'], 'It got several addresses at the start.'],
+    ['The service for suggestions is down. What does the home page show?', ['Popular titles instead', 'An error', 'A white page'], 'Something slightly worse is far better than nothing.'],
+  ],
+  remember: ['The cloud decides, the boxes deliver.', 'Copy at night what will be watched tomorrow.', 'Everything has a plan B.'],
   questions: [
     ['How is this different from YouTube?', 'There, anybody uploads and nobody knows what will be popular, so copies are made when asked. Here the library is small and planned, so copies are made before.'],
     ['How do you stop password sharing?', 'Count running sessions for each account, and look at devices and home networks. Be careful: a wrong "no" on the sofa costs a customer.'],
