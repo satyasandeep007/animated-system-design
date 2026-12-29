@@ -116,9 +116,11 @@
   } });
   // Everything the whiteboard shows, from the parts a lesson already has
   const onBoard = l => {
-    const find = type => l.tabs.flatMap(t => t.blocks).filter(b => b.type === type), calc = l.tabs ? find('calc')[0] : sizing(l.size);
-    const numbers = calc.work(Object.fromEntries(calc.inputs.map(i => [i.id, i.value]))).facts;
-    return { ...l, numbers, ...(l.tabs ? l.onBoard(l.tabs) : { faults: l.system.faults }) };
+    const find = type => l.tabs.flatMap(t => t.blocks).filter(b => b.type === type);
+    return { ...l, ...(l.tabs ? {
+      problem: find('stage')[1].title, hard: find('stage')[1], faults: find('stage').at(-1).flows, facts: find('facts')[0].items, apis: find('api')[0].items.slice(0, 6), tables: find('schema')[0].tables, pitch: find('pitch')[0].text,
+      needs: find('cards')[0].items.map(i => [i.tag, i.title, i.text]), targets: find('table')[0].rows, options: find('table').find(t => t.pick != null).rows, tradeoffs: find('table').at(-1).rows,
+    } : { faults: l.system.faults }) };
   };
   const wall = l => l.board ? [DONE('whiteboard', 'Whiteboard', 'The whole design on one board, as you would draw it', [{ type: 'board', title: 'The whole design on one board', lead: 'This is what you draw in the interview. Press "Draw it step by step" to see in which order, and what to say.', data: onBoard(l) }])] : [];
   const DONE = (id, name, line, list) => ({ id, name, line, blocks: list });
