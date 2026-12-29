@@ -49,6 +49,43 @@ UPDATE accounts SET balance = balance - 100 WHERE id = 1 AND balance >= 100;
 -- 0 rows changed means not enough money: ROLLBACK
 UPDATE accounts SET balance = balance + 100 WHERE id = 2;
 COMMIT;` },
+  story: [
+    ['💸', 'Lending money', 'You hand 500 to Ben. Your pocket has 500 less, his has 500 more. Both must happen.'],
+    ['⚡', 'The light goes out', 'In the middle the lights fail. If your money is gone and Ben has nothing, someone will be angry.'],
+    ['↩️', 'All or nothing', 'So you agree: if anything goes wrong, we go back to how it was before.'],
+    ['🚪', 'Two at once', 'And if two people take money from the same drawer, only one may open it at a time.'],
+  ],
+  link: 'All or nothing is atomicity. One at a time at the drawer is isolation. Both are parts of ACID.',
+  why: 'Real changes touch several rows. A crash in the middle would leave half of a change behind. And while you work, others change the same rows. A transaction makes a group of changes look like one single step, both for crashes and for other people.',
+  how: [
+    ['BEGIN, change, COMMIT', 'Everything between BEGIN and COMMIT is one unit. If something fails, ROLLBACK removes all of it.'],
+    ['It survives a crash', 'Before the database says "done", it writes the change to a log on disk. After a crash it reads the log and finishes or removes what was open.'],
+    ['Isolation is a dial', 'Read committed: you only see saved data. Repeatable read: what you read stays the same during your transaction. Serializable: as if everyone went one after the other. More safety means more waiting or more retries.'],
+    ['Lock when you read to change', 'SELECT ... FOR UPDATE takes the row. Others who want it wait until you commit.'],
+    ['Or check a version', 'UPDATE ... WHERE id = 7 AND version = 3. If no row was changed, someone was faster, so read again and retry.'],
+  ],
+  example: ['Two people take 400 from 500', ['Both read the balance: 500. Both think "enough".', 'Both write 100. The bank paid out 800 and the account says 100.', 'With a lock: Ben waits until Asha is done and then reads 100. He gets "not enough".', 'Shorter still: UPDATE accounts SET balance = balance - 400 WHERE id = 1 AND balance >= 400.', 'Changed one row? Paid. Changed none? Not enough money.']],
+  real: [
+    ['Money and stock', 'Anything where a half change or a double sale is a real loss.'],
+    ['Order plus items', 'An order without its items makes no sense, so save them together.'],
+    ['PostgreSQL and SQL Server', 'Start at read committed by default. MySQL starts at repeatable read.'],
+  ],
+  words: [
+    ['ACID', 'Atomic, consistent, isolated, durable. The four promises of a transaction.'],
+    ['Lost update', 'Two people change the same value and one change disappears.'],
+    ['Deadlock', 'Two transactions each wait for a row the other one holds. The database stops one of them.'],
+    ['Optimistic locking', 'Do not lock. Check at the end if someone else changed it.'],
+  ],
+  oops: [
+    ['"I use a transaction, so there is no race"', 'At read committed, read then write can still lose updates. Lock the row, or put the check in the UPDATE.'],
+    ['Calling a payment company inside a transaction', 'The rows stay locked while you wait for the network. Keep transactions short.'],
+  ],
+  quiz: [
+    ['The power fails after the first of two updates in a transaction. What is there after the restart?', ['Neither of the two', 'Only the first', 'Both'], 'It was never committed, so the database removes it.'],
+    ['Many people rarely edit the same record. Which fits better?', ['Optimistic locking with a version', 'A lock for every reader', 'No protection'], 'Clashes are rare, so do not make everybody wait. Retry when one happens.'],
+    ['How do you avoid deadlocks?', ['Always lock rows in the same order', 'Use longer transactions', 'Lock the whole database'], 'If all take the lower id first, no circle of waiting can form.'],
+  ],
+  remember: ['All or nothing, and safe after COMMIT.', 'A transaction alone does not stop lost updates.', 'Put the check into the UPDATE when you can.'],
   questions: [
     ['Pessimistic or optimistic?', 'Pessimistic locks first, good when clashes are common. Optimistic checks a version number at the end and retries, good when they are rare.'],
     ['What is a write skew?', 'Two transactions read the same facts and change different rows, breaking a rule together. For example two doctors both go off duty. Serializable prevents it, or lock the rows you read.'],

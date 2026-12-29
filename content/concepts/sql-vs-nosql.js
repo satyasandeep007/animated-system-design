@@ -32,6 +32,43 @@ lesson({
   use: ['SQL for money, bookings, stock and anything with rules between records', 'Key-value or wide column for chat messages, events and sessions at a very large scale', 'Both. Many systems keep the truth in SQL and a copy elsewhere for fast reads'],
   avoid: ['Choosing NoSQL "because it scales". One SQL server handles thousands of writes a second', 'Joining by hand in application code', 'Thinking NoSQL has no schema. It only moves into your code'],
   say: 'I start with Postgres, because orders need transactions and the questions will change. Chat messages go to a wide column store: they are written very often and always read by conversation and time, so I never need a join.',
+  story: [
+    ['🗂️', 'The tidy office', 'Every customer is written once, on one card. Orders only point to the card. Change an address once and it is right everywhere.'],
+    ['📦', 'The packed box', 'Another office puts everything about one order in a box: name, address, items. Take the box and you have it all.'],
+    ['🤔', 'Which one is better?', 'Finding "all orders from Pune" is easy with cards. Grabbing order 7 is easier with boxes.'],
+  ],
+  link: 'The cards are SQL tables with relations. The boxes are documents in a NoSQL store. You choose by the questions you will ask.',
+  why: 'Data has a shape and questions have a shape. SQL databases store each fact once and let you join facts in any way later. NoSQL databases store data the way you will read it, so one read gets everything and data spreads easily over many machines. Each makes something easy and something else hard.',
+  how: [
+    ['SQL: each fact once', 'Users, orders and items are tables. An order holds a user id and not the name. A join puts them together when you ask.'],
+    ['SQL: rules and transactions', 'The database refuses an order for a user who does not exist, and several changes happen together or not at all.'],
+    ['NoSQL: shaped for reading', 'An order document holds the name, address and items. One read by id gets it all, with no join.'],
+    ['NoSQL: spread by key', 'The key decides which machine holds the data. More machines give more room for reads and writes, as long as you ask by that key.'],
+    ['The price of copies', 'If the name is in 500 order documents, a change means 500 updates, or you decide that old orders keep the old name.'],
+  ],
+  example: ['An online shop', ['Question 1: show order 7. Both are fast.', 'Question 2: which products sold best in May in Pune? SQL: one query with joins.', 'NoSQL: you had to plan for it, with a second copy of the data by city and month.', 'Load: 2,000 orders a second at the peak. One good SQL server can do that.', 'So start with SQL. Move one part out when it really outgrows it.']],
+  real: [
+    ['PostgreSQL, MySQL', 'Money, orders, users. The default for most products.'],
+    ['MongoDB, Firestore', 'Documents with a free shape, such as product details.'],
+    ['Cassandra, DynamoDB', 'Huge write loads with a known key, such as messages or sensor data.'],
+    ['Redis', 'A key-value store in memory, for caches, sessions and counters.'],
+  ],
+  words: [
+    ['Schema', 'The fixed plan of tables, columns and types.'],
+    ['Join', 'Putting rows from two tables together by a shared id.'],
+    ['Denormalise', 'Keep copies of a fact in several places to make reading easier.'],
+  ],
+  oops: [
+    ['"NoSQL because it scales"', 'Give the load and the questions first. One SQL server with read copies goes a very long way.'],
+    ['"NoSQL has no schema"', 'The schema still exists, but it lives in your code, and old documents may have old shapes.'],
+    ['"NoSQL cannot do transactions"', 'MongoDB and DynamoDB can, with limits. Say what you need and check that store.'],
+  ],
+  quiz: [
+    ['You build a bank ledger. What do you choose first?', ['A SQL database', 'A document store', 'A cache'], 'Rules, relations and transactions matter most here.'],
+    ['You store 500,000 sensor values a second, always read by sensor and time. What fits?', ['A wide-column store such as Cassandra', 'A graph database', 'One MySQL server'], 'Very many writes and one known question are what it is made for.'],
+    ['What is the drawback of putting the user name into each order document?', ['A name change must reach many documents', 'Reading an order gets slower', 'The order cannot have an id'], 'You trade easy reads for harder updates.'],
+  ],
+  remember: ['Start from the questions, not from the product.', 'SQL: each fact once, joined later. NoSQL: shaped for one read.', 'SQL is the safe default.'],
   questions: [
     ['Does NoSQL support transactions?', 'Many do now, usually within one record or one partition cheaply, and across partitions with limits and extra cost. Check the exact product.'],
     ['What do ACID and BASE mean?', 'ACID: a change fully happens or not at all, and stays correct. BASE: the system stays available and copies agree after a while.'],
