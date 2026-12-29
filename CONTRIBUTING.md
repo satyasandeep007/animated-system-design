@@ -104,6 +104,42 @@ Keep it short: names up to 21 letters, technology up to 26, two lines of text in
 
 If a sample has an `out`, the checker runs it and compares what it prints. Please add one whenever the code can run by itself.
 
+Every class and function needs a one-line comment that says what it is for or why it is there. Short ones right below each other can share one.
+
+### Live coding
+
+An LLD problem also shows how its solution is written, step by step. You write the finished code once and mark when each part appears:
+
+```js
+code: {
+  // [title, what you think at this moment]
+  steps: [
+    ['Write the problem down', 'I repeat the question in my own words and start with an empty class.'],
+    ['Save a value', 'A map finds a key at once, so I start with that.'],
+  ],
+  text: `//@ 1
+// Problem: a small cache
+class Cache {
+//@ 1-1
+
+//@ 2
+  private map = new Map<string, string>();
+
+  // Save a value.
+  put(key: string, value: string) {
+    this.map.set(key, value);
+  }
+//@ 1
+}`,
+  out: 'What the last step prints',
+}
+```
+
+- `//@ 2` means: the lines below are written in step 2 and stay.
+- `//@ 1-1` means: the lines below are only there in step 1. Use it for an empty class or a plan that is replaced later.
+- Start with the problem as a comment, then the plan, then one piece at a time. The last step tries it out.
+- The checker reads the code after every step, so each one must be valid TypeScript.
+
 ## Before you open a pull request
 
 - `node check.mjs` and `node build.mjs --check` pass. They also run on every pull request.
