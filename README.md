@@ -144,7 +144,7 @@ Whole systems, each built around its hardest part.
 
 - **Classic systems:** [URL shortener](https://satyasandeep007.github.io/system-design/design/url-shortener/), [Airbnb](https://satyasandeep007.github.io/system-design/design/airbnb/), [Uber](https://satyasandeep007.github.io/system-design/design/uber/), [WhatsApp](https://satyasandeep007.github.io/system-design/design/whatsapp/), [Instagram](https://satyasandeep007.github.io/system-design/design/instagram/), [Twitter / X](https://satyasandeep007.github.io/system-design/design/twitter/), [YouTube](https://satyasandeep007.github.io/system-design/design/youtube/), [Netflix](https://satyasandeep007.github.io/system-design/design/netflix/), [Notification system](https://satyasandeep007.github.io/system-design/design/notifications/), [Payment system](https://satyasandeep007.github.io/system-design/design/payments/)
 - **More systems:** [Ticket sale](https://satyasandeep007.github.io/system-design/design/ticket-sale/), [Search suggestions](https://satyasandeep007.github.io/system-design/design/autocomplete/), [File drive](https://satyasandeep007.github.io/system-design/design/file-drive/), [Web crawler](https://satyasandeep007.github.io/system-design/design/web-crawler/)
-- **Money and fintech:** [Wallet and ledger](https://satyasandeep007.github.io/system-design/design/wallet/), [Webhook delivery](https://satyasandeep007.github.io/system-design/design/webhooks/)
+- **Money and fintech:** [Wallet and ledger](https://satyasandeep007.github.io/system-design/design/wallet/), [Webhook delivery](https://satyasandeep007.github.io/system-design/design/webhooks/), [Crypto withdrawal](https://satyasandeep007.github.io/system-design/design/crypto-withdrawal/)
 
 ### LLD concepts
 
