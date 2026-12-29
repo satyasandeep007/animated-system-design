@@ -85,7 +85,7 @@ lesson({
   apis: [
     { verb: 'POST', path: '/v1/limits/reserve', title: 'Reserve', why: 'Called by Orders before payment.', via: ['Orders', 'Limits', 'Running totals'], ask: `Idempotency-Key: o_7
 
-{ "user": "u_9", "amount": 30000, "currency": "EUR", "product": "buy", "method": "card" }`, get: `200 OK
+{ "user": "u_9", "amount": 30000, "currency": "INR", "product": "buy", "method": "card" }`, get: `200 OK
 { "reservation": "lr_5", "left": { "day": 15000, "lifetime": 820000 } }
 
 409 Conflict
