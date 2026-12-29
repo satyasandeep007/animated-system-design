@@ -5,7 +5,7 @@ lesson({
   facts: [['Every 4 s', 'a driver sends a position. An assumption that sets the write load'], ['1 driver', 'can have one trip at a time'], ['15 s', 'for a driver to answer before we ask the next']],
   needs: [['Must have', 'Request a ride', 'Price and waiting time first, then a car.'], ['Must have', 'Match', 'Offer the trip to a good driver nearby.'], ['Must have', 'Follow the car', 'See it move on the map.'], ['Must have', 'Finish and pay', 'Work out the fare and charge it.'], ['Later', 'Shared rides', 'Two riders on one route.'], ['Not now', 'Driver sign-up', 'Papers and background checks.']],
   targets: [['Matching', 'A driver in under 30 s in a city', 'People give up after that'], ['Correctness', 'A driver has at most one trip', 'Two riders waiting for one car is the worst outcome'], ['Positions', 'A few seconds old is fine', 'The next one is already on its way'], ['Availability', 'Each city keeps working alone', 'A problem in one must not stop the others']],
-  size: { users: 5, writes: 20, reads: 5, size: 100, unit: 'bytes', write: 'Position updates', read: 'Map reads', writeSays: 'Far too many for one SQL database, so they stay in memory.', readSays: 'Riders who look at the map.' },
+  size: { users: 5, writes: 150, reads: 1, size: 100, unit: 'bytes', write: 'Position updates', read: 'Map reads', writeSays: 'Far too many for one SQL database, so they stay in memory.', readSays: 'Riders who look at the map.' },
   system: sketch({
     label: 'Architecture of a ride app. Press a box to read what it does.',
     map: ['rider gateway trip tripdb', '. match events pay', 'driver socket geo .'],

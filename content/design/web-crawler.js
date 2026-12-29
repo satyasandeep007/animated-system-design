@@ -5,7 +5,7 @@ lesson({
   facts: [['1 billion', 'pages a month, which is about 400 a second'], ['1 per second', 'for each site at most, or we are an attack'], ['50 links', 'on an average page, and most of them are already known']],
   needs: [['Must have', 'Follow links', 'Start with some pages and find the rest.'], ['Must have', 'Be polite', 'Obey robots.txt and wait between two requests.'], ['Must have', 'No page twice', 'The same address and the same content only once.'], ['Must have', 'Come back', 'News every hour, old pages once a month.'], ['Later', 'Pages made by scripts', 'They need a real browser, which costs far more.'], ['Not now', 'The search itself', 'It gets the pages from us.']],
   targets: [['Amount', '400 pages a second on average', 'That gives a billion a month'], ['Politeness', 'Never more than 1 a second per site', 'We are guests'], ['Robust', 'A strange page must not stop anything', 'The web is full of them'], ['Can stop and go on', 'Nothing is lost after a crash', 'A full run takes weeks']],
-  size: { users: 1, writes: 35, reads: 1750, size: 100, unit: 'KB', write: 'Pages loaded (counted as one million users)', read: 'Links to check', writeSays: 'The network and storage carry this load.', readSays: '50 links for each page. So the check "seen before?" must be very cheap.' },
+  size: { users: 1, writes: 35, reads: 50, size: 100, unit: 'KB', write: 'Pages loaded (counted as one million users)', read: 'Links to check', writeSays: 'The network and storage carry this load.', readSays: '50 links for each page. So the check "seen before?" must be very cheap.' },
   system: sketch({
     label: 'Architecture of a web crawler. Press a box to read what it does.',
     map: ['seeds front fetch web', 'seen links parse pages', 'plan rules dup .'],
