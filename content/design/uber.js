@@ -157,6 +157,13 @@ lesson({
     ['The straight distance as "nearest"', 'A driver across the river is close on the map and 20 minutes away. Use squares to find a few, then the travel time to choose.'],
     ['Charging the card before the trip can end', 'Payment is an event after the trip. The rider can leave the car even if the card company is down.'],
   ],
+  words: [
+    ['Geohash', 'The earth cut into squares, each with a short name. Squares near each other often share the first letters.'],
+    ['Geospatial index', 'A store that can answer "who is near this point?" quickly.'],
+    ['ETA', 'Estimated time of arrival. Better for matching than the distance in a straight line.'],
+    ['State machine', 'The steps a trip may take, and which step may follow which.'],
+    ['Surge pricing', 'Higher prices where many people ask and few drivers are free.'],
+  ],
   quiz: [
     ['The memory with all positions is lost. How bad is it?', ['It is full again after a few seconds', 'All trips are lost', 'Drivers must log in again'], 'Every driver sends a new position every 4 seconds.'],
     ['What makes sure a driver has only one trip?', ['A conditional update of the driver row', 'The map squares', 'The open connection'], 'WHERE trip IS NULL can only be true for one of the two.'],

@@ -230,6 +230,12 @@ COMMIT;` } },
       ['One big transaction with the card payment inside', 'The rows stay locked for seconds. Use a hold with an end time and two short transactions.'],
       ['Saving a booking only as start and end date', 'Then no unique key can stop two that overlap. One row per night can, or an exclusion rule in Postgres.'],
     ],
+    words: [
+      ['Double booking', 'Two people get the same nights. The one thing this system must never allow.'],
+      ['Reservation with expiry', 'The nights are kept for some minutes while the guest pays.'],
+      ['Unique constraint', 'A rule in the database: a row for one home and one night can exist only once.'],
+      ['Search index', 'A copy of the data made for searching. It may be a little behind the truth.'],
+    ],
     quiz: [
       ['Search shows a home as free, but it was booked 2 seconds ago. Is that a bug?', ['No, booking checks the real database', 'Yes, search must always be exact', 'Yes, the cache is broken'], 'The copy may be late. The decision never uses the copy.'],
       ['What stops two guests from booking the same night?', ['One row per home and night, changed in a transaction', 'A fast search index', 'The CDN'], 'Only one of the two transactions can change the row from open to held.'],

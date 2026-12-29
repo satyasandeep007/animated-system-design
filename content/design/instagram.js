@@ -156,6 +156,13 @@ lesson({
     ['UPDATE posts SET likes = likes + 1 for each like', 'One row takes one change at a time. On a viral photo a long queue forms.'],
     ['Full posts inside each ready feed', 'Keep only ids. An edited caption is then right everywhere at once.'],
   ],
+  words: [
+    ['News feed', 'The list of posts from the people you follow.'],
+    ['Fan-out', 'Copying one new post to the feeds of many followers.'],
+    ['Presigned URL', 'A link that lets the phone upload a photo straight to storage for a short time.'],
+    ['CDN', 'Servers near the users that keep copies of the photos.'],
+    ['Denormalised counter', 'The number of likes, saved next to the post so nobody has to count each time.'],
+  ],
   quiz: [
     ['Why can the count be one second late, but not your own heart?', ['You notice your own action at once, but not 10,482 instead of 10,480', 'The heart is stored in the CDN', 'Counts are private'], 'The app turns the heart red itself.'],
     ['What stops someone from liking twice?', ['A unique key on post and user', 'The counter', 'The CDN'], 'The second insert fails, so nothing is counted twice.'],

@@ -170,6 +170,13 @@ lesson({
     ['Sorting by the clock of the phone', 'Phone clocks are wrong. Use the number that the server gives inside the chat.'],
     ['Saving one copy per member in large groups', 'Save it once under the group and let each member remember how far they have read.'],
   ],
+  words: [
+    ['End-to-end encryption', 'Only the two phones can read a message. The server cannot.'],
+    ['Presence', 'Who is online now, and when someone was last seen.'],
+    ['WebSocket', 'An open connection on which both sides can send at any time.'],
+    ['Delivery receipt', 'The ticks: sent, delivered, read.'],
+    ['Sequence number', 'A number for each message in a chat, so everybody sees the same order.'],
+  ],
   quiz: [
     ['When may the first tick appear?', ['When the message is saved on the server', 'When Ben has read it', 'When Asha presses send'], 'From then on it cannot be lost.'],
     ['Ben has up to number 57 and the chat is at 60. What does he get?', ['58, 59 and 60', 'All 60', 'Only 60'], 'One number is enough to fill the gap.'],

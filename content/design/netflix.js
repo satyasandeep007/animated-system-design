@@ -155,6 +155,13 @@ lesson({
     ['One service calling ten others with no plan B', 'If suggestions are down, show popular titles. The page must always load.'],
     ['Saving the position on every second', 'Once a minute and on pause is enough. Losing a few seconds hurts nobody.'],
   ],
+  words: [
+    ['Open Connect', 'The name of Netflix\'s own CDN. Its boxes stand at internet providers.'],
+    ['Adaptive bitrate streaming', 'The player goes to a lower or higher quality while the film runs.'],
+    ['Control plane and data plane', 'Login, search and choosing a server are one side. Sending the video bytes is the other.'],
+    ['Pre-positioning', 'Copying films to a place before people ask for them.'],
+    ['Bitrate ladder', 'The list of qualities in which a title is offered.'],
+  ],
   quiz: [
     ['Why can Netflix copy films in advance and YouTube cannot?', ['It knows what will be watched tomorrow', 'Its films are shorter', 'It has no CDN'], 'A user upload can go viral without warning. A new season has a date.'],
     ['A box near you breaks during a film. What happens?', ['The player takes the next box on its list', 'The film stops', 'You must log in again'], 'It got several addresses at the start.'],

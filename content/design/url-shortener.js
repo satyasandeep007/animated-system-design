@@ -143,6 +143,12 @@ Cache-Control: private, max-age=0`, rules: ['404 for an unknown code, 410 for on
     ['Using 301 and promising statistics', 'Browsers remember a 301 and do not come back. Use 302 if you want to count.'],
     ['Codes that simply count up', 'Anyone can walk through all links. Mix the number before you write it.'],
   ],
+  words: [
+    ['Base62', 'Writing a number with 62 signs: a to z, A to Z and 0 to 9. That makes the code short.'],
+    ['Key generation service', 'The part that hands out codes nobody has used yet.'],
+    ['301 and 302 redirect', 'Permanent and temporary. With 302 the browser asks us every time, so clicks can be counted.'],
+    ['Read-heavy', 'Many more reads than writes. That is why a cache helps so much here.'],
+  ],
   quiz: [
     ['How many codes do 7 signs out of 62 give?', ['About 3.5 trillion', 'About 434', 'About 62 million'], '62 x 62 x ... seven times.'],
     ['Why does the click go into a queue?', ['So the redirect does not wait for counting', 'So it is encrypted', 'Because Redis is full'], 'The person wants the page. The number can come a minute later.'],
