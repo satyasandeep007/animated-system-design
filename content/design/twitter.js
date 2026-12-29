@@ -45,6 +45,32 @@ lesson({
       ] },
     ],
   }),
+  board: {
+    load: 'About 1,000 posts a second on average, but 350,000 posts read a second at the busiest time.',
+    map: [
+      'author gate post postdb postdb',
+      'note1 gate media events search',
+      'reader line lines fan trends',
+      'note2 line follow fan notify',
+      'cdn hot rank note3 note4',
+    ],
+    zones: { 'Writing': ['blue', 'post postdb'], 'Copies for reading': ['amber', 'lines follow'], 'Listeners': ['violet', 'search trends notify'] },
+    boxes: {
+      author: ['client:Author', 'Writes a post', '200 million people a day'], reader: ['client:Reader', 'Opens the app', '200 times more often than writing'],
+      gate: ['edge:API gateway', 'Login, limits, routing', 'The same key twice makes only one post.'], post: ['service:Post service', 'Checks and saves', 'The id holds the time'], postdb: ['store:Post data', 'Cassandra or sharded MySQL, split by author', 'The truth. The posts of one author are together and sorted by time.'],
+      media: ['store:Pictures', 'Object storage', 'Uploaded directly'], events: ['queue:New posts', 'Kafka, by author', 'Everyone who cares can listen'], search: ['store:Search index', 'Elasticsearch', 'Finds a post after some seconds'], trends: ['service:Trends', 'Counts in windows', 'What is growing right now'], notify: ['service:Notices', 'Own queue', 'You were named'],
+      fan: ['service:Fan-out', 'Many workers', 'Writes the post id into the timelines of the followers. Skips authors with millions, and people who are away.'], follow: ['store:Follows', 'Both directions', 'Who follows whom, split by person'], lines: ['cache:Timelines', 'Redis, 800 ids', 'One list for each active person'],
+      line: ['service:Timeline service', 'Ids, big names, text', 'Reads the ready list, adds new posts of the big names you follow, fills in the text and answers.'], hot: ['cache:Hot posts', 'Redis', 'Text and counts of posts many people see'], rank: ['service:Ranking', 'Optional', 'If it is slow, newest first'], cdn: ['edge:CDN', 'Pictures and video', 'Most of the bytes'],
+    },
+    notes: { note1: ['The sum', '1,000 posts a second x 200 followers = 200,000 small writes a second.'], note2: ['A star writes', '50 million copies for one post? No. Readers fetch those posts themselves.'], note3: ['Timelines lost?', 'Build them again from follows and posts when a person opens the app.'], note4: ['What may be late', 'A post may appear seconds later. It must never disappear.'] },
+    lines: ['author>gate=POST /posts', 'gate>post=text', 'post>postdb=save 91', 'post>media=links', '.postdb>events=post 91', '.events>fan=post 91', '.events>search=add', '.events>trends=count', '.events>notify=@names', '~fan>follow=who?', '.fan>lines=+ 91', '~reader>line=home', '~line>lines=800 ids', '~line>hot=text', '~hot>postdb=if missing', '~line>rank=sort', '~reader>cdn=pictures'],
+    draw: [
+      ['Write a post', 'A post is small. It is saved once, split by author, and then an event tells the others.', 'author gate post postdb media events'],
+      ['Copy to the followers', 'For normal people the id goes into the timeline of each follower. That is 200,000 small writes a second, all in memory.', 'fan follow lines note1'],
+      ['Read the timeline', 'Opening the app reads one ready list. The posts of the big names are added at that moment.', 'reader line hot rank cdn note2'],
+      ['Other listeners', 'Search, trends and notices listen to the same event. If one is slow, posting is not.', 'search trends notify note3 note4'],
+    ],
+  },
   ideas: [['Copy ids, not posts', 'An edit or a delete then changes one place.'], ['Active people only', 'Someone who has not come for a month gets a timeline when they return.'], ['The post is safe before the copying', 'Fan-out can fail and start again from the queue.'], ['Copying twice does no harm', 'A timeline is a sorted set of ids, so adding 91 again changes nothing.']],
   hard: sketch({
     label: 'Posts reaching followers in three ways',
