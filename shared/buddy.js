@@ -31,3 +31,5 @@
     setTimeout(() => box.remove(), 3400);
   };
 }
+// The voice assistant is extra, so it loads last and the page never waits for it
+document.head.append(Object.assign(document.createElement('script'), { src: new URL('assistant.js', document.currentScript.src).href }));
