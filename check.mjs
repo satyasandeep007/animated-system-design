@@ -8,7 +8,7 @@ import { all, load, stagesOf } from './build.mjs';
 import { paths, tracks } from './course.mjs';
 
 const only = process.argv[2] || '';
-const KINDS = ['client', 'edgebox', 'service', 'store', 'cache', 'queue', 'state', 'cells'], TONES = ['', 'ok', 'wait', 'bad', 'down'];
+const KINDS = ['client', 'edgebox', 'service', 'store', 'cache', 'queue', 'state', 'cells'], TONES = ['', 'ok', 'wait', 'bad', 'down', 'off'];
 const TEACH = ['story', 'link', 'why', 'how', 'example', 'real', 'words', 'oops', 'quiz', 'remember'];
 const NEED = {
   concepts: ['stage', 'points', 'use', 'avoid', 'say', 'questions', ...TEACH], lld: ['stage', 'points', 'use', 'avoid', 'say', 'code', 'questions', ...TEACH], guides: ['blocks'],
