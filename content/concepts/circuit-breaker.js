@@ -61,6 +61,43 @@ for (const t of [0, 10, 20, 30]) breaker.call(t, broken, 'none');
 console.log('real calls:', calls);
 console.log(breaker.call(1500, () => 'suggestions', 'none'));`, out: `real calls: 2
 suggestions` },
+  story: [
+    ['🔌', 'The fuse box at home', 'A broken toaster draws too much power. The fuse jumps out and your house does not burn.'],
+    ['🌙', 'Everything else still works', 'The kitchen is dark, but the rest of the house has light.'],
+    ['🔁', 'Try it carefully', 'After a while you push the fuse back in. If it holds, good. If it jumps out again, wait longer.'],
+  ],
+  link: 'The toaster is a broken service. A fuse that is out is an open breaker. Pushing it back to test is half open.',
+  why: 'If a service you call is slow, your requests wait for it. Waiting requests hold threads and memory. Soon you have none left, and then you are broken too, and so are those who call you. One small failure brings everything down. A breaker stops calling and answers right away with something else.',
+  how: [
+    ['Set a timeout first', 'Never wait without a limit. If 99% of answers come in 200 ms, give up after perhaps 500 ms.'],
+    ['Closed: all normal', 'Calls go through, and the breaker counts how many fail.'],
+    ['Open: stop asking', 'If more than half of the last calls failed, calls are refused at once for, say, 30 seconds. The sick service gets time to recover.'],
+    ['Half open: a small test', 'After 30 seconds a few calls may try. They work? Close it. They fail? Open for longer.'],
+    ['Have a plan B', 'Show popular items instead of personal ones, show the last known value, or say honestly that this part is not available.'],
+    ['Retry with care', 'Only for errors that may go away, at most two or three times, and with a growing, random wait.'],
+  ],
+  example: ['Why one slow service kills another', ['The shop has 200 threads and gets 100 requests a second.', 'Normally a request takes 0.1 s, so 10 threads are busy.', 'Now the review service hangs and every call waits 30 s.', 'After 2 seconds all 200 threads are waiting. The whole shop is down because of reviews.', 'With a breaker: no reviews on the page, everything else works.']],
+  real: [
+    ['Resilience4j, Polly', 'Ready libraries for Java and .NET. Netflix made the idea popular with Hystrix.'],
+    ['Envoy, Istio', 'Do it outside your code, next to each service.'],
+    ['Payment companies', 'If one is failing, new payments go to a second one.'],
+  ],
+  words: [
+    ['Timeout', 'How long you wait before you give up.'],
+    ['Exponential backoff', 'Waiting 1, 2, 4, 8 seconds between tries.'],
+    ['Bulkhead', 'Separate pools, so one slow neighbour cannot use up all threads.'],
+    ['Cascading failure', 'One part fails and pulls down the next, and the next.'],
+  ],
+  oops: [
+    ['Three retries in each of three layers', 'That is 3 x 3 x 3 = 27 calls to a service that is already sick. Retry in one layer only.'],
+    ['Counting 404 as a failure', '"Not found" is a healthy answer. Count timeouts and 5xx.'],
+  ],
+  quiz: [
+    ['What does an open breaker do?', ['Refuses calls at once', 'Lets all calls through', 'Restarts the service'], 'Failing fast frees your threads and gives the other side a rest.'],
+    ['Why add a random part to the wait before a retry?', ['So not everybody comes back at the same moment', 'To confuse attackers', 'To make it faster'], 'Otherwise all clients hit the recovering service together.'],
+    ['What comes first?', ['A timeout', 'A breaker', 'A retry'], 'Without a timeout a call may hang for ever, and nobody would count it as failed.'],
+  ],
+  remember: ['Timeout, then retry with care, then breaker.', 'Closed works, open refuses, half open tests.', 'Always have a plan B.'],
   questions: [
     ['How do you choose a timeout?', 'Look at how long the slowest 1% of good calls take and go a little above it. It must also be shorter than the timeout of whoever calls you.'],
     ['Where does the breaker keep its state?', 'Usually in the memory of each server. That is simple, and each server learns on its own within seconds.'],

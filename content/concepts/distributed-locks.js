@@ -45,6 +45,42 @@ if redis.call('GET', KEYS[1]) == ARGV[1] then
   return redis.call('DEL', KEYS[1])
 end
 return 0` },
+  story: [
+    ['🚻🔑', 'One key for one toilet', 'In the café there is one key. Whoever has it can go in. The others wait.'],
+    ['⏰', 'A key that ends', 'Someone went home with it. So now the café says: after 10 minutes we change the lock.'],
+    ['😴', 'He fell asleep inside', 'After 10 minutes a new key is handed out while he is still in there. Now there are two people.'],
+    ['🔢', 'Numbers on the keys', 'Each new key has a higher number, and the door remembers the highest it has seen. Old keys no longer open it.'],
+  ],
+  link: 'The key is a lock in Redis, 10 minutes is its expiry, falling asleep is a pause of the program, and the number is a fencing token.',
+  why: 'Inside one program a mutex keeps two threads apart. With several servers that does not work, because they share no memory. You need a lock that all can see. It must also end by itself, since a server that crashes can never give it back. And that ending is where the trouble starts.',
+  how: [
+    ['Take it if it is free', 'In Redis: SET lock:job42 my-random-id NX PX 10000. NX means only if it does not exist, PX is the life in milliseconds.'],
+    ['Do the work', 'It must be done well before the 10 seconds are over. If it takes longer, renew the lock on the way.'],
+    ['Give back only your own', 'Check that the value is still my-random-id and delete it, both in one script. Otherwise you delete the lock of someone else.'],
+    ['The gap', 'A long pause or a slow network can make you think you still have it when it has already ended.'],
+    ['Close the gap with a number', 'Every lock comes with a growing number. The storage refuses a write with a lower number than it has seen.'],
+  ],
+  example: ['How two owners happen', ['0 s: worker A gets the lock for 10 s, number 33.', '2 s: A freezes for 12 seconds (memory cleaning, or a paused machine).', '10 s: the lock ends. Worker B gets it with number 34 and writes.', '14 s: A wakes up, thinks it has the lock, and writes with number 33.', 'The storage has seen 34, so it refuses 33. Nothing is broken.']],
+  real: [
+    ['Nightly jobs', 'Only one of ten servers should send the report.'],
+    ['etcd, ZooKeeper', 'Give locks with a growing number and are made to be correct.'],
+    ['Redis', 'Fast and simple. Good when a rare double run only wastes time.'],
+  ],
+  words: [
+    ['Lease', 'A lock that ends by itself after some time.'],
+    ['Fencing token', 'A number that grows with each lock, so old owners can be refused.'],
+    ['NX', 'Redis option: set only if the key does not exist yet.'],
+  ],
+  oops: [
+    ['A lock for something the database can do', 'For "sell this seat once" a unique key or a conditional UPDATE is simpler and safer.'],
+    ['Deleting the lock without checking', 'If yours has ended, you delete the lock of the next owner.'],
+  ],
+  quiz: [
+    ['Why does the lock need an expiry?', ['A crashed owner can never give it back', 'Redis would be full', 'To make it faster'], 'Without it the job would be blocked for ever.'],
+    ['What stops an old owner that wakes up late?', ['A fencing number that the storage checks', 'A longer expiry', 'A faster network'], 'A longer time makes it rarer, but only the number makes it safe.'],
+    ['When is a simple Redis lock good enough?', ['When a rare double run does no harm', 'When money is moved', 'Never'], 'It is fine for saving work. For correctness you need more.'],
+  ],
+  remember: ['A lock between servers must end by itself.', 'So you can lose it without noticing.', 'A fencing number, or a unique key in the database, keeps data safe.'],
   questions: [
     ['Can I keep extending the lock?', 'Yes, a background timer can renew it. It lowers the risk, but a frozen process cannot renew, so fencing is still needed for safety.'],
     ['What about Redlock?', 'It takes the lock on most of several Redis servers. It survives the loss of one, but it still depends on time and gives no fencing number, so do not use it alone for safety.'],
