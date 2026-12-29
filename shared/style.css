@@ -461,3 +461,24 @@ footer { padding-block: 24px 48px; color: var(--mute); font-size: 15px; }
   .wb.drawing .wb-bar { position: fixed; inset: auto 0 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border: 0; border-top: 2px solid var(--line); box-shadow: 0 -8px 24px rgb(20 24 60 / .12); }
   .wb.drawing .zoom { display: none; } .wb.drawing .wb-bar .btn { flex: 1 1 auto; } .wb.drawing .now { font-size: 15px; }
 }
+
+/* Puff's study plan */
+.asks { display: grid; gap: 30px; }
+.asks section { display: grid; gap: 12px; animation: rise .35s; }
+.asks label { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--mute); }
+.asks input { min-height: 44px; padding: 7px 14px; border-radius: 14px; border: 2px solid var(--edge); background: var(--raised); }
+.asks .no { color: var(--bad); font-weight: 700; }
+.asks .btn { justify-self: start; }
+.jobs { list-style: none; display: grid; gap: 8px; }
+.jobs a { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--raised); color: var(--ink); text-decoration: none; font-weight: 700; }
+.jobs a:hover { border-color: var(--go); }
+.jobs i { width: 26px; height: 26px; border-radius: 9px; border: 2px solid var(--go); display: grid; place-items: center; font-style: normal; line-height: 1; }
+.jobs .did i { background: var(--ok-soft); border-color: var(--ok); } .jobs .did b { color: var(--mute); text-decoration: line-through; }
+.jobs b { font-weight: 700; } .jobs small { display: block; color: var(--mute); font-size: 15px; font-weight: 500; } .jobs span { color: var(--mute); font-size: 15px; white-space: nowrap; }
+.today { gap: 14px; } .today h2 { font-size: 22px; } .today h2 small, .plan h2 small { font: 700 15px Nunito, sans-serif; color: var(--mute); margin-left: 6px; }
+.today .row, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.days { list-style: none; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.days > li { display: grid; gap: 10px; align-content: start; } .days h4 { margin: 0; font: 600 18px Fredoka, sans-serif; } .days h4 small { font: 700 15px Nunito, sans-serif; color: var(--mute); margin-left: 8px; }
+.plan { gap: 40px; } .plan h2:focus { outline: none; } .plan > .talk { margin-top: 0; } .plan > .block > .jobs { max-width: 860px; }
+.hello > .btn { display: block; text-align: center; margin-top: 14px; }
+.then { padding-top: 18px; font-weight: 700; }
