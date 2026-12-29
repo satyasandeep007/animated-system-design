@@ -94,7 +94,7 @@ The [full plan](https://satyasandeep007.github.io/system-design/guides/study-pla
 | [**HLD concepts**](https://satyasandeep007.github.io/system-design/#concepts) | The building blocks of large systems | A story, an animation, an example with numbers, when to use it, what to say, a quiz |
 | [**HLD problems**](https://satyasandeep007.github.io/system-design/#design) | Whole systems, each built around its hardest part | A whiteboard, scope, architecture, APIs, data, failures, interview questions |
 | [**LLD concepts**](https://satyasandeep007.github.io/system-design/#lld) | Clean classes, SOLID and design patterns | The same as an HLD concept, plus code that runs |
-| [**LLD problems**](https://satyasandeep007.github.io/system-design/#code) | Class design problems from start to finish | Requirements, the thinking, the classes, the solution coded live in TypeScript, follow-up questions |
+| [**LLD problems**](https://satyasandeep007.github.io/system-design/#code) | Class design problems from start to finish | Requirements, the thinking, the classes, the solution coded live in JavaScript or TypeScript, follow-up questions |
 
 ### One whiteboard for every big system
 
@@ -181,6 +181,7 @@ Found a mistake, or want to explain something better? Pull requests are welcome.
 | `content/` | The lessons, one file each. This is what you edit |
 | `course.mjs` | The order of the lessons and the learning paths |
 | `shared/` | The animation player, the whiteboard, the quiz and the styles |
+| `javascript.mjs` | Makes the JavaScript version of each code sample from its TypeScript source |
 | `build.mjs` | Makes the pages, the question bank and the lesson list above |
 | `check.mjs` | Finds broken diagrams, dead links and code that does not print what the page says |
 

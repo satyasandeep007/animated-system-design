@@ -29,32 +29,51 @@ lesson({
   use: ['Access checks around existing objects', 'Things that are slow to create and often not used', 'Making a remote service look local'],
   avoid: ['Hiding network calls so well that people make them in a loop', 'Rules in the proxy that belong in the real object'],
   say: 'The storage client sits behind a proxy that checks the tenant on every call. The rest of the code cannot skip the check, because it never gets the real object.',
-  code: { title: 'Protect and load late', text: `// The real report and its stand-in look the same.
-interface Report { read(user: string): string; }
+  code: { title: 'Protect and load late', text: `//@ ts
+// The real report and its stand-in look the same.
+interface Report {
+  read(user: string): string;
+}
 
+//@ js
+// The real report and its stand-in look the same: both have read(user).
+
+//@ all
 // Slow to load, so we want to do it late and only once.
 class BigReport implements Report {
-  // This is the slow part.
-  constructor() { console.log('loading for 5 seconds...'); }
+  constructor() {
+    console.log("loading for 5 seconds...");
+  }
+
   // Quick, once it is loaded.
-  read() { return 'sales are up'; }
+  read() {
+    return "sales are up";
+  }
 }
 
 // Stands in front of the real one.
 class ReportProxy implements Report {
-  private real?: BigReport;
+  private report: BigReport | null;
+
+  constructor() {
+    this.report = null; // not loaded yet
+  }
+
   // First check who asks, then load it if nobody has done so yet.
   read(user: string) {
-    if (user !== 'admin') return 'not allowed';
-    this.real ??= new BigReport();
-    return this.real.read();
+    if (user !== "admin") return "not allowed";
+
+    if (!this.report) {
+      this.report = new BigReport();
+    }
+    return this.report.read();
   }
 }
 
-const report: Report = new ReportProxy();
-console.log(report.read('guest'));
-console.log(report.read('admin'));
-console.log(report.read('admin'));`, out: `not allowed
+const report = new ReportProxy();
+console.log(report.read("guest"));
+console.log(report.read("admin"));
+console.log(report.read("admin"));`, out: `not allowed
 loading for 5 seconds...
 sales are up
 sales are up` },

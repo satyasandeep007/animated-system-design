@@ -18,8 +18,8 @@ lesson({
   needs: ['Publish to a topic', 'Every group gets every message', 'Inside a group, each message goes to one member', 'No confirmation means the message comes again', 'A group can go back and read again'],
   ask: ['Must order be kept?', 'How long do messages stay?', 'Push to readers, or do they ask?', 'What about messages that always fail?'],
   classes: [
-    ['Broker', 'class', ['topics: Map'], ['publish(topic, key, value)', 'poll(topic, group)', 'commit(...)', 'seek(...)'], ''],
-    ['Topic', 'class', ['partitions'], ['add(key, value)'], 'The same key always goes to the same partition, so its order is kept.'],
+    ['Broker', 'class', ['topics: Map', 'offsets: Map'], ['create(topic, partitions)', 'publish(topic, key, value)', 'poll(topic, group)', 'commit(...)', 'seek(...)'], ''],
+    ['Topic', 'Map entry', ['name to partitions', 'a partition is a list of messages'], [], 'The same key always goes to the same partition, so its order is kept.'],
     ['Offsets', 'Map', ['group + partition to number'], [], 'All the memory a group needs.'],
   ],
   why: [
@@ -45,9 +45,13 @@ lesson({
 // order.
 // No message is lost, but one may arrive twice.
 
-//@ 2
+//@ 2 ts
 // The offset is the place in the list. It never changes.
 type Message = { partition: number; offset: number; value: string };
+
+//@ 2 js
+// A message is { partition, offset, value }.
+// The offset is the place in the list. It never changes.
 
 //@ 1
 // Keeps all messages and remembers how far each group has read.
@@ -55,77 +59,114 @@ class Broker {
 //@ 1-1
 
 //@ 2
-  private topics = new Map<string, string[][]>(); // topic to partitions
-  private offsets = new Map<string, number>();    // how far a group has read
+  private topics: Map<string, string[][]>;
+  private offsets: Map<string, number>;
+
+  constructor() {
+    this.topics = new Map();  // topic to partitions
+    this.offsets = new Map(); // how far a group has read
+  }
 
 //@ 3
   // Make a topic with some empty partitions.
-  create(topic: string, partitions: number) {
-    this.topics.set(topic, Array.from({ length: partitions }, () => []));
+  create(topic: string, partitionCount: number) {
+    const partitions: string[][] = [];
+    for (let i = 0; i < partitionCount; i++) {
+      partitions.push([]);
+    }
+    this.topics.set(topic, partitions);
   }
 
 //@ 4
   // The same key always goes to the same partition, so its order is kept.
   publish(topic: string, key: string, value: string) {
-    const parts = this.partsOf(topic);
-    let h = 0;
-    for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    parts[h % parts.length].push(value);
+    const partitions = this.getPartitions(topic);
+    const index = this.hash(key) % partitions.length;
+    partitions[index].push(value);
   }
 
 //@ 5
   // The next message this group has not confirmed yet. Reading changes nothing.
   poll(topic: string, group: string): Message | null {
-    const parts = this.partsOf(topic);
-    for (let p = 0; p < parts.length; p++) {
-      const offset = this.offsets.get(this.id(topic, group, p)) ?? 0;
-      if (offset < parts[p].length) return { partition: p, offset, value: parts[p][offset] };
+    const partitions = this.getPartitions(topic);
+
+    for (let partition = 0; partition < partitions.length; partition++) {
+      const messages = partitions[partition];
+      const offset = this.offsets.get(this.offsetKey(topic, group, partition)) || 0;
+
+      if (offset < messages.length) {
+        return { partition, offset, value: messages[offset] };
+      }
     }
+
     return null;
   }
 
 //@ 6
   // "I am done with this one": the group moves on.
-  commit(topic: string, group: string, m: Message) {
-    this.offsets.set(this.id(topic, group, m.partition), m.offset + 1);
+  commit(topic: string, group: string, message: Message) {
+    const key = this.offsetKey(topic, group, message.partition);
+    this.offsets.set(key, message.offset + 1);
   }
 
 //@ 7
-  // Go back to a place, or jump forward.
+  // Go to a place in the list, back or forward.
   seek(topic: string, group: string, partition: number, offset: number) {
-    this.offsets.set(this.id(topic, group, partition), offset);
+    this.offsets.set(this.offsetKey(topic, group, partition), offset);
+  }
+
+//@ 5
+  // One name for topic, group and partition together.
+  private offsetKey(topic: string, group: string, partition: number) {
+    return \`\${topic}/\${group}/\${partition}\`;
+  }
+
+//@ 4
+  // Turn a key into a number. The same key always gives the same number.
+  private hash(key: string) {
+    let hash = 0;
+    for (const letter of key) {
+      hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+    }
+    return hash;
   }
 
 //@ 3
-  // One name for topic, group and partition together.
-  private id(...parts: (string | number)[]) {
-    return parts.join('/');
-  }
-
   // All partitions of a topic, or a clear error.
-  private partsOf(topic: string) {
-    const t = this.topics.get(topic);
-    if (!t) throw new Error('No topic ' + topic);
-    return t;
+  private getPartitions(topic: string) {
+    const partitions = this.topics.get(topic);
+    if (!partitions) throw new Error(\`No topic \${topic}\`);
+    return partitions;
   }
 //@ 1
 }
 //@ 8
 
 const broker = new Broker();
-broker.create('orders', 1);
-['a', 'b', 'c'].forEach(v => broker.publish('orders', 'order-7', v));
+broker.create("orders", 1);
 
-// Read one message. Without "confirm" it is as if the reader crashed.
-const read = (group: string, confirm = true) => {
-  const m = broker.poll('orders', group);
-  if (m && confirm) broker.commit('orders', group, m);
-  return m?.value ?? 'nothing';
+broker.publish("orders", "order-7", "a");
+broker.publish("orders", "order-7", "b");
+broker.publish("orders", "order-7", "c");
+
+// Read one message and confirm it. Without the commit it is as if the reader crashed.
+const read = (group: string, commit = true) => {
+  const message = broker.poll("orders", group);
+  if (!message) return "nothing";
+
+  if (commit) broker.commit("orders", group, message);
+  return message.value;
 };
-console.log('email:', read('email'), read('email', false), read('email'), '(b came twice)');
-console.log('stats:', read('stats'), read('stats'), read('stats'), read('stats'));
-broker.seek('orders', 'stats', 0, 0); // back to the start
-console.log('stats again:', read('stats'));`, out: `email: a b b (b came twice)
+
+console.log("email:", read("email"));
+console.log("email:", read("email", false)); // crashed before the commit
+console.log("email:", read("email"));        // so b comes again
+
+console.log("stats:", read("stats"), read("stats"), read("stats"), read("stats"));
+broker.seek("orders", "stats", 0, 0); // back to the start
+console.log("stats again:", read("stats"));`, out: `email: a
+email: b
+email: b
 stats: a b c nothing
 stats again: a` },
   how: [

@@ -30,31 +30,62 @@ lesson({
   say: 'The query has many optional filters and some do not fit together. A builder names each one and checks the combination in build(), so an invalid query cannot exist.',
   code: { title: 'A request builder', text: `// The finished request. Nobody can change it any more.
 class HttpRequest {
-  // Frozen: from now on it cannot change.
-  constructor(readonly method: string, readonly url: string, readonly body?: string) {
-    Object.freeze(this);
+  method: string;
+  url: string;
+  body: string | null;
+
+  constructor(method: string, url: string, body: string | null) {
+    this.method = method;
+    this.url = url;
+    this.body = body;
+    Object.freeze(this); // from now on it cannot change
   }
 }
 
 // Collects the parts, one call after another.
 class RequestBuilder {
-  private method = 'GET';
-  private body?: string;
-  constructor(private url: string) {}
+  private url: string;
+  private method: string;
+  private body: string | null;
+
+  constructor(url: string) {
+    this.url = url;
+    this.method = "GET";
+    this.body = null;
+  }
 
   // Each step returns the builder, so calls can be put in a row.
-  post(body: string) { this.method = 'POST'; this.body = body; return this; }
-  use(method: string) { this.method = method; return this; }
+  withMethod(method: string) {
+    this.method = method;
+    return this;
+  }
+
+  // What to send along.
+  withBody(body: string) {
+    this.body = body;
+    return this;
+  }
+
   // Check everything once, at the end, then make the request.
   build() {
-    if (this.method === 'GET' && this.body) throw new Error('A GET cannot have a body');
+    if (this.method === "GET" && this.body) {
+      throw new Error("A GET cannot have a body");
+    }
     return new HttpRequest(this.method, this.url, this.body);
   }
 }
 
-const r = new RequestBuilder('/orders').post('{"item":7}').build();
-console.log(r.method, r.url, r.body);
-try { new RequestBuilder('/x').post('hi').use('GET').build(); } catch (e) { console.log((e as Error).message); }`, out: `POST /orders {"item":7}
+const request = new RequestBuilder("/orders")
+  .withMethod("POST")
+  .withBody('{"item":7}')
+  .build();
+console.log(request.method, request.url, request.body);
+
+try {
+  new RequestBuilder("/orders").withBody("hi").build();
+} catch (err) {
+  console.log((err as Error).message);
+}`, out: `POST /orders {"item":7}
 A GET cannot have a body` },
   story: [
     ['🥪', 'Your own sandwich', '"Brown bread. Cheese. No onions. Extra pickles." You say it one after the other.'],

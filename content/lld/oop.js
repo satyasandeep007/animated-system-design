@@ -30,33 +30,71 @@ lesson({
   use: ['Objects that have rules to protect', 'Several versions of the same behaviour', 'Code that many people will change'],
   avoid: ['A getter and setter for every field. That hides nothing', 'Deep family trees of classes', 'Classes for something a small function can do'],
   say: 'I keep state private and change it through methods that check the rules. Callers depend on a small interface, so I can add a new payment method without touching the checkout.',
-  code: { title: 'All four in one place', text: `interface PaymentMethod { pay(amount: number): string; }   // abstraction
+  code: { title: 'All four in one place', text: `//@ ts
+// Abstraction: we only say what a payment method can do.
+interface PaymentMethod {
+  pay(amount: number): string;
+}
 
-// Nobody can change the balance from outside.
+//@ js
+// Abstraction: every payment method has pay(amount). How it works inside is its own business.
+
+//@ all
+// Encapsulation: the balance only changes through pay().
 class Wallet implements PaymentMethod {
-  constructor(private balance: number) {}                  // encapsulation
+//@ ts
+  private balance: number;
+
+//@ js
+  #balance; // the # means: nobody can reach it from outside
+
+//@ all
+  constructor(balance: number) {
+//@ ts
+    this.balance = balance;
+//@ js
+    this.#balance = balance;
+//@ all
+  }
+
   // The only way to take money out, with its check.
   pay(amount: number) {
-    if (amount > this.balance) return 'not enough money';
+//@ ts
+    if (amount > this.balance) return "not enough money";
+
     this.balance -= amount;
-    return 'paid, ' + this.balance + ' left';
+    return \`paid, \${this.balance} left\`;
+//@ js
+    if (amount > this.#balance) return "not enough money";
+
+    this.#balance -= amount;
+    return \`paid, \${this.#balance} left\`;
+//@ all
   }
 }
 
-// Another way to pay, behind the same interface.
+// Another way to pay, used in the same way.
 class Card implements PaymentMethod {
   // The card company does the work.
-  pay(amount: number) { return 'charged ' + amount; }
+  pay(amount: number) {
+    return \`charged \${amount}\`;
+  }
 }
 
-// Everything a card can do, and a bit more.
-class CashbackCard extends Card {                          // inheritance
+// Inheritance: everything a card can do, and a bit more.
+class CashbackCard extends Card {
   // Use the normal card, then add the cashback.
-  pay(amount: number) { return super.pay(amount) + ', ' + amount / 10 + ' back'; }
+  pay(amount: number) {
+    return \`\${super.pay(amount)}, \${amount / 10} back\`;
+  }
 }
 
+// Polymorphism: one call, and each object answers in its own way.
 const methods: PaymentMethod[] = [new Wallet(100), new Card(), new CashbackCard()];
-for (const m of methods) console.log(m.pay(30));           // polymorphism`, out: `paid, 70 left
+
+for (const method of methods) {
+  console.log(method.pay(30));
+}`, out: `paid, 70 left
 charged 30
 charged 30, 3 back` },
   story: [

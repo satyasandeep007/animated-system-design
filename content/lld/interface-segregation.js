@@ -30,30 +30,56 @@ lesson({
   use: ['Methods that throw "not supported"', 'Large service interfaces where each caller uses two methods', 'Read and write sides with different users'],
   avoid: ['One interface per method as a habit', 'Splitting things that are always used together'],
   say: 'The report page only reads, so it depends on a small OrderReader and not on the full repository. It cannot delete by mistake, and the test needs a fake with one method.',
-  code: { title: 'Ask only for what you need', text: `// Two small promises in place of one big one.
-interface Printer { print(text: string): string; }
-interface Scanner { scan(): string; }
+  code: { title: 'Ask only for what you need', text: `//@ ts
+// Two small promises in place of one big one.
+interface Printer {
+  print(text: string): string;
+}
 
+// The second one stands alone.
+interface Scanner {
+  scan(): string;
+}
+
+//@ js
+// JavaScript has no interfaces, but the idea is the same: two small promises.
+// A printer has print(text). A scanner has scan(). Nobody must have both.
+
+//@ all
 // It can only print, and it promises only that.
 class HomePrinter implements Printer {
   // It has no scan() that would throw an error.
-  print(text: string) { return 'printed ' + text; }
+  print(text: string) {
+    return \`printed \${text}\`;
+  }
 }
 
 // It can do both.
 class OfficeMachine implements Printer, Scanner {
-  // Two promises, two methods.
-  print(text: string) { return 'printed ' + text; }
-  scan() { return 'page 1'; }
+  // The first promise.
+  print(text: string) {
+    return \`printed \${text}\`;
+  }
+
+  // The second promise.
+  scan() {
+    return "page 1";
+  }
 }
 
-// Each function asks only for what it needs.
-const copy = (m: Printer & Scanner) => m.print(m.scan());
-const hello = (p: Printer) => p.print('hello');
+// Asks for a machine that can do both.
+const copy = (machine: Printer & Scanner) => machine.print(machine.scan());
+
+// Asks only for a printer.
+const hello = (printer: Printer) => printer.print("hello");
 
 console.log(hello(new HomePrinter()));
 console.log(copy(new OfficeMachine()));
-// copy(new HomePrinter()) does not compile: scan is missing`, out: `printed hello
+//@ ts
+// copy(new HomePrinter()) does not compile: scan is missing
+//@ js
+// copy(new HomePrinter()) would fail while it runs: scan is missing
+// In TypeScript the editor tells you before that`, out: `printed hello
 printed page 1` },
   story: [
     ['📺🎛️', 'A remote with 70 buttons', 'Grandpa wants to change the channel. He is afraid of the other 69 buttons.'],

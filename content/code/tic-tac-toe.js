@@ -18,8 +18,8 @@ lesson({
   needs: ['Two players take turns on an N x N board', 'Refuse a taken cell or a move out of turn', 'Say who won or that it is a draw', 'Checking for a winner should be fast on a big board'],
   ask: ['Is the board always 3 x 3?', 'Is it N in a row to win, or fewer?', 'Do we need undo, or a computer player?'],
   classes: [
-    ['Game', 'class', ['size', 'cells', 'rows, cols, diag, anti', 'turn, moves, winner'], ['play(row, col)'], 'The only class that may change the board.'],
-    ['Mark', 'type', ["'X' | 'O'"], [], 'X counts as +1 and O as -1.'],
+    ['Game', 'class', ['size', 'cells', 'rows, cols, diag, anti', 'turn, moves, status'], ['play(row, col)'], 'The only class that may change the board.'],
+    ['Mark', 'type', ['"X" | "O"'], [], 'X counts as +1 and O as -1.'],
   ],
   why: [
     ['Counts instead of scanning', 'A scan reads up to N cells for each of four lines on every move. The counts need four additions.'],
@@ -40,9 +40,9 @@ lesson({
     text: `//@ 1
 // Problem: tic-tac-toe
 // Two players take turns on an n x n board. A full row, column or diagonal wins.
+
 //@ 3
-type Mark = 'X' | 'O';
-//@ 1
+type Mark = "X" | "O";
 
 //@ 2
 // Idea: X is +1 and O is -1. A line that adds up to n or -n is full of one mark.
@@ -51,20 +51,26 @@ class Game {
 //@ 1-1
 
 //@ 3
+  private size: number;
   private cells: (Mark | null)[][];
   private rows: number[];
   private cols: number[];
-  private diag = 0; // from top left to bottom right
-  private anti = 0; // from top right to bottom left
-  private moves = 0;
-  turn: Mark = 'X';
-  status: 'playing' | 'draw' | Mark = 'playing';
+  private diag: number;
+  private anti: number;
+  private moves: number;
+  private turn: Mark;
+  private status: string;
 
-  // An empty board, and a counter for each row and column.
-  constructor(private n = 3) {
-    this.cells = Array.from({ length: n }, () => Array(n).fill(null));
-    this.rows = Array(n).fill(0);
-    this.cols = Array(n).fill(0);
+  constructor(size = 3) {
+    this.size = size;
+    this.cells = Array.from({ length: size }, () => Array(size).fill(null));
+    this.rows = Array(size).fill(0);
+    this.cols = Array(size).fill(0);
+    this.diag = 0; // from top left to bottom right
+    this.anti = 0; // from top right to bottom left
+    this.moves = 0;
+    this.turn = "X";
+    this.status = "PLAYING";
   }
 
 //@ 2
@@ -74,37 +80,63 @@ class Game {
 //@ 2-3
   // 1. refuse a wrong move   2. add it to the counters   3. did someone win?
 //@ 4
-    if (this.status !== 'playing') throw new Error('The game is over');
-    if (this.cells[row]?.[col] !== null) throw new Error('Cell taken or outside the board');
+    if (this.status !== "PLAYING") throw new Error("The game is over");
+    if (this.cells[row]?.[col] !== null) throw new Error("Cell taken or outside the board");
 //@ 5
 
     const mark = this.turn;
-    const v = mark === 'X' ? 1 : -1;
     this.cells[row][col] = mark;
     this.moves++;
-    this.rows[row] += v;
-    this.cols[col] += v;
-    if (row === col) this.diag += v;
-    if (row + col === this.n - 1) this.anti += v;
+    this.count(row, col, mark === "X" ? 1 : -1);
 //@ 6
 
-    // Only these four lines can have changed.
-    const lines = [this.rows[row], this.cols[col], this.diag, this.anti];
-    if (lines.some(x => Math.abs(x) === this.n)) this.status = mark;
-    else if (this.moves === this.n * this.n) this.status = 'draw';
-    else this.turn = mark === 'X' ? 'O' : 'X';
+    if (this.hasWon(row, col)) {
+      this.status = mark + " WINS";
+    } else if (this.moves === this.size * this.size) {
+      this.status = "DRAW";
+    } else {
+      this.turn = mark === "X" ? "O" : "X";
+    }
+
     return this.status;
 //@ 4
+  }
+//@ 5
+
+  // One move touches one row, one column and maybe two diagonals.
+  private count(row: number, col: number, value: number) {
+    this.rows[row] += value;
+    this.cols[col] += value;
+
+    if (row === col) this.diag += value;
+    if (row + col === this.size - 1) this.anti += value;
+  }
+//@ 6
+
+  // Only these four lines can have changed.
+  private hasWon(row: number, col: number) {
+    const lines = [this.rows[row], this.cols[col], this.diag, this.anti];
+    return lines.some(sum => Math.abs(sum) === this.size);
   }
 //@ 1
 }
 //@ 7
 
 const game = new Game();
-for (const [r, c] of [[0, 0], [0, 1], [1, 1], [1, 0]]) game.play(r, c);
-try { game.play(1, 1); } catch (e) { console.log((e as Error).message); }
-console.log('winner:', game.play(2, 2));`, out: `Cell taken or outside the board
-winner: X` },
+
+game.play(0, 0); // X
+game.play(0, 1); // O
+game.play(1, 1); // X
+game.play(1, 0); // O
+
+try {
+  game.play(1, 1); // already taken
+} catch (err) {
+  console.log((err as Error).message);
+}
+
+console.log(game.play(2, 2)); // X has the diagonal`, out: `Cell taken or outside the board
+X WINS` },
   how: [
     ['Play it once on paper', 'X takes the middle, O a corner, X the top. Say aloud what the program must remember: the cells, whose turn it is, how many moves were made, who won.'],
     ['Underline the nouns and verbs', 'Game, board, player, mark, move. Verbs: play, check for a win. Most nouns are only data, so you do not need a class for each.'],

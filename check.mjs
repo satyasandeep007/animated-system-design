@@ -3,8 +3,9 @@
 // Run: node check.mjs            One track or lesson: node check.mjs code/parking-lot
 import { readdirSync, readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext, Script } from 'node:vm';
 import { all, load, stagesOf } from './build.mjs';
+import { liveJs, textJs } from './javascript.mjs';
 import './shared/board.js';
 import { paths, tracks } from './course.mjs';
 
@@ -61,7 +62,7 @@ function checkStage(where, s) {
   });
 }
 // Every class and function needs a line that says what it is for: above it, or at its end
-const FUNCTION = [/^\s*(abstract )?(class|interface|enum) \w/, /^\s*(async )?function\*? \w/, /^(const|let) \w+(: [^=]+)? = (async )?(\([^=]*?\)|\w+)(: [^=]+?)? =>/, /^ {2}(?!if|for|while|switch|return|catch|constructor.*\{\}$)((private|public|protected|static|async|abstract) )*\*?\w+(<[^>]*>)?\([^;]*\)(: [^{]+)? \{/];
+const FUNCTION = [/^\s*(abstract )?(class|interface|enum) \w/, /^\s*(async )?function\*? \w/, /^(const|let) \w+(: [^=]+)? = (async )?(\([^=]*?\)|\w+)(: [^=]+?)? =>/, /^ {2}(?!if|for|while|switch|return|catch|constructor)((private|public|protected|static|async|abstract) )*\*?\w+(<[^>]*>)?\([^;]*\)(: [^{]+)? \{/];
 function silent(text) {
   const lines = text.split('\n'), fine = [], out = [];
   lines.forEach((l, i) => {
@@ -73,15 +74,19 @@ function silent(text) {
   });
   return out;
 }
+// Both versions must run and print the same. TypeScript goes through Node's own converter, JavaScript through ours
 async function runCode(where, c) {
   if (c?.out == null) return;
+  for (const [name, make] of [['TypeScript', () => stripTypeScriptTypes(c.text, { mode: 'strip' })], ['JavaScript', () => textJs(c.lines)]]) await runOne(`${where}: ${name}`, c, make);
+  ran++;
+}
+async function runOne(where, c, make) {
   const lines = [];
   try {
-    const js = stripTypeScriptTypes(c.text, { mode: 'transform' });
+    const js = make();
     runInNewContext(js, { console: { log: (...a) => lines.push(a.map(x => typeof x === 'object' ? JSON.stringify(x) : String(x)).join(' ')) }, setTimeout }, { timeout: 2000 });
     if (/\bawait\b/.test(c.text)) await new Promise(r => setTimeout(r, 120));
-  } catch (e) { return problems.push(`${where}: the code does not run: ${e.message}`); }
-  ran++;
+  } catch (e) { return problems.push(`${where}: the code does not run: ${e.message}${/parameter property|enum/.test(e.message) ? '. Set the fields in the constructor, and use a plain object instead of an enum' : ''}`); }
   if (lines.join('\n') !== c.out.trim()) problems.push(`${where}: the code prints\n${lines.join('\n')}\nbut the page says\n${c.out.trim()}`);
 }
 
@@ -104,14 +109,24 @@ for (const { track, id } of all) {
   if (L.board) for (const b of layBoard(L.board).bad) problems.push(`${where}: whiteboard: ${b}`);
   if (track === 'code' && !L.live) problems.push(`${where}: "code" needs "steps" for the live coding tab`);
   for (const [n, [title, say]] of (L.live?.steps || []).entries()) {
-    const shown = L.live.lines.filter(l => l.from <= n + 1 && (!l.to || l.to > n));
+    const shown = L.live.lines.filter(l => l.from <= n + 1 && (!l.to || l.to > n) && l.only !== 'js');
     if (!shown.some(l => l.from === n + 1)) problems.push(`${where}: live coding step ${n + 1} "${title}" writes nothing`);
     if (!say || say.length > 220) problems.push(`${where}: live coding step ${n + 1} needs a thought of at most 220 letters`);
     try { stripTypeScriptTypes(shown.map(l => l.text).join('\n'), { mode: 'transform' }); } catch (e) { problems.push(`${where}: the code after step ${n + 1} is not valid: ${e.message}`); }
   }
+  let js = null;
+  try { js = L.live && liveJs(L.live); } catch (e) { problems.push(`${where}: no JavaScript for the live coding: ${e.message}`); }
+  if (js) {
+    for (const [n, [title]] of L.live.steps.entries()) {
+      const shown = js.filter(([from, to]) => from <= n + 1 && (!to || to > n));
+      if (!shown.some(([from, , t]) => from === n + 1 && t.trim())) problems.push(`${where}: live coding step ${n + 1} "${title}" writes nothing in JavaScript. Add a line under "//@ ${n + 1} js"`);
+      try { new Script(shown.map(l => l[2]).join('\n')); } catch (e) { problems.push(`${where}: the JavaScript after step ${n + 1} is not valid: ${e.message}`); }
+    }
+  }
   if (L.live?.lines.some(l => l.from > L.live.steps.length)) problems.push(`${where}: some code belongs to a step that does not exist`);
   if (L.code?.out != null) for (const s of silent(L.code.text)) problems.push(`${where}: no comment for "${s}"`);
   await runCode(where, L.code);
+  await runCode(where, L.also);
   const text = readFileSync(`content/${track}/${id}.js`, 'utf8');
   for (const [what, found] of [['an email address', /[\w.+-]+@(?!example\.|x\.dev)[\w-]+\.[a-z]{2,}/i], ['a path on your computer', /\/(Users|home)\/[a-z]\w*\/(?=\w+\/)/], ['a key', /AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-\w{16,}|PRIVATE KEY-----/], ['a link to a private tool', /figma\.com|getpostman\.com|notion\.so|docs\.google\.com|atlassian\.net|slack\.com/]]) if (found.test(text)) problems.push(`${where}: has ${what}. This repository is public`);
   if (/[—–]/.test(text)) problems.push(`${where}: has a long dash. Use a comma or a new sentence`);

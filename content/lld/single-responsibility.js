@@ -30,26 +30,53 @@ lesson({
   use: ['A file that everybody edits', 'A class that needs a database to test a small calculation', 'Naming is hard because it does several things'],
   avoid: ['Splitting so far that you need ten files to follow one action', 'Splitting before you know what changes'],
   say: 'I ask who would ask for a change. Tax rules, layout and storage change for different reasons, so they are separate classes. The invoice itself only holds its lines and its total.',
-  code: { title: 'After the split', text: `type Line = { name: string; price: number; qty: number };
+  code: { title: 'After the split', text: `type Line = { name: string; price: number; quantity: number };
 
 // Knows only its lines and the sum.
 class Invoice {
-  constructor(readonly lines: Line[]) {}
+  private lines: Line[];
+
+  constructor(lines: Line[]) {
+    this.lines = lines;
+  }
+
   // Price times number, for each line.
-  total() { return this.lines.reduce((sum, l) => sum + l.price * l.qty, 0); }
+  total() {
+    let total = 0;
+    for (const line of this.lines) {
+      total += line.price * line.quantity;
+    }
+    return total;
+  }
 }
 
 // Changes only when the tax changes.
-class TaxCalculator { taxOn(i: Invoice) { return i.total() * 0.18; } }
-// Changes only when the look changes.
-class InvoicePrinter {
-  constructor(private tax: TaxCalculator) {}
-  // Put the text together. It calculates nothing itself.
-  print(i: Invoice) { return 'Total ' + i.total() + ', tax ' + this.tax.taxOn(i); }
+class TaxCalculator {
+  // 18 percent of the total.
+  taxOn(invoice: Invoice) {
+    return invoice.total() * 0.18;
+  }
 }
 
-const invoice = new Invoice([{ name: 'Chair', price: 500, qty: 2 }]);
-console.log(new InvoicePrinter(new TaxCalculator()).print(invoice));`, out: 'Total 1000, tax 180' },
+// Changes only when the look changes.
+class InvoicePrinter {
+  private taxCalculator: TaxCalculator;
+
+  constructor(taxCalculator: TaxCalculator) {
+    this.taxCalculator = taxCalculator;
+  }
+
+  // Put the text together. It calculates nothing itself.
+  print(invoice: Invoice) {
+    const tax = this.taxCalculator.taxOn(invoice);
+    return \`Total \${invoice.total()}, tax \${tax}\`;
+  }
+}
+
+const invoice = new Invoice([{ name: "Chair", price: 500, quantity: 2 }]);
+const printer = new InvoicePrinter(new TaxCalculator());
+
+console.log(printer.print(invoice));`, out: 'Total 1000, tax 180' },
   story: [
     ['🔪🥄🔦', 'The giant pocket knife', 'It has a knife, a spoon, a lamp and a saw. To fix the lamp you must take the knife apart.'],
     ['😬', 'Now the knife is loose', 'You only wanted to repair the lamp, but the knife was in the way.'],

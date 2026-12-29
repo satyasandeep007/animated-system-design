@@ -30,16 +30,27 @@ lesson({
   avoid: ['Joining two things that only look alike today', 'Clever one-liners that nobody can read'],
   say: 'I keep the tax rule in one function because it is one fact. I do not add a plug-in system for tax rules now, since there is only one country. If a second one comes, the function is the place where I add it.',
   code: { title: 'One rule, one home', text: `const TAX_PERCENT = 18;
-// The tax rule lives here and nowhere else.
-const addTax = (cents: number) => Math.round(cents * (100 + TAX_PERCENT) / 100);
 
-// Both use the same rule, so they can never disagree.
-const cartTotal = (items: number[]) => addTax(items.reduce((a, b) => a + b, 0));
+// The tax rule lives here and nowhere else.
+const addTax = (cents: number) => {
+  return Math.round((cents * (100 + TAX_PERCENT)) / 100);
+};
+
+// Uses the rule for a whole cart.
+const cartTotal = (items: number[]) => {
+  let sum = 0;
+  for (const cents of items) {
+    sum += cents;
+  }
+  return addTax(sum);
+};
+
+// Uses the same rule, so the two can never disagree.
 const refund = (cents: number) => -addTax(cents);
 
 // These two look alike today, but they are different facts. Keep them apart.
-const isValidAge = (n: number) => n >= 0 && n <= 150;
-const isValidRoom = (n: number) => n >= 0 && n <= 150;
+const isValidAge = (age: number) => age >= 0 && age <= 150;
+const isValidRoom = (room: number) => room >= 0 && room <= 150;
 
 console.log(cartTotal([1000, 500]), refund(1000));
 console.log(isValidAge(200), isValidRoom(12));`, out: `1770 -1180

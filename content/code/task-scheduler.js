@@ -28,7 +28,7 @@ lesson({
   needs: ['Run a task once at a time', 'Run a task again and again', 'Cancel a task', 'A failing task must not stop the others', 'Wait without using the processor'],
   ask: ['How exact must it be: a second or a millisecond?', 'What if a task is still running when its next turn comes?', 'Must tasks survive a restart?', 'One machine or many?'],
   classes: [
-    ['TaskScheduler', 'class', ['heap', 'clock'], ['schedule(time, run)', 'every(ms, run)', 'cancel(id)', 'tick()'], 'tick() runs all that is due and returns when to come back.'],
+    ['TaskScheduler', 'class', ['heap', 'tasks: Map', 'clock'], ['schedule(time, run)', 'every(ms, run)', 'cancel(id)', 'tick()'], 'tick() runs all that is due and returns when to come back.'],
     ['Task', 'type', ['id, time, run', 'every?', 'cancelled'], [], ''],
     ['MinHeap', 'class', ['items'], ['push', 'pop', 'peek'], 'The smallest is in front. Adding and taking cost about log n steps.'],
   ],
@@ -57,48 +57,86 @@ lesson({
 //@ 2
 // A min heap: the smallest item is always in front. Adding and taking are quick.
 class MinHeap<T> {
-  private a: T[] = [];
-  constructor(private before: (x: T, y: T) => boolean) {}
+  private items: T[];
+  private isBefore: (a: T, b: T) => boolean;
+
+  constructor(isBefore: (a: T, b: T) => boolean) {
+    this.items = [];
+    this.isBefore = isBefore;
+  }
 
   // Look at the first one without taking it.
-  peek() { return this.a[0]; }
+  peek() {
+    return this.items[0];
+  }
 //@ 3
 
   // Add at the end, then move it up while it comes before its parent.
-  push(x: T) {
-    this.a.push(x);
-    for (let i = this.a.length - 1; i > 0;) {
-      const parent = (i - 1) >> 1;
-      if (!this.before(this.a[i], this.a[parent])) break;
-      [this.a[i], this.a[parent]] = [this.a[parent], this.a[i]];
-      i = parent;
+  push(item: T) {
+    this.items.push(item);
+    let index = this.items.length - 1;
+
+    while (index > 0) {
+      const parent = Math.floor((index - 1) / 2);
+      if (!this.isBefore(this.items[index], this.items[parent])) break;
+
+      this.swap(index, parent);
+      index = parent;
     }
   }
 //@ 4
 
   // Take the first one. The last one goes to the front and moves down.
   pop() {
-    const top = this.a[0], last = this.a.pop()!;
-    if (this.a.length) {
-      this.a[0] = last;
-      for (let i = 0; ;) {
-        let small = i;
-        for (const child of [2 * i + 1, 2 * i + 2]) {
-          if (child < this.a.length && this.before(this.a[child], this.a[small])) small = child;
-        }
-        if (small === i) break;
-        [this.a[i], this.a[small]] = [this.a[small], this.a[i]];
-        i = small;
-      }
+    const first = this.items[0];
+    const last = this.items.pop()!;
+
+    if (this.items.length) {
+      this.items[0] = last;
+      this.moveDown(0);
     }
-    return top;
+
+    return first;
+  }
+
+  // Swap with the smaller child until both children come later.
+  private moveDown(index: number) {
+    let smallest = index;
+
+    for (const child of [2 * index + 1, 2 * index + 2]) {
+      if (child >= this.items.length) continue;
+      if (this.isBefore(this.items[child], this.items[smallest])) smallest = child;
+    }
+
+    if (smallest === index) return;
+    this.swap(index, smallest);
+    this.moveDown(smallest);
+  }
+//@ 3
+
+  // Two items change places.
+  private swap(a: number, b: number) {
+    const temp = this.items[a];
+    this.items[a] = this.items[b];
+    this.items[b] = temp;
   }
 //@ 2
 }
 
-//@ 5
-// "every" is only there for tasks that repeat.
-type Task = { id: number; time: number; run: () => void; every?: number; cancelled?: boolean };
+//@ 5 ts
+// "every" is null for tasks that run only once.
+type Task = { id: number; time: number; run: () => void; every: number | null; cancelled: boolean };
+
+//@ 5 js
+// A task is { id, time, run, every, cancelled }.
+// "every" is null for tasks that run only once.
+
+//@ 5 all
+// Earlier times first. At the same time, the one that was added first.
+const isEarlier = (a: Task, b: Task) => {
+  if (a.time === b.time) return a.id < b.id;
+  return a.time < b.time;
+};
 
 //@ 1
 // Knows all tasks and runs them when their time has come.
@@ -106,16 +144,22 @@ class TaskScheduler {
 //@ 1-4
 
 //@ 5
-  // Earlier times first. At the same time, the one that was added first.
-  private heap = new MinHeap<Task>((x, y) => x.time < y.time || (x.time === y.time && x.id < y.id));
-  private tasks = new Map<number, Task>();
-  private nextId = 1;
-  constructor(private now: () => number) {}
+  private clock: () => number;
+  private heap: MinHeap<Task>;
+  private tasks: Map<number, Task>;
+  private nextId: number;
+
+  constructor(clock: () => number) {
+    this.clock = clock;
+    this.heap = new MinHeap(isEarlier);
+    this.tasks = new Map();
+    this.nextId = 1;
+  }
 
 //@ 6
   // Run once at this time. Returns a number to cancel it with.
-  schedule(time: number, run: () => void, every?: number) {
-    const task: Task = { id: this.nextId++, time, run, every };
+  schedule(time: number, run: () => void, every: number | null = null) {
+    const task = { id: this.nextId++, time, run, every, cancelled: false };
     this.tasks.set(task.id, task);
     this.heap.push(task);
     return task.id;
@@ -123,7 +167,7 @@ class TaskScheduler {
 
   // Run again and again, the first time after one round.
   every(ms: number, run: () => void) {
-    return this.schedule(this.now() + ms, run, ms);
+    return this.schedule(this.clock() + ms, run, ms);
   }
 
 //@ 7
@@ -131,41 +175,69 @@ class TaskScheduler {
   cancel(id: number) {
     const task = this.tasks.get(id);
     if (!task) return false;
+
     task.cancelled = true;
-    return this.tasks.delete(id);
+    this.tasks.delete(id);
+    return true;
   }
 
 //@ 8
   // Run everything that is due. Returns when to come back.
-  tick(): number | undefined {
-    for (let t = this.heap.peek(); t && (t.cancelled || t.time <= this.now()); t = this.heap.peek()) {
+  tick() {
+    while (this.heap.peek()) {
+      const task = this.heap.peek();
+      if (!task.cancelled && task.time > this.clock()) return task.time;
+
       this.heap.pop();
-      if (t.cancelled) continue;
-      if (t.every) { t.time += t.every; this.heap.push(t); } // plan the next round first
-      else this.tasks.delete(t.id);
-      try { t.run(); } catch (e) { console.log(this.now(), 'failed:', (e as Error).message); }
+      if (!task.cancelled) this.runTask(task);
     }
-    return this.heap.peek()?.time;
+
+    return null; // nothing left to do
+  }
+
+  // Plan the next round first, so an error cannot stop it.
+  private runTask(task: Task) {
+    if (task.every) {
+      task.time += task.every;
+      this.heap.push(task);
+    } else {
+      this.tasks.delete(task.id);
+    }
+
+    try {
+      task.run();
+    } catch (err) {
+      console.log(this.clock(), "failed:", (err as Error).message);
+    }
   }
 //@ 1
 }
 //@ 9
 
 let now = 0;
-const s = new TaskScheduler(() => now);
-s.schedule(50, () => console.log(now, 'mail'));
-s.schedule(10, () => { throw new Error('no network'); });
-const backup = s.every(30, () => console.log(now, 'backup'));
-const never = s.schedule(40, () => console.log('never seen'));
-s.cancel(never);
-// Do not wait, jump from task to task.
-for (let next = s.tick(); next !== undefined && next <= 60; next = s.tick()) now = next;
-s.cancel(backup);
-console.log('left:', s.tick());`, out: `10 failed: no network
+const scheduler = new TaskScheduler(() => now);
+
+scheduler.schedule(50, () => console.log(now, "mail"));
+scheduler.schedule(10, () => {
+  throw new Error("no network");
+});
+const backup = scheduler.every(30, () => console.log(now, "backup"));
+const never = scheduler.schedule(40, () => console.log("never seen"));
+scheduler.cancel(never);
+
+// Do not wait, jump from task to task
+let next = scheduler.tick();
+while (next !== null && next <= 60) {
+  now = next;
+  next = scheduler.tick();
+}
+
+scheduler.cancel(backup);
+console.log("left:", scheduler.tick());`, out: `10 failed: no network
 30 backup
 50 mail
 60 backup
-left: undefined` },
+left: null` },
   how: [
     ['The simplest version', 'Every second look at all tasks: is one due? It works, but a million tasks mean a million looks per second.'],
     ['Only the first one matters', 'If the earliest is not due yet, no other is. So keep them sorted by time and look at the front.'],

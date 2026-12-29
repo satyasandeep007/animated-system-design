@@ -150,7 +150,25 @@ class Cache {
 - `//@ 2` means: the lines below are written in step 2 and stay.
 - `//@ 1-1` means: the lines below are only there in step 1. Use it for an empty class or a plan that is replaced later.
 - Start with the problem as a comment, then the plan, then one piece at a time. The last step tries it out.
-- The checker reads the code after every step, so each one must be valid TypeScript.
+- The checker reads the code after every step, so each one must be valid in both languages.
+
+## Code samples: JavaScript and TypeScript
+
+Every runnable sample has a JS and TS switch, and it opens on JavaScript. You write only the TypeScript. `javascript.mjs` takes the types out and `build.mjs` saves the result as `js.js` next to the page. Do not edit that file.
+
+- `//@ ts` means: the lines below are only there in TypeScript. `//@ js` means: only in JavaScript. `//@ all` ends it. With a step it is `//@ 2 js`.
+- Use them where the types carry the idea. An interface has no JavaScript version, so add a `//@ js` comment that says the same in words.
+- `also: { title, lead, name, text, out }` adds a second solution to the Code tab of an LLD problem, for example a linked list written by hand.
+- `check.mjs` runs both versions. Both must print exactly what `out` says.
+
+All samples share one style:
+
+- One class with one job. Every field is set in the constructor. No shortcuts such as `constructor(private size: number)`, and no enums.
+- Leave early when something is wrong: `if (!this.cache.has(key)) return undefined;`
+- Small helper methods with a clear name, such as `deleteOldest`. One statement per line, and an empty line between thoughts.
+- Full names and not single letters. States are words in capitals, such as `"PENDING"`, with a table of allowed transitions.
+- Double quotes, semicolons and template strings. A short comment above each class and method.
+- A small example with `console.log` at the end.
 
 ## Before you open a pull request
 

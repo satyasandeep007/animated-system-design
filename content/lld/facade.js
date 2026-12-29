@@ -28,28 +28,54 @@ lesson({
   avoid: ['A facade that grows into a class that does everything', 'Hiding errors. The caller must know what failed'],
   say: 'The controllers call one OrderFacade.placeOrder. It reserves stock, charges, and books shipping. The controllers stay thin and the steps cannot be done in the wrong order.',
   code: { title: 'One method for the common case', text: `// Three parts that the rest of the program does not want to know.
-class Stock { reserve(item: string) { return item !== 'sofa'; } }
-class Payment { charge(amount: number) { return 'pay-' + amount; } }
-class Shipping { book(item: string) { return 'truck for ' + item; } }
+class Stock {
+  // Sofas are sold out today.
+  reserve(item: string) {
+    return item !== "sofa";
+  }
+}
+
+// Takes the money.
+class Payment {
+  // Returns the number of the receipt.
+  charge(amount: number) {
+    return \`pay-\${amount}\`;
+  }
+}
+
+// Sends the goods.
+class Shipping {
+  // Order a truck.
+  book(item: string) {
+    return \`truck for \${item}\`;
+  }
+}
 
 // One simple door in front of them.
 class OrderFacade {
-  constructor(
-    private stock = new Stock(),
-    private payment = new Payment(),
-    private shipping = new Shipping(),
-  ) {}
+  private stock: Stock;
+  private payment: Payment;
+  private shipping: Shipping;
+
+  constructor() {
+    this.stock = new Stock();
+    this.payment = new Payment();
+    this.shipping = new Shipping();
+  }
+
   // The right steps in the right order, in one place.
   placeOrder(item: string, amount: number) {
-    if (!this.stock.reserve(item)) return item + ' is sold out';
+    if (!this.stock.reserve(item)) return \`\${item} is sold out\`;
+
     const receipt = this.payment.charge(amount);
-    return receipt + ', ' + this.shipping.book(item);
+    const delivery = this.shipping.book(item);
+    return \`\${receipt}, \${delivery}\`;
   }
 }
 
 const shop = new OrderFacade();
-console.log(shop.placeOrder('chair', 500));
-console.log(shop.placeOrder('sofa', 9000));`, out: `pay-500, truck for chair
+console.log(shop.placeOrder("chair", 500));
+console.log(shop.placeOrder("sofa", 9000));`, out: `pay-500, truck for chair
 sofa is sold out` },
   story: [
     ['🏨', 'The hotel desk', 'You say: "A taxi at 8 and breakfast in my room, please."'],

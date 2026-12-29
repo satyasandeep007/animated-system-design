@@ -32,30 +32,50 @@ lesson({
   say: 'Before I ask the database whether a short link exists, I check a Bloom filter. Random guesses are rejected in memory. A false yes costs one extra lookup, and a real link is never rejected.',
   code: { title: 'A small Bloom filter', text: `// A row of bits. It can say "surely not" or "probably".
 class BloomFilter {
-  private bits: Uint8Array;
-  // All bits are off at the start.
-  constructor(private size: number, private hashes: number) {
-    this.bits = new Uint8Array(size);
+  private size: number;
+  private hashCount: number;
+  private bits: number[];
+
+  constructor(size: number, hashCount: number) {
+    this.size = size;
+    this.hashCount = hashCount;
+    this.bits = Array(size).fill(0); // all bits are off at the start
+  }
+
+  // Switch on a few bits for this word.
+  add(word: string) {
+    for (let seed = 0; seed < this.hashCount; seed++) {
+      this.bits[this.position(word, seed)] = 1;
+    }
+  }
+
+  // If one of the bits is off, the word was never added.
+  mightContain(word: string) {
+    for (let seed = 0; seed < this.hashCount; seed++) {
+      if (!this.bits[this.position(word, seed)]) return false; // surely not
+    }
+    return true; // probably
   }
 
   // One hash for each seed. It gives a place in the row.
-  private at(word: string, seed: number) {
-    let h = seed * 7919 + 17;
-    for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return h % this.size;
-  }
-  // Switch on a few bits for this word.
-  add(word: string) { for (let i = 0; i < this.hashes; i++) this.bits[this.at(word, i)] = 1; }
-  // If one of the bits is off, the word was never added.
-  mightContain(word: string) {
-    for (let i = 0; i < this.hashes; i++) if (!this.bits[this.at(word, i)]) return false; // surely not
-    return true; // probably
+  private position(word: string, seed: number) {
+    let hash = seed * 7919 + 17;
+    for (const letter of word) {
+      hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+    }
+    return hash % this.size;
   }
 }
 
-const taken = new BloomFilter(1009, 3);
-['asha', 'ben'].forEach(n => taken.add(n));
-console.log(taken.mightContain('asha'), taken.mightContain('ben'), taken.mightContain('carl'));`, out: 'true true false' },
+const takenNames = new BloomFilter(1009, 3);
+takenNames.add("asha");
+takenNames.add("ben");
+
+console.log(
+  takenNames.mightContain("asha"),
+  takenNames.mightContain("ben"),
+  takenNames.mightContain("carl"),
+);`, out: 'true true false' },
   story: [
     ['🕺', 'A doorman with a bad memory', 'He cannot remember thousands of faces. So he only ticks: tall, red hair, glasses.'],
     ['🙅‍♂️', '"Nobody like that was here"', 'If no tall person was ticked, he is completely sure you were never here.'],

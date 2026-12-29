@@ -33,7 +33,7 @@ lesson({
   why: [
     ['State pattern', 'Without it, every method starts with the same chain of ifs, and one of them will be wrong.'],
     ['Check before you change', 'Stock, price and change are all checked first. Then everything changes together.'],
-    ['The machine holds the data', 'States have no data of their own, so one object per state is enough.'],
+    ['The machine holds the data', 'States have no data of their own, so the machine can simply make a new one.'],
   ],
   code: {
     // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
@@ -51,66 +51,71 @@ lesson({
 // Put in money, choose a slot, get the drink and the change. Cancel gives the
 // money back.
 
-//@ 3
+//@ 3 ts
 // What is in one slot.
 type Slot = { name: string; price: number; count: number };
 
-//@ 2
+//@ 2 ts
 // What can happen to the machine. Each state answers in its own way.
 interface State {
-  insertMoney(m: VendingMachine, amount: number): string;
-  selectItem(m: VendingMachine, code: string): string;
-  cancel(m: VendingMachine): string;
+  insertMoney(machine: VendingMachine, amount: number): string;
+  selectItem(machine: VendingMachine, code: string): string;
+  cancel(machine: VendingMachine): string;
 }
 
-//@ 4
+//@ 2 js
+// Three things can happen to the machine: insertMoney, selectItem and cancel.
+// Each state is a class with these three methods, and answers in its own way.
+
+//@ 4 all
 // Nobody has paid yet.
-const waiting: State = {
+class Waiting implements State {
   // The first money: from now on the other state answers.
-  insertMoney(m, amount) {
-    m.money = amount;
-    m.state = hasMoney;
-    return 'you have ' + amount;
-  },
+  insertMoney(machine: VendingMachine, amount: number) {
+    machine.money = amount;
+    machine.state = new HasMoney();
+    return \`you have \${amount}\`;
+  }
+
   // Without money a choice only shows the price.
-  selectItem(m, code) {
-    return 'price is ' + m.slot(code).price;
-  },
+  selectItem(machine: VendingMachine, code: string) {
+    return \`price is \${machine.getSlot(code).price}\`;
+  }
+
   // There is nothing to give back.
   cancel() {
-    return 'nothing to cancel';
-  },
-};
+    return "nothing to cancel";
+  }
+}
 
 //@ 5
 // Someone has paid and may choose.
-const hasMoney: State = {
+class HasMoney implements State {
   // More money is added to what is there.
-  insertMoney(m, amount) {
-    m.money += amount;
-    return 'you have ' + m.money;
-  },
+  insertMoney(machine: VendingMachine, amount: number) {
+    machine.money += amount;
+    return \`you have \${machine.money}\`;
+  }
+
   // Check everything first, then change things.
-  selectItem(m, code) {
-    const slot = m.slot(code);
-    if (slot.count === 0) return slot.name + ' is sold out';
-    if (m.money < slot.price) return 'add ' + (slot.price - m.money);
-    const change = m.money - slot.price;
+  selectItem(machine: VendingMachine, code: string) {
+    const slot = machine.getSlot(code);
+
+    if (slot.count === 0) return \`\${slot.name} is sold out\`;
+    if (machine.money < slot.price) return \`add \${slot.price - machine.money}\`;
+
     slot.count--;
-    m.money = 0;
-    m.state = waiting;
-    return slot.name + ' and ' + change + ' back';
-  },
+    machine.money -= slot.price;
+    return \`\${slot.name} and \${machine.giveBack()} back\`;
+  }
+
 //@ 6
   // Give all the money back and start again.
-  cancel(m) {
-    const back = m.money;
-    m.money = 0;
-    m.state = waiting;
-    return back + ' back';
-  },
+  cancel(machine: VendingMachine) {
+    return \`\${machine.giveBack()} back\`;
+  }
 //@ 5
-};
+}
 
 //@ 1
 // The box itself. It asks its state what to do.
@@ -118,33 +123,74 @@ class VendingMachine {
 //@ 1-2
 
 //@ 3
-  state: State = waiting;
-  money = 0;
-  constructor(private slots: Map<string, Slot>) {}
+  state: State;
+  money: number;
+  private slots: Map<string, Slot>;
 
-  // Find a slot by its code, such as A1.
-  slot(code: string) {
-    const s = this.slots.get(code);
-    if (!s) throw new Error('No slot ' + code);
-    return s;
+  constructor(slots: Map<string, Slot>) {
+    this.slots = slots;
+    this.money = 0;
+//@ 3-3
+    // this.state comes when we have written the states
+//@ 4
+    this.state = new Waiting();
+//@ 3
   }
 
-  // The three buttons. They only pass the question on.
-  insertMoney(amount: number) { return this.state.insertMoney(this, amount); }
-  selectItem(code: string) { return this.state.selectItem(this, code); }
-  cancel() { return this.state.cancel(this); }
+  // Put in money. Like all three buttons, it only asks the current state.
+  insertMoney(amount: number) {
+    return this.state.insertMoney(this, amount);
+  }
+
+  // Choose a slot.
+  selectItem(code: string) {
+    return this.state.selectItem(this, code);
+  }
+
+  // Changed your mind.
+  cancel() {
+    return this.state.cancel(this);
+  }
+
+  // Find a slot by its code, such as A1.
+  getSlot(code: string) {
+    const slot = this.slots.get(code);
+    if (!slot) throw new Error(\`No slot \${code}\`);
+    return slot;
+  }
+//@ 5
+
+  // Return what is left and wait for the next person.
+  giveBack() {
+    const change = this.money;
+    this.money = 0;
+    this.state = new Waiting();
+    return change;
+  }
 //@ 1
 }
 //@ 7
 
-const m = new VendingMachine(new Map([['A1', { name: 'cola', price: 30, count: 1 }]]));
-console.log(m.selectItem('A1')); // no money: only the price
-console.log(m.insertMoney(20), '|', m.selectItem('A1')); // not enough
-console.log(m.insertMoney(30), '|', m.selectItem('A1')); // enough, with change
-console.log(m.insertMoney(50), '|', m.selectItem('A1'), '|', m.cancel()); // sold out, so take it back`, out: `price is 30
-you have 20 | add 10
-you have 50 | cola and 20 back
-you have 50 | cola is sold out | 50 back` },
+const slots = new Map([
+  ["A1", { name: "cola", price: 30, count: 1 }],
+]);
+const machine = new VendingMachine(slots);
+
+console.log(machine.selectItem("A1"));  // no money: only the price
+console.log(machine.insertMoney(20));
+console.log(machine.selectItem("A1"));  // not enough
+console.log(machine.insertMoney(30));
+console.log(machine.selectItem("A1"));  // enough, with change
+console.log(machine.insertMoney(50));
+console.log(machine.selectItem("A1"));  // sold out now
+console.log(machine.cancel());          // so take it back`, out: `price is 30
+you have 20
+add 10
+you have 50
+cola and 20 back
+you have 50
+cola is sold out
+50 back` },
   how: [
     ['Draw the states', 'Waiting, has money. Arrows: insert goes to has money, choose or cancel goes back. The drawing is half of the solution.'],
     ['Make a table', 'Rows are states, columns are the actions insert, choose and cancel. Fill every cell, also "please insert money first".'],

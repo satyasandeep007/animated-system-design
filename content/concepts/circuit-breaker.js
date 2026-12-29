@@ -38,19 +38,29 @@ lesson({
   say: 'Each outside call has a timeout, at most two retries with random backoff, and a circuit breaker. If suggestions are down, the page loads without them. For payments there is no fallback, so we show a clear "pending" state.',
   code: { title: 'The three states', text: `// Stops calling a service that is broken, and tries again later.
 class CircuitBreaker {
-  private failures = 0;
-  private openUntil = 0;
-  constructor(private limit: number, private restMs: number) {}
+  private limit: number;
+  private restMs: number;
+  private failures: number;
+  private openUntil: number;
+
+  constructor(limit: number, restMs: number) {
+    this.limit = limit;
+    this.restMs = restMs;
+    this.failures = 0;
+    this.openUntil = 0;
+  }
 
   // Run the work, or give the fallback when it is not worth trying.
-  call<T>(now: number, work: () => T, fallback: T): T {
+  call(now: number, work: () => string, fallback: string) {
     if (now < this.openUntil) return fallback; // open: do not even try
+
     try {
-      const result = work();                   // closed, or a half open test
+      const result = work(); // closed, or a half open test
       this.failures = 0;
       return result;
-    } catch {
-      if (++this.failures >= this.limit) this.openUntil = now + this.restMs;
+    } catch (err) {
+      this.failures++;
+      if (this.failures >= this.limit) this.openUntil = now + this.restMs;
       return fallback;
     }
   }
@@ -58,11 +68,20 @@ class CircuitBreaker {
 
 const breaker = new CircuitBreaker(2, 1000);
 let calls = 0;
+
 // A service that always fails, and counts how often it was really called.
-const broken = () => { calls++; throw new Error('down'); };
-for (const t of [0, 10, 20, 30]) breaker.call(t, broken, 'none');
-console.log('real calls:', calls);
-console.log(breaker.call(1500, () => 'suggestions', 'none'));`, out: `real calls: 2
+const brokenService = () => {
+  calls++;
+  throw new Error("down");
+};
+
+for (const time of [0, 10, 20, 30]) {
+  breaker.call(time, brokenService, "none");
+}
+console.log("real calls:", calls);
+
+// Later the service is healthy again
+console.log(breaker.call(1500, () => "suggestions", "none"));`, out: `real calls: 2
 suggestions` },
   story: [
     ['🔌', 'The fuse box at home', 'A broken toaster draws too much power. The fuse jumps out and your house does not burn.'],

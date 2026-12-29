@@ -35,42 +35,75 @@ lesson({
   avoid: ['A buffer with no limit', 'Checking in a tight loop', 'Forgetting how to shut down without losing items'],
   say: 'I put a bounded queue between them. When it is full the producer waits, which protects memory. The number of consumers is a setting, and on shutdown I stop the producer first, let the queue empty, then stop the workers.',
   code: { title: 'A bounded queue with async and await', text: `// A queue with a limit, so a fast producer has to wait.
+//@ ts
 class BoundedQueue<T> {
-  private items: T[] = [];
-  private getters: ((v: T) => void)[] = [];
-  private putters: (() => void)[] = [];
-  constructor(private size: number) {}
+//@ js
+class BoundedQueue {
+//@ all
+  private size: number;
+  private items: T[];
+  private waitingProducers: (() => void)[];
+  private waitingConsumers: (() => void)[];
 
-  // Hand it straight to someone who waits, or put it in the queue.
-  async put(item: T) {
-    while (this.items.length >= this.size) await new Promise<void>(r => this.putters.push(r)); // full: wait
-    const waiting = this.getters.shift();
-    waiting ? waiting(item) : this.items.push(item);
+  constructor(size: number) {
+    this.size = size;
+    this.items = [];
+    this.waitingProducers = [];
+    this.waitingConsumers = [];
   }
-  // Take the oldest one and let a waiting producer go on.
-  async take(): Promise<T> {
-    if (!this.items.length) return new Promise<T>(r => this.getters.push(r));                  // empty: wait
+
+  // Add an item. Wait while the queue is full.
+  async put(item: T) {
+    while (this.items.length === this.size) {
+      await new Promise<void>(resolve => this.waitingProducers.push(resolve));
+    }
+
+    this.items.push(item);
+    this.wakeUp(this.waitingConsumers); // there is something to take
+  }
+
+  // Take the oldest item. Wait while the queue is empty.
+  async take() {
+    while (this.items.length === 0) {
+      await new Promise<void>(resolve => this.waitingConsumers.push(resolve));
+    }
+
     const item = this.items.shift()!;
-    this.putters.shift()?.(); // a place is free
+    this.wakeUp(this.waitingProducers); // there is room again
     return item;
+  }
+
+  // Let the first one in the row go on, if somebody waits.
+  private wakeUp(waiting: (() => void)[]) {
+    const next = waiting.shift();
+    if (next) next();
   }
 }
 
 const queue = new BoundedQueue<string>(2);
+
 // Makes letters as fast as it can.
-async function producer() {
-  for (const x of ['a', 'b', 'c', 'd']) { await queue.put(x); console.log('put', x); }
-  await queue.put('stop');
-}
+const producer = async () => {
+  for (const letter of ["a", "b", "c", "d"]) {
+    await queue.put(letter);
+    console.log("put", letter);
+  }
+  await queue.put("stop");
+};
 
 // Slow on purpose, so the queue fills up.
-async function consumer() {
-  for (let x = await queue.take(); x !== 'stop'; x = await queue.take()) {
-    await new Promise<void>(r => setTimeout(r, 5)); // slow work
-    console.log('  done', x);
+const consumer = async () => {
+  let letter = await queue.take();
+
+  while (letter !== "stop") {
+    await new Promise<void>(resolve => setTimeout(resolve, 5)); // slow work
+    console.log("  done", letter);
+    letter = await queue.take();
   }
-}
-producer(); consumer();`, out: `put a
+};
+
+producer();
+consumer();`, out: `put a
 put b
 put c
   done a

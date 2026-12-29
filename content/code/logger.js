@@ -18,7 +18,7 @@ lesson({
   needs: ['Levels: debug, info, warn, error', 'Send to several appenders, each with its own level and format', 'Add fields such as a request id to every line', 'Never crash or slow down the program'],
   ask: ['May a few lines be lost in a crash?', 'Text or JSON?', 'Do files need to be rotated?', 'Is it used by many threads?'],
   classes: [
-    ['Logger', 'class', ['level', 'appenders', 'fields'], ['debug, info, warn, error', 'child(fields)'], 'child() returns a logger that adds the request id to every line.'],
+    ['Logger', 'class', ['level', 'appenders', 'clock', 'fields'], ['debug, info, warn, error', 'child(fields)'], 'child() returns a logger that adds the request id to every line.'],
     ['Appender', 'interface', ['level'], ['write(entry)'], 'Console, file, network.'],
     ['Formatter', 'type', [], ['(entry) => string'], 'Text or JSON. A small strategy.'],
   ],
@@ -46,32 +46,52 @@ lesson({
 
 //@ 2
 // A higher number is more important.
-const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 } as const;
+const LEVELS = { DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3 };
 type LogLevel = keyof typeof LEVELS;
 
-//@ 3
+//@ 3 ts
 // One line of the log, as data. You can add any fields you like.
 type LogEntry = { time: string; level: LogLevel; text: string; [field: string]: unknown };
 
-//@ 4
-// A format turns an entry into text.
-type Formatter = (e: LogEntry) => string;
+//@ 3 js
+// One line of the log is data, and you can add any fields you like:
+// { time: "10:00", level: "INFO", text: "order saved", order: 7 }
 
+//@ 4 ts
+// A format turns an entry into text.
+type Formatter = (entry: LogEntry) => string;
+
+//@ 4 all
 // For people: time, level, text, and the rest as JSON.
-const asText: Formatter = ({ time, level, text, ...rest }) =>
-  time + ' ' + level.toUpperCase() + ' ' + text + ' ' + JSON.stringify(rest);
+const asText = ({ time, level, text, ...rest }: LogEntry) => {
+  return \`\${time} \${level} \${text} \${JSON.stringify(rest)}\`;
+};
 
 // For machines: everything as JSON.
-const asJson: Formatter = e => JSON.stringify(e);
+const asJson = (entry: LogEntry) => JSON.stringify(entry);
 
+//@ 4 ts
 // A place where lines go. It has its own level.
-interface Appender { level: LogLevel; write(e: LogEntry): void; }
+interface Appender {
+  level: LogLevel;
+  write(entry: LogEntry): void;
+}
 
-// The simplest output: print it.
+//@ 4 all
+// The simplest place where lines go: print them. It has its own level.
 class ConsoleAppender implements Appender {
-  constructor(readonly level: LogLevel, private format: Formatter) {}
+  level: LogLevel;
+  private format: Formatter;
+
+  constructor(level: LogLevel, format: Formatter) {
+    this.level = level;
+    this.format = format;
+  }
+
   // Any format works here, the output does not care.
-  write(e: LogEntry) { console.log(this.format(e)); }
+  write(entry: LogEntry) {
+    console.log(this.format(entry));
+  }
 }
 
 //@ 1
@@ -80,48 +100,79 @@ class Logger {
 //@ 1-1
 
 //@ 5
-  constructor(
-    private level: LogLevel,
-    private appenders: Appender[],
-    private clock: () => string,
-    private fields: object = {},
-  ) {}
+  private level: LogLevel;
+  private appenders: Appender[];
+  private clock: () => string;
+  private fields: object;
+
+  constructor(level: LogLevel, appenders: Appender[], clock: () => string, fields: object = {}) {
+    this.level = level;
+    this.appenders = appenders;
+    this.clock = clock;
+    this.fields = fields;
+  }
 
 //@ 8
   // A new logger that adds the same fields to each line, such as a request id.
   child(fields: object) {
-    return new Logger(this.level, this.appenders, this.clock, { ...this.fields, ...fields });
+    const allFields = { ...this.fields, ...fields };
+    return new Logger(this.level, this.appenders, this.clock, allFields);
   }
 
 //@ 6
-  // Short names for people. They all end in log().
-  debug(text: string, more = {}) { this.log('debug', text, more); }
-  info(text: string, more = {}) { this.log('info', text, more); }
-  warn(text: string, more = {}) { this.log('warn', text, more); }
-  error(text: string, more = {}) { this.log('error', text, more); }
+  // Details that help to find a bug.
+  debug(text: string, more = {}) {
+    this.log("DEBUG", text, more);
+  }
+
+  // Normal news.
+  info(text: string, more = {}) {
+    this.log("INFO", text, more);
+  }
+
+  // Strange, but it still works.
+  warn(text: string, more = {}) {
+    this.log("WARN", text, more);
+  }
+
+  // Something failed.
+  error(text: string, more = {}) {
+    this.log("ERROR", text, more);
+  }
 
   // Stop early if nobody wants this level. Otherwise give the line to each output.
 //@ 7
   private log(level: LogLevel, text: string, more: object) {
     if (LEVELS[level] < LEVELS[this.level]) return;
-    const entry: LogEntry = { time: this.clock(), level, text, ...this.fields, ...more };
-    for (const out of this.appenders) {
-      if (LEVELS[level] < LEVELS[out.level]) continue;
-      try { out.write(entry); } catch { /* logging must never break the program */ }
+
+    const entry = { time: this.clock(), level, text, ...this.fields, ...more };
+
+    for (const appender of this.appenders) {
+      if (LEVELS[level] < LEVELS[appender.level]) continue;
+
+      try {
+        appender.write(entry);
+      } catch (err) {
+        // logging must never break the program
+      }
     }
   }
 //@ 1
 }
 //@ 9
 
-const appenders = [new ConsoleAppender('info', asText), new ConsoleAppender('error', asJson)];
-const log = new Logger('info', appenders, () => '10:00');
-const request = log.child({ requestId: 'r7' });
-request.debug('cache miss');              // below info: nothing
-request.info('order saved', { order: 7 });
-request.error('card refused');            // both appenders want this one`, out: `10:00 INFO order saved {"requestId":"r7","order":7}
+const appenders = [
+  new ConsoleAppender("INFO", asText),
+  new ConsoleAppender("ERROR", asJson),
+];
+const logger = new Logger("INFO", appenders, () => "10:00");
+const request = logger.child({ requestId: "r7" });
+
+request.debug("cache miss"); // below INFO: nothing
+request.info("order saved", { order: 7 });
+request.error("card refused"); // both appenders want this one`, out: `10:00 INFO order saved {"requestId":"r7","order":7}
 10:00 ERROR card refused {"requestId":"r7"}
-{"time":"10:00","level":"error","text":"card refused","requestId":"r7"}` },
+{"time":"10:00","level":"ERROR","text":"card refused","requestId":"r7"}` },
   how: [
     ['Start with what people type', 'log.info("order placed", { id: 7 }). Design from the outside in.'],
     ['One entry goes to many places', 'Make an entry with time, level, text and fields. Hand it to every output in the list.'],

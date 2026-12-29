@@ -31,23 +31,54 @@ lesson({
   say: 'I check that every subtype can stand in for its parent. If one of them would have to throw "not supported", the interface promises too much, and I split it.',
   code: { title: 'The square problem', text: `// Its promise: width and height can be changed one by one.
 class Rectangle {
-  constructor(protected w: number, protected h: number) {}
-  // Three simple methods.
-  setWidth(w: number) { this.w = w; }
-  setHeight(h: number) { this.h = h; }
-  area() { return this.w * this.h; }
+  protected width: number;
+  protected height: number;
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+  }
+
+  // Changes only the width.
+  setWidth(width: number) {
+    this.width = width;
+  }
+
+  // Changes only the height.
+  setHeight(height: number) {
+    this.height = height;
+  }
+
+  // Width times height.
+  area() {
+    return this.width * this.height;
+  }
 }
 
 // In maths a square is a rectangle. In code it breaks the promise.
 class Square extends Rectangle {
-  setWidth(w: number) { this.w = this.h = w; }   // breaks the promise that
-  setHeight(h: number) { this.w = this.h = h; }  // width and height are separate
+  // Changes the height too. Nobody expects that.
+  setWidth(width: number) {
+    this.width = width;
+    this.height = width;
+  }
+
+  // Changes the width too.
+  setHeight(height: number) {
+    this.width = height;
+    this.height = height;
+  }
 }
 
 // This works with every rectangle, but not with a square.
-const stretch = (r: Rectangle) => { r.setWidth(5); r.setHeight(4); return r.area(); };
-console.log('rectangle', stretch(new Rectangle(1, 1)));
-console.log('square', stretch(new Square(1, 1)), 'but 20 was promised');`, out: `rectangle 20
+const stretch = (shape: Rectangle) => {
+  shape.setWidth(5);
+  shape.setHeight(4);
+  return shape.area();
+};
+
+console.log("rectangle", stretch(new Rectangle(1, 1)));
+console.log("square", stretch(new Square(1, 1)), "but 20 was promised");`, out: `rectangle 20
 square 16 but 20 was promised` },
   story: [
     ['☕🤖', 'The replacement', 'Your coffee machine breaks. The shop sends another: "It works just the same".'],

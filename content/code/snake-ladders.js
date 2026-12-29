@@ -20,7 +20,7 @@ lesson({
   classes: [
     ['Board', 'class', ['size', 'jumps: Map<from, to>'], ['land(cell)'], 'Checks at creation that no jump starts at the end or where another one ends.'],
     ['Dice', 'type', [], ['() => number'], 'A function. The real one is random, the one in a test is not.'],
-    ['Game', 'class', ['board', 'dice', 'positions', 'turn'], ['playTurn()'], ''],
+    ['Game', 'class', ['board, players, dice', 'positions: Map', 'turn, winner'], ['playTurn()'], ''],
   ],
   why: [
     ['One Jump, not two classes', 'A Snake class and a Ladder class would have the same field and the same behaviour.'],
@@ -47,24 +47,41 @@ lesson({
 // The cells. Snakes and ladders are the same thing: land here, go there.
 class Board {
 //@ 3
-  // Check the jumps once, at the start, so that the game can trust them.
-  constructor(readonly size: number, private jumps: Map<number, number>) {
-    for (const [from, to] of jumps) {
-      if (from <= 0 || from >= size || to <= 0 || to > size) throw new Error('Jump outside the board');
-      if (jumps.has(to)) throw new Error('Jump ' + from + ' ends where another starts');
-    }
+  size: number;
+  private jumps: Map<number, number>;
+
+  constructor(size: number, jumps: Map<number, number>) {
+    this.size = size;
+    this.jumps = jumps;
+    this.checkJumps();
   }
 
   // Where you really end up after landing on a cell.
   land(cell: number) {
     return this.jumps.get(cell) ?? cell;
   }
+
+  // Check the jumps once, at the start, so that the game can trust them.
+  private checkJumps() {
+    for (const [from, to] of this.jumps) {
+      if (from <= 0 || from >= this.size || to <= 0 || to > this.size) {
+        throw new Error("Jump outside the board");
+      }
+      if (this.jumps.has(to)) {
+        throw new Error(\`Jump \${from} ends where another starts\`);
+      }
+    }
+  }
 //@ 2
 }
 
-//@ 4
+//@ 4 ts
 // The dice comes from outside, so a test can decide the rolls.
 type Dice = () => number;
+
+//@ 4 js
+// The dice is a function that returns a number. It comes from outside,
+// so a test can decide the rolls: const dice = () => 6;
 
 //@ 1-1
 class Game {
@@ -74,39 +91,71 @@ class Game {
 // The players, whose turn it is, and who has won.
 class Game {
 //@ 5
-  private at: Map<string, number>; // player to cell
-  private turn = 0;
-  winner?: string;
+  private board: Board;
+  private players: string[];
+  private dice: Dice;
+  private positions: Map<string, number>;
+  private turn: number;
+  winner: string | null;
 
-  // Everyone starts in front of the first cell.
-  constructor(private board: Board, private players: string[], private dice: Dice) {
-    this.at = new Map(players.map(p => [p, 0]));
+  constructor(board: Board, players: string[], dice: Dice) {
+    this.board = board;
+    this.players = players;
+    this.dice = dice;
+    this.positions = new Map();
+    this.turn = 0;
+    this.winner = null;
+
+    // Everyone starts in front of the first cell
+    for (const player of players) {
+      this.positions.set(player, 0);
+    }
   }
 
 //@ 2
   // One player rolls, moves, and maybe jumps or wins.
 //@ 6
   playTurn() {
-    if (this.winner) throw new Error('The game is over');
+    if (this.winner) throw new Error("The game is over");
+
     const player = this.players[this.turn];
-    const from = this.at.get(player)!;
+    const from = this.positions.get(player)!;
     const roll = this.dice();
-    const target = from + roll;
-    const to = target > this.board.size ? from : this.board.land(target); // too far: stay
-    this.at.set(player, to);
+    const to = this.move(from, roll);
+
+    this.positions.set(player, to);
     if (to === this.board.size) this.winner = player;
-    this.turn = (this.turn + 1) % this.players.length; // after the last player comes the first
-    return player + ' rolls ' + roll + ': ' + from + ' to ' + to;
+    this.nextPlayer();
+
+    return \`\${player} rolls \${roll}: \${from} to \${to}\`;
+  }
+
+  // Too far: stay where you are.
+  private move(from: number, roll: number) {
+    const target = from + roll;
+    if (target > this.board.size) return from;
+    return this.board.land(target);
+  }
+
+  // After the last player comes the first one again.
+  private nextPlayer() {
+    this.turn = (this.turn + 1) % this.players.length;
   }
 //@ 2
 }
 //@ 7
 
+const jumps = new Map([[3, 22], [17, 4], [11, 26]]);
+const board = new Board(30, jumps);
+
 const rolls = [3, 5, 6, 1, 2];
-const board = new Board(30, new Map([[3, 22], [17, 4], [11, 26]]));
-const game = new Game(board, ['Asha', 'Ben'], () => rolls.shift()!);
-while (!game.winner && rolls.length) console.log(game.playTurn());
-console.log('winner:', game.winner ?? 'nobody yet');`, out: `Asha rolls 3: 0 to 22
+const game = new Game(board, ["Asha", "Ben"], () => rolls.shift()!);
+
+while (!game.winner && rolls.length) {
+  console.log(game.playTurn());
+}
+
+console.log("winner:", game.winner ?? "nobody yet");`, out: `Asha rolls 3: 0 to 22
 Ben rolls 5: 0 to 5
 Asha rolls 6: 22 to 28
 Ben rolls 1: 5 to 6

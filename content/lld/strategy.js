@@ -24,25 +24,45 @@ lesson({
   use: ['Prices, discounts, routes, sorting, splitting a bill', 'A long if/else that picks an algorithm', 'You want to compare two ways in production'],
   avoid: ['Strategies that need to know about each other', 'Classes for two lines that will never change'],
   say: 'Splitting a bill equally, by share or by exact amount are three strategies behind one interface. The expense service asks the chosen one for the parts and does not care how they were made.',
-  code: { title: 'Strategies as functions', text: `type Trip = { km: number };
-type Route = (t: Trip) => { minutes: number; cost: number };
+  code: { title: 'Strategies as functions', text: `//@ ts
+type Trip = { km: number };
+type RouteStrategy = (trip: Trip) => { minutes: number; cost: number };
 
-// Two ways to plan. Each one is only a function.
-const fastest: Route = t => ({ minutes: t.km * 2, cost: t.km * 12 });
-const cheapest: Route = t => ({ minutes: t.km * 4.5, cost: 20 });
+//@ all
+// By car: quick, but you pay for each kilometre.
+const fastest: RouteStrategy = (trip) => {
+  return { minutes: trip.km * 2, cost: trip.km * 12 };
+};
+
+// By bus: slow, but always the same price.
+const cheapest: RouteStrategy = (trip) => {
+  return { minutes: trip.km * 4.5, cost: 20 };
+};
 
 // It does not know how the route is found.
 class RoutePlanner {
-  constructor(private route: Route) {}
+  private strategy: RouteStrategy;
+
+  constructor(strategy: RouteStrategy) {
+    this.strategy = strategy;
+  }
+
   // Change the way while the program runs.
-  use(route: Route) { this.route = route; }
+  setStrategy(strategy: RouteStrategy) {
+    this.strategy = strategy;
+  }
+
   // Ask the chosen strategy and show the answer.
-  plan(t: Trip) { const r = this.route(t); return r.minutes + ' min for ' + r.cost; }
+  plan(trip: Trip) {
+    const route = this.strategy(trip);
+    return \`\${route.minutes} min for \${route.cost}\`;
+  }
 }
 
 const planner = new RoutePlanner(fastest);
 console.log(planner.plan({ km: 10 }));
-planner.use(cheapest);
+
+planner.setStrategy(cheapest);
 console.log(planner.plan({ km: 10 }));`, out: `20 min for 120
 45 min for 20` },
   story: [

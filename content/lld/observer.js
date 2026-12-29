@@ -33,25 +33,48 @@ lesson({
   code: { title: 'Subscribe and unsubscribe', text: `type Listener<T> = (value: T) => void;
 
 // Something others want to hear about.
+//@ ts
 class Subject<T> {
-  private listeners = new Set<Listener<T>>();
+//@ js
+class Subject {
+//@ all
+  private listeners: Set<Listener<T>>;
+
+  constructor() {
+    this.listeners = new Set();
+  }
+
   // Returns a function that ends the subscription.
-  subscribe(l: Listener<T>) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
+  subscribe(listener: Listener<T>) {
+    this.listeners.add(listener);
+
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
   // Tell everyone. One broken listener must not stop the others.
   notify(value: T) {
-    for (const l of [...this.listeners]) {
-      try { l(value); } catch (e) { console.log('one listener failed'); }
+    for (const listener of this.listeners) {
+      try {
+        listener(value);
+      } catch (err) {
+        console.log("one listener failed");
+      }
     }
   }
 }
 
 const price = new Subject<number>();
-const off = price.subscribe(p => console.log('chart', p));
-price.subscribe(() => { throw new Error('bug'); });
-price.subscribe(p => console.log('alert', p));
+
+const unsubscribe = price.subscribe(value => console.log("chart", value));
+price.subscribe(() => {
+  throw new Error("bug");
+});
+price.subscribe(value => console.log("alert", value));
 
 price.notify(105);
-off();
+unsubscribe();
 price.notify(106);`, out: `chart 105
 one listener failed
 alert 105
