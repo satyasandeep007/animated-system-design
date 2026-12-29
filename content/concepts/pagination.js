@@ -38,6 +38,41 @@ WHERE author_id = 7
   AND (created_at, id) < ('2027-01-05 10:00:00', 981)
 ORDER BY created_at DESC, id DESC
 LIMIT 21;  -- one more than the page, to know if there is a next page` },
+  story: [
+    ['📖', 'A very long book', 'You read a few pages each evening and need to find your place again.'],
+    ['🔢', 'Counting from the start', '"I was on page 412", so you count 412 pages every evening. And if someone adds a page in front, you read one twice.'],
+    ['🔖', 'A bookmark', 'You leave a bookmark. Tomorrow you open the book right there, whatever was added before it.'],
+  ],
+  link: 'Counting pages is OFFSET. The bookmark is a cursor: the sort value of the last item you saw.',
+  why: 'Nobody wants a million rows in one answer. It is slow, uses a lot of memory and nobody reads it. So you send a small page and a way to get the next one. The simple way gets slow deep in the list and shows items twice when new ones arrive.',
+  how: [
+    ['The simple way: skip rows', 'LIMIT 20 OFFSET 40 means: find 60 rows, throw away 40, return 20. For page 5,000 the database throws away 100,000 rows.'],
+    ['The better way: continue after', 'Remember the last item: WHERE created_at < last_seen ORDER BY created_at DESC LIMIT 20. With an index the database jumps right to that place.'],
+    ['Break ties', 'Two posts can have the same time. Sort by time and id, and compare both: (created_at, id) < (last_time, last_id).'],
+    ['Hide it', 'Send the cursor as one unreadable text. Then you can change what is inside without breaking any client.'],
+    ['Ask for one more', 'Read 21 rows and show 20. If the 21st exists, there is a next page.'],
+  ],
+  example: ['Page 5,000 of 20 rows', ['OFFSET 99,980: the database reads 100,000 entries and drops 99,980. About 200 ms, and it grows.', 'Cursor: go down the index tree, about 4 steps, then read 20 rows. About 2 ms.', 'The same 2 ms on page 1 and on page 5,000.', 'While you scroll, 3 new posts arrive on top.', 'OFFSET shows 3 posts twice. The cursor shows none twice.']],
+  real: [
+    ['Feeds and chats', 'Always a cursor, because new items arrive all the time.'],
+    ['Admin tables', 'Page numbers are fine for a few thousand rows, and people like to jump to page 7.'],
+    ['Public APIs', 'Stripe uses starting_after with an id, which is a cursor.'],
+  ],
+  words: [
+    ['Offset', 'How many rows to skip from the start.'],
+    ['Cursor', 'A mark that says where to continue.'],
+    ['Keyset pagination', 'Another name for continuing after the last sort value.'],
+  ],
+  oops: [
+    ['Sorting only by time', 'Items with equal times can be skipped or repeated. Add the id.'],
+    ['No limit on the page size', 'Someone will ask for limit=1000000. Cap it, for example at 100.'],
+  ],
+  quiz: [
+    ['Why is OFFSET 1,000,000 slow?', ['The database reads and throws away a million rows', 'The number is too big for SQL', 'The network is slow'], 'It has no way to jump to row one million. It has to walk there.'],
+    ['When is a cursor a poor fit?', ['Users must jump straight to page 37', 'The list grows all the time', 'The list is very long'], 'A cursor only knows "after this one". It cannot jump.'],
+    ['What must exist for a cursor to be fast?', ['An index on the sort columns', 'A cache in front', 'A second database'], 'Without it the database still has to sort everything.'],
+  ],
+  remember: ['Page numbers count, cursors continue.', 'Sort by something unique: time plus id.', 'Read one extra row to know if there is more.'],
   questions: [
     ['How do you know if there is another page?', 'Ask for one more item than you show. If it comes back, there is more.'],
     ['How do you show a total count?', 'Usually do not. If the product needs it, show an estimate or keep a counter, because counting millions of rows is slow.'],
