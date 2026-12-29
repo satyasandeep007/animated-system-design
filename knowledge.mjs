@@ -34,6 +34,7 @@ const SKIP = new Set(['hero', 'contents', 'links', 'board', 'calc']);
 // Which tab shows which part of a lesson. The tab ids must match the layouts in shared/page.js.
 const quiz = L => ['quiz', 'Quiz', [['test', 'Quiz', { items: L.quiz }], ['keep', 'Remember this', { items: L.remember }]]];
 const sample = L => L.code && ['code', 'Example in code', { text: L.code.text, out: L.code.out }];
+const terms = L => L.words && ['words', 'Words to use', { items: L.words }];
 const live = L => L.live && ['live', 'Live coding', [['live', 'Writing it step by step', { data: L.live }]]];
 const concept = L => [
   ['start', 'Start here', [['story', 'Think of it like this', { items: L.story, link: L.link }], ['plain', 'Why do we need it?', { text: L.why }], ['stage', 'Watch it work', L.stage], ['words', 'New words', { items: L.words }]]],
@@ -50,9 +51,9 @@ const layouts = {
     ['classes', 'Classes', [['classes', 'The classes', { items: L.classes }], ['cards', 'Why this shape', { items: L.why }]]],
     live(L),
     ['code', 'Code', [['code', 'The full solution', L.code]]],
-    ['interview', 'Interview', [['oops', 'Common mistakes', { items: L.oops }], ['questions', 'Follow-up questions', { items: L.questions }]]],
+    ['interview', 'Interview', [terms(L), ['oops', 'Common mistakes', { items: L.oops }], ['questions', 'Follow-up questions', { items: L.questions }]]],
     quiz(L)],
-  design: L => L.tabs ? [...L.tabs.map(t => [t.id, t.name, [...t.blocks.map(b => [b.type, b.title, b]), t.id === 'interview' && L.oops && ['oops', 'Common mistakes', { items: L.oops }]]]), ['build', 'Build it up', [['how', 'Start small, then fix what breaks', { items: L.how }]]], quiz(L)] : [
+  design: L => L.tabs ? [...L.tabs.map(t => [t.id, t.name, [...t.blocks.map(b => [b.type, b.title, b]), t.id === 'interview' && terms(L), t.id === 'interview' && L.oops && ['oops', 'Common mistakes', { items: L.oops }]]]), ['build', 'Build it up', [['how', 'Start small, then fix what breaks', { items: L.how }]]], quiz(L)] : [
     ['overview', 'Overview', [['plain', 'The hard part', { text: L.problem }], ['facts', 'Key numbers', { items: L.facts }]]],
     ['scope', 'Scope', [['cards', 'What we are building', { items: L.needs }], ['table', 'What "good" means here', { head: ['Quality', 'Target', 'Why'], rows: L.targets }],
       ['plain', 'How big it gets', { text: `${L.size.write}: ${L.size.writeSays} ${L.size.read}: ${L.size.readSays}${L.board?.load ? ` ${L.board.load}` : ''}` }]]],
@@ -62,13 +63,16 @@ const layouts = {
     ['apis', 'APIs', [['api', 'The contract', { items: L.apis }]]],
     ['data', 'Data', [['schema', 'The tables', { tables: L.tables }], ['table', 'Which store and why', { head: ['Store', 'Holds', 'Why this one'], rows: L.stores }]]],
     ['failures', 'Failures', [['stage', 'Break something', { flows: L.system.faults }]]],
-    ['interview', 'Interview', [['pitch', 'The 30-second pitch', { text: L.pitch }], ['table', 'The tradeoffs to say out loud', { head: ['We chose', 'Instead of', 'And we accept'], rows: L.tradeoffs }], ['questions', 'Questions you will get', { items: L.questions }], ['oops', 'Common mistakes', { items: L.oops }]]],
+    ['interview', 'Interview', [['pitch', 'The 30-second pitch', { text: L.pitch }], ['table', 'The tradeoffs to say out loud', { head: ['We chose', 'Instead of', 'And we accept'], rows: L.tradeoffs }], ['questions', 'Questions you will get', { items: L.questions }], terms(L), ['oops', 'Common mistakes', { items: L.oops }]]],
     quiz(L)],
 };
 
+// Parts of a lesson that hold no text of their own
+const NOT_TEXT = ['id', 'more', 'board', 'foot'];
 const holes = s => s.match(/\bundefined\b|\bNaN\b|\[object Object\]/g)?.length || 0;
 const pages = all.flatMap(({ track, id }) => {
-  const L = load(track, id);
+  const raw = load(track, id), used = new Set(NOT_TEXT);
+  const L = new Proxy(raw, { get: (o, k) => (used.add(k), o[k]) });
   const out = layouts[track](L).filter(Boolean).map(([tab, name, blocks], n) => {
     const body = blocks.filter(b => b && !SKIP.has(b[0])).map(([type, title, b]) => {
       if (!text[type]) throw new Error(`${track}/${id}: knowledge.mjs does not know the block type "${type}"`);
@@ -78,7 +82,9 @@ const pages = all.flatMap(({ track, id }) => {
     return { url: `${site}${track}/${id}/${tab ? `#${tab}` : ''}`, title: name ? `${L.title}: ${name}` : L.title, text: intro + body.join('\n\n') };
   });
   // A missing part prints as "undefined". The lesson itself may use that word, so only extra ones are a mistake.
-  if (holes(out.map(p => p.text).join()) > holes(JSON.stringify(L).replaceAll('\\n', ' '))) throw new Error(`${track}/${id}: something is missing in its text, see knowledge.mjs`);
+  if (holes(out.map(p => p.text).join()) > holes(JSON.stringify(raw).replaceAll('\\n', ' '))) throw new Error(`${track}/${id}: something is missing in its text, see knowledge.mjs`);
+  const unread = Object.keys(raw).filter(k => !used.has(k));
+  if (unread.length) throw new Error(`${track}/${id}: knowledge.mjs does not read "${unread.join('", "')}"`);
   return out;
 });
 process.stdout.write(JSON.stringify(pages));
