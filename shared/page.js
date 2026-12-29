@@ -6,8 +6,17 @@
   const head = b => b.title ? `<div><h2>${esc(b.title)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}</div>` : '';
   const code = (title, text) => `<div class="code"><div><h3>${esc(title)}</h3><button type="button" class="copy">Copy</button></div><pre>${paint(text)}</pre></div>`;
   const stages = {};
+  const mix = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   const blocks = {
+    story: b => `<ol class="story">${b.items.map(([pic, t, x], n) => `<li style="--n:${n}"><i aria-hidden="true"><span>${pic}</span></i><div><h3>${esc(t)}</h3><p>${esc(x)}</p></div></li>`).join('')}</ol>${b.link ? `<p class="link"><b>In system design:</b> ${esc(b.link)}</p>` : ''}`,
+    plain: b => `<p class="plain">${esc(b.text)}</p>`,
+    how: b => `<ol class="how">${b.items.map(([t, x]) => `<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ol>`,
+    sum: b => `<div class="sum"><ol>${b.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`,
+    words: b => `<dl class="words">${b.items.map(([t, x]) => `<div><dt>${esc(t)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`,
+    oops: b => `<div class="oops">${b.items.map(([no, yes]) => `<div><p class="no">${esc(no)}</p><p class="yes">${esc(yes)}</p></div>`).join('')}</div>`,
+    keep: b => `<div class="keep"><h2>${esc(b.name)}</h2><ul>${b.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`,
+    test: b => `<div class="test">${b.items.map(([q, , because], n) => `<section class="ask" data-n="${n}"><h3>${esc(q)}</h3><div></div><p hidden></p></section>`).join('')}<div class="score" aria-live="polite"></div></div>`,
     hero: b => `<div class="hero"><img src="${b.src}" alt="${esc(b.alt)}" width="1200" height="500"></div>`,
     facts: b => `<div class="facts">${b.items.map(([n, t]) => `<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('')}</div>`,
     contents: () => `<div class="cards">${tabs.slice(1).map(t => `<a class="card" href="#${t.id}"><h3>${esc(t.name)}</h3><p>${esc(t.line)}</p></a>`).join('')}</div>`,
@@ -28,6 +37,30 @@
 
   // Blocks that need script once they are on the page
   const wake = {
+    test(box, b) {
+      const score = box.querySelector('.score'), asks = [...box.querySelectorAll('.ask')], got = new Map();
+      const say = (mood, html) => { score.innerHTML = buddy(mood) + html; };
+      const fill = () => {
+        got.clear();
+        asks.forEach((s, n) => { s.querySelector('div').innerHTML = mix(b.items[n][1].map((t, k) => [t, k])).map(([t, k]) => `<button type="button" data-k="${k}">${esc(t)}</button>`).join(''); s.querySelector('p').hidden = true; });
+        say('hi', `<p>${asks.length} questions. You can try as often as you like.</p>`);
+      };
+      box.addEventListener('click', e => {
+        if (e.target.closest('[data-again]')) { fill(); box.scrollIntoView({ block: 'start' }); return; }
+        const x = e.target.closest('.ask button');
+        if (!x) return;
+        const s = x.closest('.ask'), n = +s.dataset.n, ok = x.dataset.k === '0', p = s.querySelector('p');
+        s.querySelectorAll('button').forEach(y => { y.disabled = true; if (y.dataset.k === '0') y.classList.add('right'); });
+        if (!ok) x.classList.add('wrong');
+        p.hidden = false; p.className = ok ? '' : 'no'; p.innerHTML = `<b>${ok ? 'Right.' : 'Not quite.'}</b> ${esc(b.items[n][2])}`;
+        got.set(n, ok);
+        if (got.size < asks.length) return say(ok ? 'happy' : 'think', `<p>${got.size} of ${asks.length} answered</p>`);
+        const right = [...got.values()].filter(Boolean).length, all = right === asks.length;
+        say(all ? 'happy' : 'think', `<p>${right} of ${asks.length} right. ${all ? 'This lesson is marked as done.' : 'Read "How it works" once more, then try again.'}</p><button type="button" class="btn" data-again>Try again</button>`);
+        if (all) { party(); if (!progress.done(L.id)) { progress.toggle(L.id); mark(); } }
+      });
+      fill();
+    },
     stage(box, b, tab) { box.querySelector('.mount').stage = b; (stages[tab] ||= []).push(box.querySelector('.mount')); },
     calc(box, b) {
       const root = box.querySelector('.calc'), v = Object.fromEntries(b.inputs.map(i => [i.id, i.value]));
@@ -81,37 +114,56 @@
   } });
   const DONE = (id, name, line, list) => ({ id, name, line, blocks: list });
 
+  const last = l => l.quiz ? [DONE('quiz', 'Quiz', 'Check that it stuck', [{ type: 'test', title: 'Quick quiz', items: l.quiz }, { type: 'keep', name: 'Remember this', items: l.remember }, ...more(l.more)])] : [];
+  const grow = l => DONE('build', 'Build it up', 'Start with one server and add only what is needed', [{ type: 'how', title: 'Start small, then fix what breaks', lead: 'This is also a good order for the interview. Each step answers a problem in the step before.', items: l.how }]);
+  const slips = l => l.oops ? [{ type: 'oops', title: 'Common mistakes', lead: 'What people often do, and what is better.', items: l.oops }] : [];
   const layouts = {
-    concepts: l => [DONE('overview', l.title, '', [
-      { type: 'stage', ...l.stage },
-      { type: 'cards', title: 'What to know', items: l.points },
-      { type: 'lists', items: [['Use it when', l.use, 'good'], ['Watch out for', l.avoid, 'careful']] },
+    concepts: l => [DONE('start', 'Start here', '', [
+      { type: 'story', title: 'Think of it like this', items: l.story, link: l.link },
+      { type: 'plain', title: 'Why do we need it?', text: l.why },
+      { type: 'stage', title: 'Watch it work', lead: 'Pick what to watch. Press any box to read what it does.', ...l.stage },
+      { type: 'words', title: 'New words', items: l.words }]),
+      DONE('how', 'How it works', 'Step by step, with an example', [
+      { type: 'how', title: 'Step by step', items: l.how },
+      { type: 'sum', title: l.example[0], items: l.example[1] },
       ...asCode(l.code),
-      { type: 'pitch', title: 'Say it in an interview', text: l.say },
-      { type: 'questions', title: 'Check yourself', items: l.questions }, ...more(l.more)])],
+      { type: 'cards', title: 'Good to know', items: l.points }]),
+      DONE('use', 'When to use it', '', [
+      { type: 'cards', title: 'Where you meet it', items: l.real },
+      { type: 'lists', title: 'Should I use it?', items: [['Use it when', l.use, 'good'], ['Watch out for', l.avoid, 'careful']] }]),
+      DONE('interview', 'Interview', '', [
+      { type: 'pitch', title: 'Say it like this', text: l.say },
+      { type: 'oops', title: 'Common mistakes', lead: 'What people often say, and what is better.', items: l.oops },
+      { type: 'questions', title: 'Follow-up questions', lead: 'Answer out loud before you open one.', items: l.questions }]),
+      ...last(l)],
     lld: l => layouts.concepts(l),
     guides: l => [DONE('overview', l.title, '', [...l.blocks, ...(l.questions ? [{ type: 'questions', title: 'Check yourself', items: l.questions }] : []), ...more(l.more)])],
     code: l => [
-      DONE('problem', 'Problem', '', [{ type: 'stage', title: 'Watch it work', ...l.stage }, { type: 'lists', title: 'What it must do', items: [['Requirements', l.needs, 'good'], ['Ask the interviewer', l.ask, 'careful']] }]),
+      DONE('problem', 'Problem', '', [{ type: 'stage', title: 'Watch it work', lead: 'Press any box to read what it does.', ...l.stage }, { type: 'lists', title: 'What it must do', items: [['Requirements', l.needs, 'good'], ['Ask the interviewer', l.ask, 'careful']] }]),
+      DONE('think', 'Think it through', '', [{ type: 'how', title: 'From the question to a design', items: l.how }]),
       DONE('classes', 'Classes', '', [{ type: 'classes', title: 'The classes', items: l.classes }, { type: 'cards', title: 'Why this shape', items: l.why }]),
       DONE('code', 'Code', '', [{ type: 'code', name: 'TypeScript, ready to run', text: l.code.text, out: l.code.out }]),
-      DONE('questions', 'Questions', '', [{ type: 'questions', title: 'Follow-up questions', items: l.questions }, ...more(l.more)])],
-    design: l => l.tabs || [
+      DONE('interview', 'Interview', '', [...slips(l), { type: 'questions', title: 'Follow-up questions', lead: 'Answer out loud before you open one.', items: l.questions }]),
+      ...last(l)],
+    design: l => l.tabs ? l.tabs.flatMap(t => t.id === 'architecture' ? [grow(l), t] : t.id === 'interview' ? [{ ...t, blocks: [...t.blocks, ...slips(l)] }] : [t]).concat(last(l)) : [
       DONE('overview', 'Overview', '', [{ type: 'stage', title: 'The hard part', lead: l.problem, ...l.hard, flows: l.hard.flows.slice(0, 1) }, { type: 'facts', items: l.facts }, { type: 'contents', title: 'What is in each tab' }]),
       DONE('scope', 'Scope', 'What we build, the targets, and how big it gets', [{ type: 'cards', title: 'What we are building', items: l.needs }, { type: 'table', title: 'What "good" means here', head: ['Quality', 'Target', 'Why'], rows: l.targets }, sizing(l.size)]),
+      grow(l),
       DONE('architecture', 'Architecture', 'Watch requests move through the system', [{ type: 'stage', title: 'Follow a request', lead: 'Pick a journey, or press any box to read what it does.', ...l.system }, { type: 'cards', title: 'The ideas behind it', items: l.ideas }]),
       DONE('hard', 'Hard part', l.problem, [{ type: 'stage', title: l.problem, lead: 'Start with the problem, then see how each fix changes the ending.', ...l.hard }, { type: 'table', title: 'Which one to pick', head: ['Option', 'Good at', 'Costs you', 'Use it when'], rows: l.options, pick: l.pick ?? 0 }]),
       DONE('apis', 'APIs', 'Endpoints with requests, responses and rules', [{ type: 'api', title: 'The contract', items: l.apis }]),
       DONE('data', 'Data', 'Tables, and why each store was chosen', [{ type: 'schema', title: 'The tables', tables: l.tables }, { type: 'table', title: 'Which store and why', head: ['Store', 'Holds', 'Why this one'], rows: l.stores }]),
       DONE('failures', 'Failures', 'Break a part and see what people notice', [{ type: 'stage', title: 'Break something', ...l.system, flows: l.system.faults }]),
-      DONE('interview', 'Interview', 'The pitch, the tradeoffs and follow-up questions', [{ type: 'pitch', title: 'The 30-second pitch', text: l.pitch }, { type: 'table', title: 'The tradeoffs to say out loud', head: ['We chose', 'Instead of', 'And we accept'], rows: l.tradeoffs }, { type: 'questions', title: 'Questions you will get', items: l.questions }, ...more(l.more)])],
+      DONE('interview', 'Interview', 'The pitch, the tradeoffs and follow-up questions', [{ type: 'pitch', title: 'The 30-second pitch', text: l.pitch }, { type: 'table', title: 'The tradeoffs to say out loud', head: ['We chose', 'Instead of', 'And we accept'], rows: l.tradeoffs }, { type: 'questions', title: 'Questions you will get', items: l.questions }, ...slips(l)]),
+      ...last(l)],
   };
   const tabs = layouts[me.track](L), many = tabs.length > 1;
 
   const step = (id, word) => id ? `<a href="${url(id)}">${word}: ${esc(COURSE.items[id].title)}</a>` : '';
   document.body.append(
-    el(`<div class="site"><div class="wrap"><a href="../../index.html"><b>System design</b></a><a href="../../index.html#${me.track}">${esc(COURSE.tracks[me.track].name)}</a><button type="button" id="done"></button></div></div>`),
-    el(`<header class="top"><h1>${esc(L.title)}</h1><p>${esc(L.idea)}</p></header>`));
+    siteBar('../../index.html', `<a href="../../index.html#${me.track}">${esc(COURSE.tracks[me.track].name)}</a>`, '<button type="button" id="done"></button>'),
+    el(`<header class="top"><h1>${esc(L.title)}</h1><div class="talk">${buddy()}<p class="bubble">${esc(L.idea)}</p></div></header>`));
+  document.body.classList.add('c-' + me.track);
   if (many) document.body.append(el(`<nav class="tabs" role="tablist" aria-label="Sections">${tabs.map(t => `<a href="#${t.id}" role="tab" id="t-${t.id}" data-tab="${t.id}" aria-controls="tab-${t.id}">${esc(t.name)}</a>`).join('')}</nav>`));
   document.body.append(el('<main class="wrap"></main>'),
     el(`<nav class="around wrap" aria-label="Lessons">${step(order[here - 1], 'Before')}${step(order[here + 1], 'Next')}</nav>`),
@@ -124,7 +176,7 @@
       panel.append(box);
       wake[b.type]?.(box, b, t.id);
     });
-    if (next) panel.append(el(`<a class="next" href="#${next.id}">Next: ${esc(next.name)} →</a>`));
+    if (next) panel.append(el(`<a class="btn main next" href="#${next.id}">Next: ${esc(next.name)} →</a>`));
     main.append(panel);
   });
 
