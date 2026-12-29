@@ -44,6 +44,41 @@ const shop = new OrderFacade();
 console.log(shop.placeOrder('chair', 500));
 console.log(shop.placeOrder('sofa', 9000));`, out: `pay-500, truck for chair
 sofa is sold out` },
+  story: [
+    ['🏨', 'The hotel desk', 'You say: "A taxi at 8 and breakfast in my room, please."'],
+    ['☎️☎️☎️', 'What the desk does', 'It calls the taxi firm, the kitchen and room service. You do not have their numbers.'],
+    ['🚪', 'Other doors are open', 'If you want to talk to the kitchen yourself, you still can.'],
+  ],
+  link: 'The desk is a facade: one simple method in front of several systems. It does not lock the other doors.',
+  why: 'To place an order you must check stock, take a payment, create a delivery and send a mail, in the right order. If the website, the app and the admin page each do this by themselves, you have the steps three times, and one of them will miss a step. A facade puts the steps behind one call.',
+  how: [
+    ['Find the steps that are always done together', 'Reserve, pay, ship, mail.'],
+    ['Give them one name', 'OrderService.placeOrder(cart).'],
+    ['Hold the parts', 'The facade gets stock, payments, delivery and mail from outside.'],
+    ['Handle what goes wrong', 'Payment failed? It releases the stock. Every caller gets this for free.'],
+    ['Keep it thin', 'It knows the order of the steps. The rules of each step stay in its part.'],
+  ],
+  example: ['Three callers, four steps', ['Without: 3 x 4 = 12 calls in three places. The app forgets to release the stock.', 'With: 3 calls of placeOrder(cart).', 'A new step "give points" is added in 1 place.', 'And the callers know 1 class instead of 4.']],
+  real: [
+    ['fetch() in the browser', 'Behind it are DNS, connections, encryption and caching.'],
+    ['Service classes', 'Controllers call one method and get a whole business step.'],
+    ['API for a front end', 'One call that collects data from five services is a facade over the network.'],
+  ],
+  words: [
+    ['Subsystem', 'The parts behind the facade.'],
+    ['Coupling', 'How much one part knows about another. A facade lowers it.'],
+    ['Thin', 'Little logic of its own.'],
+  ],
+  oops: [
+    ['A facade with 60 methods', 'Then it is a new god class. Make several small ones, one per topic.'],
+    ['Hiding everything for ever', 'Callers with special needs may still use the parts directly.'],
+  ],
+  quiz: [
+    ['What does a facade offer?', ['A simple way into something complicated', 'A second copy of the system', 'A way to undo'], 'One call instead of many steps.'],
+    ['Where does the rule "a refund only within 30 days" belong?', ['In the refund part', 'In the facade', 'In each caller'], 'The facade knows the order of steps and not the rules.'],
+    ['What is the difference to a mediator?', ['The parts do not know the facade', 'A facade is slower', 'There is none'], 'With a mediator, the parts talk to each other through it.'],
+  ],
+  remember: ['One door in front of many rooms.', 'It knows the steps, not the rules.', 'Keep it small and thin.'],
   questions: [
     ['Facade or adapter?', 'A facade gives a simpler door to something large. An adapter gives a different shape to something that already does the job.'],
     ['Is an API gateway a facade?', 'It is the same idea between services: one door in front of many.'],
