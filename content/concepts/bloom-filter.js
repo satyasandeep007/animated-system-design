@@ -49,6 +49,41 @@ lesson({
 const taken = new Bloom(1009, 3);
 ['asha', 'ben'].forEach(n => taken.add(n));
 console.log(taken.maybeHas('asha'), taken.maybeHas('ben'), taken.maybeHas('carl'));`, out: 'true true false' },
+  story: [
+    ['🕺', 'A doorman with a bad memory', 'He cannot remember thousands of faces. So he only ticks: tall, red hair, glasses.'],
+    ['🙅‍♂️', '"Nobody like that was here"', 'If no tall person was ticked, he is completely sure you were never here.'],
+    ['🤔', '"Maybe"', 'If all your ticks are there, perhaps it was you. Or three other people together. Then he looks in the book.'],
+  ],
+  link: 'The ticks are bits set by hash functions. "Never here" is always right, and "maybe" means: go and check the real data.',
+  why: 'Often you ask for things that do not exist: a new user name, a page you have not crawled, a key that is not in this file. Each "no" costs a slow lookup. A Bloom filter answers most of them from a tiny piece of memory. For ten million items it needs about 12 MB instead of hundreds.',
+  how: [
+    ['Start with a row of zeros', 'For example 100 million bits, which is only 12.5 MB.'],
+    ['Add an item', 'Run it through several hash functions, say 7. Each gives a position. Set those 7 bits to 1.'],
+    ['Ask for an item', 'Compute the same 7 positions. One of them is 0? Then it was never added, for sure.'],
+    ['All are 1?', 'Then it was probably added. But other items may have set the same bits. So check the real store.'],
+    ['Choose the size', 'About 10 bits per item with 7 hashes give 1% wrong "maybe". About 15 bits give 0.1%.'],
+  ],
+  example: ['Is this user name free?', ['100 million names, 10 bits each: 1 billion bits = 125 MB. It fits in memory.', 'Someone types a new name. For 99% of free names, one bit is 0: "free", with no database call.', '1% say "maybe taken". Then we look in the database.', 'Taken names always say "maybe", so we never give out a name twice.', 'Of 1 million checks of free names, only about 10,000 reach the database.']],
+  real: [
+    ['Cassandra, RocksDB', 'Ask a filter for each file first, so they do not read files without the key.'],
+    ['Crawlers', 'Have I seen this address before?'],
+    ['Caches', 'Stop requests for ids that do not exist.'],
+  ],
+  words: [
+    ['False positive', 'It says "maybe", but the item was never added.'],
+    ['False negative', 'It would say "no" although the item is there. A Bloom filter never does this.'],
+    ['Hash function', 'Turns a text into a number that is always the same for that text.'],
+  ],
+  oops: [
+    ['"It tells me the item exists"', 'It only tells you what does not exist. A yes must be checked.'],
+    ['Removing an item by clearing bits', 'Other items share those bits. Use a counting filter or a cuckoo filter, or build it again.'],
+  ],
+  quiz: [
+    ['The filter says "no". What do you do?', ['Trust it, the item is not there', 'Check the database', 'Ask again'], 'A no is always right.'],
+    ['You add far more items than planned. What happens?', ['More wrong "maybe" answers', 'Wrong "no" answers', 'It grows by itself'], 'More and more bits are 1, so more things look familiar.'],
+    ['Where is it a bad fit?', ['When a wrong yes would do harm and you cannot check', 'In front of a slow disk', 'In a web crawler'], 'It is a filter in front of the truth, not the truth.'],
+  ],
+  remember: ['"No" is certain, "yes" is maybe.', 'About 10 bits per item for 1% error.', 'Use it to skip slow lookups.'],
   questions: [
     ['How much memory for 100 million names?', 'About 10 bits each at 1% false yes, so roughly 120 MB. A set of the names themselves would need several GB.'],
     ['How do you remove items?', 'Rebuild the filter from the database from time to time, or use a filter that supports deletes.'],
