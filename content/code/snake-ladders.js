@@ -69,6 +69,24 @@ Asha rolls 6: 22 to 28
 Ben rolls 1: 5 to 6
 Asha rolls 2: 28 to 30
 winner: Asha` },
+  how: [
+    ['Say the rules in short sentences', 'Roll, move, follow a snake or a ladder, next player. Ask about 100: must the roll be exact?'],
+    ['Find what is the same', 'A snake takes you from 62 to 19. A ladder takes you from 4 to 14. Both are "from, to". So one Jump is enough.'],
+    ['Split board, dice and game', 'The board knows the cells. The dice gives a number. The game knows the players and the turn.'],
+    ['Write one turn', 'roll, new = old + roll, too far? stay. Otherwise land(new), save it, won? If not, next player.'],
+    ['Make it testable', 'Hand in the dice as a function. A test uses the rolls 4, 6, 1 and knows exactly what must happen.'],
+  ],
+  oops: [
+    ['class Snake and class Ladder', 'They would have the same field and the same behaviour. Use one Jump and look at which number is larger.'],
+    ['Math.random() inside the game', 'Then you cannot test it. Hand the dice in from outside.'],
+    ['No check of the board', 'A jump from 10 to 20 and one from 20 to 10 would go round for ever. Check at the start.'],
+  ],
+  quiz: [
+    ['A player is on 97 and rolls a 5. The roll must be exact. What happens?', ['They stay on 97', 'They win', 'They go to 98'], '97 + 5 = 102 is beyond 100.'],
+    ['Why hand in the dice?', ['So a test can choose the rolls', 'To save memory', 'To make it more random'], 'The same reason as with clocks: control what is random.'],
+    ['When should a wrong board be found?', ['When it is created', 'When a player lands there', 'At the end of the game'], 'Early and with a clear message.'],
+  ],
+  remember: ['Same data and same behaviour means one class.', 'Hand in everything random.', 'Check the setup before the game starts.'],
   questions: [
     ['How do you add "a six gives another turn"?', 'The rule for who is next becomes its own small function. If you expect many such rules, make it a strategy.'],
     ['Can the board loop for ever?', 'Not here. A jump may not end where another one starts, so there is at most one jump per turn.'],

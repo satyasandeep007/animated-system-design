@@ -69,6 +69,24 @@ for (const [r, c] of [[0, 0], [0, 1], [1, 1], [1, 0]]) game.play(r, c);
 try { game.play(1, 1); } catch (e) { console.log((e as Error).message); }
 console.log('winner:', game.play(2, 2));`, out: `Cell taken or outside the board
 winner: X` },
+  how: [
+    ['Play it once on paper', 'X takes the middle, O a corner, X the top. Say aloud what the program must remember: the cells, whose turn it is, how many moves were made, who won.'],
+    ['Underline the nouns and verbs', 'Game, board, player, mark, move. Verbs: play, check for a win. Most nouns are only data, so you do not need a class for each.'],
+    ['Write the one method people call', 'play(row, col) returns the state of the game: going on, won or draw. Everything else can stay private.'],
+    ['List what may go wrong', 'Outside the board, cell taken, game over. Check these first, before anything is changed.'],
+    ['Simple first, then faster', 'Scan the row, the column and the diagonals after each move: up to 4N steps. Then improve: keep a count per line, +1 for X and -1 for O. A line with N or -N is won, in one step.'],
+  ],
+  oops: [
+    ['Starting with Player, HumanPlayer, Board, Cell, Move and Referee', 'Start with one Game class. Add a class when it has a job of its own.'],
+    ['Forgetting the draw', 'If the number of moves is N x N and nobody has won, it is a draw. Check for the win first, because the last move can win.'],
+    ['Checking the diagonals on every move', 'Only cells with row = col are on one, and only cells with row + col = N - 1 are on the other.'],
+  ],
+  quiz: [
+    ['On a 3 x 3 board the count of row 1 is +3. What does it mean?', ['X has won', 'O has won', 'The row is empty'], 'Three times +1. For O it would be -3.'],
+    ['Which cell lies on both diagonals of a 3 x 3 board?', ['The middle', 'Every corner', 'None'], 'Row 1, column 1: row = col, and 1 + 1 = 2 = N - 1.'],
+    ['What does it cost to check for a win with counts?', ['The same small time for every board size', 'More on a bigger board', 'A scan of the full board'], 'Four numbers are changed and compared, whatever N is.'],
+  ],
+  remember: ['One class with one public method is a good start.', 'Check the rules before you change anything.', 'Counts per line replace scanning.'],
   questions: [
     ['How do you add undo?', 'Keep a list of moves. Undo removes the last one and subtracts the same value from the counts.'],
     ['What if you need 5 in a row on a 20 x 20 board?', 'Counts per line no longer work. After each move, walk outward from that cell in four directions and count equal marks.'],

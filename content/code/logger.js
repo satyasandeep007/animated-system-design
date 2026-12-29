@@ -67,6 +67,24 @@ request.info('order saved', { order: 7 });
 request.error('card refused');`, out: `10:00 INFO order saved {"requestId":"r7","order":7}
 10:00 ERROR card refused {"requestId":"r7"}
 {"time":"10:00","level":"error","text":"card refused","requestId":"r7"}` },
+  how: [
+    ['Start with what people type', 'log.info("order placed", { id: 7 }). Design from the outside in.'],
+    ['One entry goes to many places', 'Make an entry with time, level, text and fields. Hand it to every output in the list.'],
+    ['Each output decides for itself', 'The console wants everything from debug up, the file only errors. So the level and the format belong to the output.'],
+    ['Add context without repeating it', 'const l = log.child({ requestId }). Every line of l has the id, and you do not type it again.'],
+    ['Think about speed and errors', 'Check the level first. Catch errors of outputs. For busy programs collect lines and write them together in the background.'],
+  ],
+  oops: [
+    ['A singleton that everyone calls', 'It works, but tests cannot catch the lines. Hand the logger in, or at least make it replaceable.'],
+    ['Building the text before checking the level', 'log.debug(JSON.stringify(huge)) costs time, even if debug is off. Pass a function or the raw fields.'],
+    ['Logging passwords and card numbers', 'Add a step that hides known fields before anything is written.'],
+  ],
+  quiz: [
+    ['A new output for a chat channel is needed. What changes in Logger?', ['Nothing', 'A new branch in each method', 'The levels'], 'You write one class and put it in the list.'],
+    ['The disk is full and write() throws an error. What should happen?', ['The program goes on', 'The program stops', 'The user sees the error'], 'A log line is never worth a lost order.'],
+    ['What does child() give you?', ['A logger that adds the same fields to each line', 'A second file', 'A new level'], 'So you can find all lines of one request.'],
+  ],
+  remember: ['One entry, many outputs.', 'Level first, text later.', 'Logging must never break the program.'],
   questions: [
     ['How do you keep it from slowing the program down?', 'Put entries in a buffer in memory and let one background task write them in groups. Decide what to drop when the buffer is full. Usually debug goes first.'],
     ['How do you add file rotation?', 'Inside the file output only: when the file is over a size or a day old, close it, rename it and open a new one.'],

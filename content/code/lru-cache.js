@@ -78,6 +78,24 @@ cache.put('D', 4);
 console.log(cache.keys().join(' '));
 console.log(cache.get('B'), cache.get('A'));`, out: `D A C
 undefined 1` },
+  how: [
+    ['Try it with a map only', 'get and put are fast. But when it is full, which one is oldest? You would have to look at all of them.'],
+    ['Try it with a list only', 'The order is clear: newest in front, oldest at the end. But finding a key means walking through the list.'],
+    ['Put both together', 'The map says where the node is. The list says how old it is. The map points straight at the node in the list.'],
+    ['Write two small helpers', 'take(node) removes it from the list, front(node) puts it in front. get and put are then only a few lines.'],
+    ['Walk through an example', 'Limit 2. put A, put B, get A, put C. B is dropped, because A was used after B. Say this aloud in the interview.'],
+  ],
+  oops: [
+    ['Updating an old key without moving it', 'put on an existing key is also a use. Change the value and move it to the front.'],
+    ['Dropping the node but not the map entry', 'The map then grows for ever. That is why the node also holds its key.'],
+    ['Only naming the ready-made solution', 'LinkedHashMap in Java or Map in JavaScript can do it. Mention it, then show that you know how it works inside.'],
+  ],
+  quiz: [
+    ['Limit 2. put A, put B, get A, put C. Who is dropped?', ['B', 'A', 'C'], 'A was read after B was added, so B is the oldest.'],
+    ['Why does the node hold the key and not only the value?', ['To delete it from the map when it is dropped', 'To sort the list', 'To print it'], 'You find the oldest through the list and need its key for the map.'],
+    ['Why a doubly linked list?', ['To take out a node you need the one before it', 'It takes less memory', 'It is sorted by itself'], 'With links in one direction you would have to walk from the start.'],
+  ],
+  remember: ['The map finds, the list orders.', 'Reading counts as using.', 'Head and tail helpers remove the special cases.'],
   questions: [
     ['Can it be shorter in JavaScript?', 'Yes. A Map keeps insertion order, so delete and set again moves a key to the end, and the first key is the oldest. Say this, but be ready to build the list by hand.'],
     ['How do you make it safe for threads?', 'One lock around get and put, because even get changes the order. For more speed, split it into several small caches by hash of the key.'],
