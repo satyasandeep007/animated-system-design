@@ -26,6 +26,42 @@ lesson({
   use: ['From the first day. Adding it during an outage is too late', 'A dashboard per service and one for the whole journey of a user', 'One id that ties metrics, traces and logs together'],
   avoid: ['Passwords, tokens or personal data in logs', 'Alerts nobody acts on. People learn to ignore them all', 'User ids as metric labels. Millions of series will break the metrics system'],
   say: 'Each service reports rate, errors and duration. A trace id goes through every call and into every log line. I alert on the promise to users, for example "99.9% of orders succeed", and on the age of the oldest message in each queue.',
+  story: [
+    ['🚗', 'The dashboard', 'The red lamp in your car says: something is wrong. It does not say what.'],
+    ['🗺️', 'Where was it?', 'The trip recorder shows: after the third stop the car got slow.'],
+    ['🔧📓', 'The notes', 'The mechanic reads the notes of that minute: "oil pressure low". Now you know why.'],
+  ],
+  link: 'The lamp is a metric, the trip recorder is a trace, and the notes are logs.',
+  why: 'In a system with many parts, "it is slow" can have a hundred reasons. You cannot open a debugger on fifty servers with real customers on them. So the system must tell you about itself: that something is wrong, where, and why. Without this you learn about problems from angry users.',
+  how: [
+    ['Metrics: numbers over time', 'Requests a second, errors, waiting time, how full things are. Cheap to keep, good for graphs and alarms.'],
+    ['Traces: one request, all stops', 'The gateway gives each request an id. Every service passes it on and notes start and end. You see a bar chart of one request.'],
+    ['Logs: what happened exactly', 'One line per event with fields you can search: time, level, trace id, order id. Never passwords or card numbers.'],
+    ['Look at percentiles', 'The average hides pain. p99 = 2 s means one in a hundred waits longer than 2 seconds.'],
+    ['Alert on what users feel', '"2% of payments fail" should wake someone up. "Processor at 80%" should not.'],
+  ],
+  example: ['How much may fail?', ['Goal: 99.9% of requests work, over 30 days.', 'You get 10 million requests in that time.', 'So 10,000 may fail. That is the error budget.', 'A bad release used up 7,000 in one hour.', 'Only 3,000 are left, so the team slows down releases and fixes things first.']],
+  real: [
+    ['Prometheus and Grafana', 'Collect numbers and draw them.'],
+    ['OpenTelemetry', 'The common standard to send metrics, traces and logs to any tool.'],
+    ['Jaeger, Datadog, Honeycomb', 'Show traces and help to compare slow requests with normal ones.'],
+  ],
+  words: [
+    ['p99', '99% of requests are faster than this.'],
+    ['SLO', 'The goal you set for yourself, such as 99.9% success.'],
+    ['Error budget', 'How much may fail before you miss the goal.'],
+    ['Span', 'One stop of a request in a trace.'],
+  ],
+  oops: [
+    ['"The average time is 100 ms, so all is well"', '99 fast ones can hide one that takes 10 seconds. Show p95 and p99.'],
+    ['An alarm for everything', 'People stop reading them. Every alarm that wakes someone must need action now.'],
+  ],
+  quiz: [
+    ['A page is slow and calls six services. What shows you which one?', ['A trace', 'A metric', 'A backup'], 'It shows the time spent at each stop of that one request.'],
+    ['99 requests take 10 ms and one takes 5 s. What is the average?', ['About 60 ms', 'About 10 ms', 'About 5 s'], '(99 x 10 + 5,000) / 100 = 60. It looks fine and hides a very unhappy user.'],
+    ['Which alarm is best?', ['More than 2% of checkouts fail for 5 minutes', 'Processor at 75%', 'A server was restarted'], 'It is about something users feel right now.'],
+  ],
+  remember: ['Metrics: that. Traces: where. Logs: why.', 'Look at p99 and not at the average.', 'Wake people only for things users feel.'],
   questions: [
     ['Do you keep every trace?', 'No. Keep all slow and failed ones and a small sample of the rest.'],
     ['What is the difference between SLI, SLO and SLA?', 'SLI is the measurement. SLO is your own target. SLA is the promise in a contract, with a penalty.'],

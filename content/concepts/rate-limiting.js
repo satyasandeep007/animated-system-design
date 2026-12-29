@@ -47,6 +47,42 @@ lesson({
 
 const bucket = new TokenBucket(3, 1);
 console.log([0, 0, 0, 0, 1, 1].map(t => bucket.allow(t) ? 'ok' : '429').join(' '));`, out: 'ok ok ok 429 ok 429' },
+  story: [
+    ['🪣', 'A bucket of coins', 'Every guest at the arcade gets a bucket that holds 10 coins. Each game costs one.'],
+    ['💧', 'It fills up slowly', 'Every second one new coin drops in, until the bucket is full.'],
+    ['🚫', 'Empty bucket', 'You played 10 games in a row. Fine! But now you have to wait for the next coin.'],
+  ],
+  link: 'This is a token bucket. The size of the bucket allows a short burst, and the drip is the steady rate. Empty means 429 Too Many Requests.',
+  why: 'One script with a bug, one greedy customer or one attacker can use up everything and make the service slow for all. A limit for each caller keeps it fair, protects your servers and stops people from trying a million passwords.',
+  how: [
+    ['Decide who you count', 'By API key or user for logged-in calls. By IP address for logins, although one office can share one address.'],
+    ['Decide how you count', 'Token bucket allows bursts and is the most common. A fixed window is simplest but lets double through at the border. A sliding window is smoother.'],
+    ['Count in one shared place', 'With many gateways each one sees only a part. So the count lives in Redis, where a small script reads and changes it in one step.'],
+    ['Say it kindly', 'Answer 429 with Retry-After: 12, so good clients know when to come back.'],
+    ['Choose what happens if Redis is down', 'Let everybody through (fail open) for a normal API. Say no (fail closed) where abuse is dangerous, such as sending SMS.'],
+  ],
+  example: ['The trick at the border of a fixed window', ['Limit: 100 a minute, counted per clock minute.', '10:00:59: someone sends 100. All allowed.', '10:01:00: a new minute, 100 more. All allowed.', '200 requests in 2 seconds, although the limit is 100 a minute.', 'A token bucket of 100 with 1.67 new ones a second lets 100 pass, and then about 3 more.']],
+  real: [
+    ['Public APIs', 'GitHub and Stripe tell you in headers how much is left.'],
+    ['Login pages', '5 wrong passwords, then wait.'],
+    ['Your own calls to others', 'You also need a limit so that you do not go over theirs.'],
+  ],
+  words: [
+    ['Token bucket', 'A budget that refills at a steady speed up to a maximum.'],
+    ['Burst', 'Many requests in a short moment.'],
+    ['429', 'The HTTP code for "too many requests".'],
+    ['Load shedding', 'Dropping less important work because the whole system is full.'],
+  ],
+  oops: [
+    ['Keeping the counter in each server', 'With 10 servers a user gets 10 times the limit. Share the count.'],
+    ['Read the count, then write it back', 'Two requests read the same number. Do it in one atomic step.'],
+  ],
+  quiz: [
+    ['Bucket size 10, one new token a second. A user was quiet for a minute. How many can they send at once?', ['10', '60', '1'], 'The bucket never holds more than 10.'],
+    ['Why is limiting only by IP risky?', ['A whole office can share one address', 'IP addresses are secret', 'It is slower'], 'And an attacker can use many addresses. Use the user or key when you have one.'],
+    ['Where should the count live with several gateways?', ['In a shared store such as Redis', 'In each gateway', 'In the browser'], 'Only a shared count sees all requests of a caller.'],
+  ],
+  remember: ['A budget for each caller.', 'Token bucket: burst plus steady rate.', 'Shared count, atomic step, polite 429.'],
   questions: [
     ['How do several gateways share a limit?', 'Keep the count in Redis and change it with one atomic script. For very high traffic, give each gateway a small share and sync now and then.'],
     ['Fail open or fail closed?', 'If the limiter itself breaks, normal pages should stay open. Login, codes and payments should be strict, because an attacker may be the reason it broke.'],

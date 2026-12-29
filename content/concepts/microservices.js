@@ -30,6 +30,42 @@ lesson({
   use: ['Several teams that block each other', 'One part needs a very different scale, language or level of safety', 'You already have good monitoring and automatic releases'],
   avoid: ['Starting a new product with ten services', 'Services that must always be released together', 'Long chains of calls for one click. Each one adds delay and risk'],
   say: 'For a new product I would start with a modular monolith and one database. I would split out payments first, because it has stricter rules, and media processing, because it needs different machines. Each service owns its data and publishes events.',
+  story: [
+    ['🍲', 'One big kitchen', 'Five cooks work together at one stove. They talk, share pans, and dinner is quick to plan.'],
+    ['👥👥👥', 'Fifty cooks', 'Now they stand in each other\'s way. A change to the soup stops the dessert.'],
+    ['🏪🏪🏪', 'Separate kitchens', 'Soup, pizza and dessert each get their own. They are free, but now food has to be carried between them.'],
+  ],
+  link: 'One kitchen is a monolith, separate kitchens are microservices, and carrying the food is the network.',
+  why: 'One program is the easiest thing to build, test and run. But when many teams change it, they wait for each other, and one bug can take everything down. Splitting lets teams release alone and lets busy parts grow alone. You pay with a network between the parts, which is slow and can fail.',
+  how: [
+    ['Start with one program', 'Keep clear modules inside: orders, payments, users. Each talks to the others only through a small interface.'],
+    ['Find a real reason to split', 'Teams block each other, one part needs 50 times the servers, or one part must be extra safe.'],
+    ['Cut along the business', 'By what it does, such as payments or search. Not by layers, such as one service for the database.'],
+    ['Give each its own data', 'Nobody else reads its tables. If they do, you cannot change them any more.'],
+    ['Let them talk', 'Ask directly when you need an answer now (HTTP, gRPC). Use events when others only have to know.'],
+    ['Pay for the running costs', 'You now need traces, timeouts, versions for each API, and a good way to release many programs.'],
+  ],
+  example: ['What one page costs', ['Monolith: 5 function calls, far below a millisecond in total.', 'Five services, one after another, 10 ms each: 50 ms.', 'Each is up 99.9% of the time. All five together: 0.999^5 = 99.5%.', 'That is 3.6 hours down in a month instead of 43 minutes.', 'So call side by side, use events, and have a plan B for each part.']],
+  real: [
+    ['Amazon, Netflix', 'Hundreds of teams, so splitting pays off.'],
+    ['Shopify', 'Runs a very large monolith with strict modules.'],
+    ['Most start-ups', 'Are faster with one well ordered program.'],
+  ],
+  words: [
+    ['Monolith', 'One program that is released as a whole.'],
+    ['Modular monolith', 'One program with clear walls inside.'],
+    ['Distributed monolith', 'Split into services that still have to be released together. The worst of both.'],
+  ],
+  oops: [
+    ['Drawing 15 services at the start of an interview', 'Begin with few boxes. Split one out when you can say why.'],
+    ['Services that share one database', 'Then a change of a table breaks others. Each service owns its data.'],
+  ],
+  quiz: [
+    ['A team of 6 starts a new product. What is the best start?', ['One program with clear modules', 'Ten microservices', 'One service per table'], 'They do not yet know where the borders are, and moving them inside one program is cheap.'],
+    ['Which is a good reason to split a part out?', ['It needs far more servers than the rest', 'Microservices are modern', 'The code has 10,000 lines'], 'Different scale is a real reason. Fashion is not.'],
+    ['What is a sign of a distributed monolith?', ['You have to release three services together', 'Each service has its own database', 'Services send events'], 'If they cannot be changed alone, you gained nothing.'],
+  ],
+  remember: ['Start with one, split for a reason.', 'Cut by business area, and each owns its data.', 'Every call over the network can be slow or fail.'],
   questions: [
     ['How do you split a running monolith?', 'Put a router in front, move one area at a time behind it, and send its traffic to the new service. This is the strangler fig pattern.'],
     ['How do services talk?', 'Direct calls when an answer is needed now, events when others only need to know. Prefer events to keep them independent.'],

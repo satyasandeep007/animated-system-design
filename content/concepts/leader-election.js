@@ -38,6 +38,43 @@ lesson({
   use: ['Choosing one main database', 'Making sure one scheduler runs a job', 'Small, critical data: settings, locks, who owns which shard'],
   avoid: ['Writing your own Raft. Use etcd, ZooKeeper or Consul', 'Putting large data through it. Every write waits for a majority', 'Placing all members in one building'],
   say: 'I would not build consensus myself. The schedulers compete for a lease in etcd. The winner renews it every few seconds, and each action carries the lease number, so a leader that was frozen and wakes up late is refused.',
+  story: [
+    ['🏕️', 'A group on a hike', 'Five friends agree that one person carries the map and decides the way.'],
+    ['❓', 'The leader is gone', 'Nobody has heard from her for a while. After some time Ben says: "Shall I lead?"'],
+    ['✋✋✋', 'Three of five', 'Three hands go up, so Ben leads. Two people on the other side of the river cannot choose a second leader, because two is not enough.'],
+  ],
+  link: 'Friends are servers, silence is a missing heartbeat, and three of five is a majority. That is how Raft works.',
+  why: 'Some jobs need exactly one boss: who accepts writes, who runs the nightly job, who hands out work. If the boss crashes, another must take over by itself. And if the network splits, there must never be two bosses, or they would give different orders.',
+  how: [
+    ['Everybody follows', 'The leader sends a heartbeat several times a second: "I am here".'],
+    ['Silence starts a vote', 'If a server hears nothing for a random time, for example 150 to 300 ms, it raises the term number, votes for itself and asks the others.'],
+    ['One vote per term', 'Each server votes once per term, and only for someone whose log is at least as new as its own.'],
+    ['A majority wins', 'With 5 servers that is 3. There cannot be two majorities, so there is only one winner per term.'],
+    ['The leader copies its log', 'A change counts as saved when a majority has it. So whoever wins next time has it as well.'],
+    ['An old leader steps down', 'If it comes back and sees a higher term, it becomes a follower.'],
+  ],
+  example: ['A network split with 5 servers', ['Servers A and B are cut off from C, D and E. A was the leader.', 'C, D, E hear nothing, vote, and D leads term 8 with 3 of 5 votes.', 'A still thinks it leads, but it only reaches B. 2 of 5 is no majority, so nothing it writes is confirmed.', 'The network heals. A sees term 8 and follows D.', 'No confirmed write was lost, and there were never two leaders with power.']],
+  real: [
+    ['etcd, Consul', 'Use Raft. Kubernetes keeps its state in etcd.'],
+    ['Kafka', 'Uses its own Raft (KRaft) to run the cluster.'],
+    ['Your nightly job', 'Several copies run, but only the one that holds the lease starts the job.'],
+  ],
+  words: [
+    ['Majority (quorum)', 'More than half. With 5 servers, 3.'],
+    ['Heartbeat', 'A regular "I am alive" message.'],
+    ['Term', 'The number of an election. A higher one is newer.'],
+    ['Consensus', 'Several machines agree on one value, although some may fail.'],
+  ],
+  oops: [
+    ['Four servers for more safety', 'Majority of 4 is 3, so only 1 may fail, the same as with 3. Use odd numbers.'],
+    ['Writing Raft yourself', 'In the interview say that you would use etcd or ZooKeeper, and explain the idea.'],
+  ],
+  quiz: [
+    ['How many of 5 servers may fail while the group still works?', ['2', '3', '4'], '3 are left, which is still a majority.'],
+    ['Why is the waiting time random?', ['So two servers rarely start a vote at the same time', 'To save power', 'To hide the leader'], 'If all started together, votes would be split and nobody would win.'],
+    ['Why can there not be two leaders in one term?', ['Two majorities would need to share a voter, and each votes once', 'The network stops it', 'The first one locks the disk'], '3 + 3 is more than 5, so at least one server would have to vote twice.'],
+  ],
+  remember: ['More than half must agree.', 'Heartbeat, silence, vote, new leader.', 'Use an odd number of servers.'],
   questions: [
     ['Why random timers?', 'So two servers rarely ask for votes at the same time. If the vote is split, they wait another random time and try again.'],
     ['Raft or Paxos?', 'They give the same guarantee. Raft was designed to be easier to understand, so new systems often use it.'],
