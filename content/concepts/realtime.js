@@ -39,6 +39,42 @@ lesson({
   use: ['Polling when a delay of a minute is fine', 'SSE when only the server has news', 'WebSocket when both sides send often, such as chat, games and shared editing'],
   avoid: ['WebSockets for something that changes once an hour', 'Trusting the connection as storage. Save the message first, then push it', 'All clients reconnecting in the same second after a restart. Add a random wait'],
   say: 'Chat needs both directions, so I use WebSockets. Messages are saved before they are pushed, and each has a sequence number, so a phone that reconnects asks for everything after the last one it saw. For a one-way feed I would use SSE because it is simpler.',
+  story: [
+    ['🚗👧', '"Are we there yet?"', 'A child asks every ten seconds. Nearly every answer is "no". That is tiring.'],
+    ['🤐', 'Ask and wait', 'The child asks once and the parent only answers when they arrive.'],
+    ['📻', 'The radio', 'Someone talks and you just listen. New things come by themselves.'],
+    ['📞', 'A phone call', 'The line stays open and both can talk at any time.'],
+  ],
+  link: 'Asking again and again is polling, ask and wait is long polling, the radio is server-sent events, and the phone call is a WebSocket.',
+  why: 'With normal HTTP only the client can start. The server cannot say "you have a new message". For chat, live prices or a moving taxi you need a way for news to arrive when it happens, without a million phones asking every second.',
+  how: [
+    ['Polling', 'Ask every few seconds. Simple and works everywhere. Most answers are empty, and news comes up to one interval late.'],
+    ['Long polling', 'The server holds the request open until there is news or about 30 seconds have passed. Then the client asks again at once.'],
+    ['Server-sent events (SSE)', 'One HTTP answer that never ends. The server keeps writing lines to it. Only from server to client. Browsers connect again by themselves and tell the last id they saw.'],
+    ['WebSocket', 'Starts as HTTP and then switches to an open line where both sides can send. Needed for chat, games and shared documents.'],
+    ['Find the right server', 'With many servers, a user is connected to one of them. Keep a table "user 7 is on server 3" or send events through pub/sub to all of them.'],
+  ],
+  example: ['100,000 people waiting for a score', ['Polling every 5 seconds: 100,000 / 5 = 20,000 requests a second.', 'There is a goal about every 40 minutes, so nearly all of these say "nothing new".', 'With SSE there are 100,000 open lines, about 20 KB of memory each: 2 GB.', 'A goal sends 100,000 small messages, once.', 'Less work, and people hear it in less than a second.']],
+  real: [
+    ['Chat and shared documents', 'WebSocket, because both sides talk all the time.'],
+    ['Answers from AI assistants', 'Often SSE. The words come one after another.'],
+    ['Payment status page', 'Polling every few seconds is completely fine.'],
+  ],
+  words: [
+    ['Heartbeat', 'A small message that shows the line still works.'],
+    ['Full duplex', 'Both sides can send at the same time.'],
+    ['Push notification', 'A message through Apple or Google to an app that is not open.'],
+  ],
+  oops: [
+    ['WebSocket for everything', 'If news only flows from the server, SSE is simpler. If news is rare, polling is simpler still.'],
+    ['Forgetting what was missed', 'Lines break. On reconnect the client sends the last id it has, and the server sends what came after.'],
+  ],
+  quiz: [
+    ['A dashboard shows live numbers and the user only reads. What fits best?', ['SSE', 'WebSocket', 'gRPC streaming'], 'News only goes one way, and SSE works over plain HTTP with automatic reconnects.'],
+    ['Two chat users are on different servers. How does a message get across?', ['Look up the server of the receiver, or use pub/sub between servers', 'The browser connects to both servers', 'It is not possible'], 'Each server only holds its own open lines, so they need a way to pass messages on.'],
+    ['What is the weak point of polling?', ['Many empty answers, and news arrives late', 'It does not work in browsers', 'It needs a special server'], 'It is simple, but you pay for every "nothing new".'],
+  ],
+  remember: ['Polling, SSE, WebSocket: from simplest to most able.', 'One way: SSE. Both ways: WebSocket.', 'Plan for broken lines and missed messages.'],
   questions: [
     ['How do you scale to a million open connections?', 'An open connection is mostly memory, so one server can hold very many. Add servers, keep a user-to-server map, and send events between servers with pub/sub.'],
     ['What about a phone that is asleep?', 'The operating system closes the connection. Send a push notification, and let the app load what it missed when it opens.'],
