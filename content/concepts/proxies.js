@@ -1,0 +1,76 @@
+lesson({
+  id: 'proxies', title: 'Forward and reverse proxy', line: 'Someone in the middle, but on whose side?',
+  idea: 'A forward proxy speaks for the people who ask. A reverse proxy speaks for the servers that answer.',
+  stage: sketch({
+    label: 'People behind a forward proxy and servers behind a reverse proxy',
+    map: ['asha forward site .', 'ben . reverse app1', '. . . app2'],
+    tall: ['asha . ben', 'forward . site', 'reverse . .', 'app1 . app2'],
+    boxes: { asha: ['client:Asha at work', 'Her computer sends everything through the company proxy.'], ben: ['client:Ben at home', 'He has no proxy and does not know that the shop has one.'], forward: ['edge:Forward proxy', 'Stands in front of people. Sites see only this one.'], site: ['service:Any website', 'Thinks that the proxy is the visitor.'], reverse: ['edge:Reverse proxy', 'Stands in front of servers. Visitors see only this one.'], app1: 'service:Shop 1', app2: 'service:Shop 2' },
+    wires: 'asha-forward forward-site ben-reverse reverse-app1 reverse-app2',
+    flows: [
+      { name: 'Forward', steps: [
+        ['Asha opens a website', 'Her request goes to the proxy of the company first.', 'asha>forward=news.example', 'forward wait allowed?'],
+        ['Allowed, so pass it on', 'The site sees the address of the proxy and not hers.', 'forward>site>forward=news.example', 'site ok sees the proxy; forward ok allowed'],
+        ['A copy stays here', 'If the next person at work asks for the same thing, it is already there.', 'forward>asha=page', 'asha ok page; forward ok copy kept'],
+        ['A blocked site', 'The rules of the company are checked here.', '!asha>forward=games.example', 'forward bad blocked; site -'],
+      ] },
+      { name: 'Reverse', steps: [
+        ['Ben opens the shop', 'He thinks that this is the shop.', 'ben>reverse=shop.example', 'reverse wait who is free?'],
+        ['Pass it to a server', 'Encryption ends here, and the proxy picks a server.', 'reverse>app1>reverse=GET /', 'app1 ok page'],
+        ['Ben gets his page', 'He will never know how many servers there are.', 'reverse>ben=page', 'ben ok page'],
+        ['A server breaks', 'The proxy uses the other one. The address stays the same.', 'ben>reverse>app2=GET /cart', 'app1 down; app2 ok answers'],
+      ] },
+    ],
+  }),
+  points: [
+    ['Whom does it hide?', 'Forward hides the visitor. Reverse hides the servers.'],
+    ['Who sets it up?', 'Forward: the people who ask, or their company. Reverse: the owner of the website.'],
+    ['One program, many jobs', 'Nginx, HAProxy or Envoy do encryption, balancing, caching, limits and compression.'],
+    ['It must not be alone', 'Everything goes through it, so run at least two.'],
+  ],
+  use: ['Reverse: in front of nearly every website', 'Forward: rules and logs for a company, or one fixed address towards partners'],
+  avoid: ['Business rules in the proxy', 'Trusting X-Forwarded-For from anyone. Only your own proxy may set it'],
+  say: 'All traffic enters through a reverse proxy. It ends TLS, passes requests to healthy servers and serves static files. The servers have no public address. For calls to partners I use a forward proxy with a fixed address, because they want to know who is calling.',
+  story: [
+    ['🧑‍💼', 'Your assistant', 'You ask your assistant to call shops for you. The shops only know the assistant.'],
+    ['🛎️', 'The front desk of a company', 'You call a company and reach the front desk. It connects you to someone, and you do not know to whom.'],
+    ['↔️', 'Both stand in the middle', 'But one works for you, and the other works for them.'],
+  ],
+  link: 'Your assistant is a forward proxy. The front desk is a reverse proxy.',
+  why: 'If every server was open to the internet, each would need its own certificate, its own protection and its own address, and visitors would notice each change. One place in front solves this for all. On the other side, a company wants one place to decide and record what goes out.',
+  how: [
+    ['The request arrives at the middle', 'The client opens its connection to the proxy and not to the real target.'],
+    ['The proxy reads it', 'A proxy for HTTP sees path and headers. One for TCP sees only addresses and ports, and is faster.'],
+    ['It decides', 'Allowed? In the cache? Which server? Too many requests?'],
+    ['It makes a second connection', 'So there are two lines: client to proxy, proxy to server. It keeps those to the servers open and reuses them.'],
+    ['It passes on who asked', 'The server sees the address of the proxy. So the proxy adds the real one in a header.'],
+  ],
+  example: ['What it takes off your servers', ['10,000 visitors each hold a slow connection open.', 'The proxy handles them with little memory and keeps 200 fast lines to the servers.', '60% of the requests are for pictures and styles. The proxy answers them from its cache.', 'The servers get 40% of the requests, over 200 lines instead of 10,000.']],
+  real: [
+    ['Nginx, HAProxy, Envoy', 'The usual reverse proxies.'],
+    ['CDN', 'A reverse proxy in many cities.'],
+    ['Load balancer, API gateway', 'Reverse proxies with a special job.'],
+    ['VPN and company proxy', 'On the side of the people who ask.'],
+  ],
+  words: [
+    ['TLS termination', 'Ending the encryption at the proxy, so the servers need not do it.'],
+    ['Upstream', 'The servers behind a reverse proxy.'],
+    ['X-Forwarded-For', 'The header in which the proxy writes the real address of the visitor.'],
+  ],
+  oops: [
+    ['"A proxy hides the user"', 'Only a forward one. A reverse one hides the servers.'],
+    ['Drawing one proxy box and forgetting that it can fail', 'Say that there are two, with one shared address.'],
+  ],
+  quiz: [
+    ['Which one does a website owner set up?', ['A reverse proxy', 'A forward proxy', 'A VPN'], 'It stands in front of their servers.'],
+    ['Your app logs the same visitor address for everyone. Why?', ['It sees the proxy and must read the header', 'There is only one visitor', 'The log is broken'], 'Read X-Forwarded-For, and accept it only from your own proxy.'],
+    ['A CDN is most like which one?', ['A reverse proxy', 'A forward proxy', 'A database'], 'It answers in the name of your servers.'],
+  ],
+  remember: ['Forward works for the asker, reverse for the answerer.', 'Load balancer, CDN and gateway are all reverse proxies.', 'Never run just one.'],
+  questions: [
+    ['What is the difference between a reverse proxy, a load balancer and an API gateway?', 'A reverse proxy is the general idea. A load balancer mainly spreads requests. A gateway also knows about APIs: login, limits, versions. One program can be all three.'],
+    ['Is traffic behind the proxy safe without encryption?', 'Inside one private network many accept it. Larger or regulated systems encrypt there as well, often with certificates on both sides (mTLS).'],
+    ['What is a sidecar?', 'A small proxy next to each service. It does retries, encryption and traces, so the service does not have to. A service mesh is many of them with one control.'],
+  ],
+  more: ['load-balancing', 'api-gateway', 'cdn', 'web-request'],
+});
