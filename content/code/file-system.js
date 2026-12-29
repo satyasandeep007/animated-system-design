@@ -40,22 +40,68 @@ lesson({
     ['One walk() for all', 'Cutting the path and going down is written once. mkdir, read and list all use it.'],
     ['Search takes a function', 'By name, by size, by both: find() gets a rule. That is a strategy.'],
   ],
-  code: { text: `interface Entry { name: string; size(): number }
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'Folders hold files and other folders. That is a tree. I write down the calls I need before I think about classes.'],
+      ['Files and folders', 'Both have a name and a size, so both follow one interface. The size of a folder is the sum of what is in it, however deep that goes.'],
+      ['Plan the calls', 'Every call starts with a path. So the hard part is one thing only: walk along a path. I write that helper first.'],
+      ['Walk along a path', 'Go down one folder at a time. If it is missing, make it or say so. If there is a file in the way, say that too.'],
+      ['The parent folder', 'write and read need the folder and the last name. I put that into a second small helper.'],
+      ['Folders and files', 'With the helpers, each call is only a few lines. The errors are clear, because they say which part was wrong.'],
+      ['list and size', 'Folders get a slash at the end, so you can see what they are.'],
+      ['find', 'The rule comes from outside, so I can search by name or by size. It hands out results one by one, so I can stop early.'],
+      ['Try it', 'I also read a file that is not there and list a file as if it were a folder. Both must give a clear message.'],
+    ],
+    text: `//@ 1
+// Problem: a file system in memory
+// Make folders, write and read files, list a folder, get its size, and search.
+// A path looks like /docs/old/plan.txt
+
+//@ 2
+// Files and folders look the same from outside.
+interface Entry { name: string; size(): number }
+
+// A file has text.
 class FileNode implements Entry {
   constructor(public name: string, public text = '') {}
+  // One letter counts as one byte.
   size() { return this.text.length; }
 }
+
+// A folder has entries, and those can be folders again.
 class Folder implements Entry {
   children = new Map<string, Entry>();
   constructor(public name: string) {}
-  size() { let sum = 0; for (const c of this.children.values()) sum += c.size(); return sum; }
+  // Ask each child. A folder asks its own children in turn.
+  size() {
+    let sum = 0;
+    for (const c of this.children.values()) sum += c.size();
+    return sum;
+  }
 }
 
+//@ 4
+// '/docs/old/' becomes ['docs', 'old']
+const split = (path: string) => path.split('/').filter(Boolean);
+
+//@ 1
+// The only class that people use.
 class FileSystem {
+//@ 1-2
+
+//@ 3
   private root = new Folder('');
 
-  mkdir(path: string) { this.walk(split(path), true); }
+  // Make a folder, and the folders above it if they are missing.
+//@ 6
+  mkdir(path: string) {
+    this.walk(split(path), true);
+  }
 
+//@ 3
+  // Write a file. An old one with this name is replaced.
+//@ 6
   write(path: string, text: string) {
     const { folder, name } = this.parent(path);
     const old = folder.children.get(name);
@@ -64,6 +110,9 @@ class FileSystem {
     else folder.children.set(name, new FileNode(name, text));
   }
 
+//@ 3
+  // Read a file, or say that it is not there.
+//@ 6
   read(path: string) {
     const { folder, name } = this.parent(path);
     const file = folder.children.get(name);
@@ -71,13 +120,23 @@ class FileSystem {
     return file.text;
   }
 
+//@ 3
+  // The names in a folder, in order. Folders end with a slash.
+//@ 7
   list(path: string) {
     return [...this.walk(split(path)).children.values()]
-      .map(e => e instanceof Folder ? e.name + '/' : e.name).sort();
+      .map(e => e instanceof Folder ? e.name + '/' : e.name)
+      .sort();
   }
 
-  size(path: string) { return this.walk(split(path)).size(); }
+  // The size of a folder with everything in it.
+  size(path: string) {
+    return this.walk(split(path)).size();
+  }
 
+//@ 3
+  // Search the whole tree. The rule says which files we want.
+//@ 8
   *find(rule: (f: FileNode) => boolean, at: Folder = this.root, path = ''): Generator<string> {
     for (const e of at.children.values()) {
       if (e instanceof Folder) yield* this.find(rule, e, path + '/' + e.name);
@@ -85,12 +144,17 @@ class FileSystem {
     }
   }
 
+//@ 5
+  // Split a path into its folder and its last name.
   private parent(path: string) {
-    const parts = split(path), name = parts.pop();
+    const parts = split(path);
+    const name = parts.pop();
     if (!name) throw new Error('a name is needed');
     return { folder: this.walk(parts), name };
   }
 
+//@ 4
+  // Go down one folder at a time, from the root.
   private walk(parts: string[], create = false): Folder {
     let here = this.root;
     for (const part of parts) {
@@ -102,8 +166,9 @@ class FileSystem {
     }
     return here;
   }
+//@ 1
 }
-const split = (path: string) => path.split('/').filter(Boolean);
+//@ 9
 
 const fs = new FileSystem();
 fs.mkdir('/docs/old');

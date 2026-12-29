@@ -26,43 +26,79 @@ lesson({
     ['The game owns the turn', 'Players do not decide whose turn it is, so nobody can play twice.'],
     ['No Player class yet', 'It would hold nothing. Add it when players have names, clocks or a strategy.'],
   ],
-  code: { text: `type Mark = 'X' | 'O';
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'Two players, a board, someone wins with a full line. I say aloud that the board can be n x n, because that is the usual next question.'],
+      ['Plan with comments', 'The slow way is to check all lines after each move. I noticed that a move only touches one row, one column and maybe two diagonals. So I can count.'],
+      ['What to remember', 'X counts as +1 and O as -1. A row that adds up to +3 is full of X. I need one number for each row, each column and each diagonal.'],
+      ['Check the move first', 'Before I change anything I refuse bad moves. So a wrong move can never leave the board half changed.'],
+      ['Add it to the counters', 'One move changes at most four numbers. No loop is needed.'],
+      ['Did someone win?', 'If one of the four numbers reaches n, this player has won. If the board is full, it is a draw. Otherwise it is the other player\'s turn.'],
+      ['Try it', 'X takes the diagonal. I also try a cell that is taken, because interviewers like to see that.'],
+    ],
+    text: `//@ 1
+// Problem: tic-tac-toe
+// Two players take turns on an n x n board. A full row, column or diagonal wins.
+//@ 3
+type Mark = 'X' | 'O';
+//@ 1
 
+//@ 2
+// Idea: X is +1 and O is -1. A line that adds up to n or -n is full of one mark.
+//@ 1
 class Game {
+//@ 1-1
+
+//@ 3
   private cells: (Mark | null)[][];
   private rows: number[];
   private cols: number[];
-  private diag = 0;
-  private anti = 0;
+  private diag = 0; // from top left to bottom right
+  private anti = 0; // from top right to bottom left
   private moves = 0;
   turn: Mark = 'X';
   status: 'playing' | 'draw' | Mark = 'playing';
 
+  // An empty board, and a counter for each row and column.
   constructor(private n = 3) {
     this.cells = Array.from({ length: n }, () => Array(n).fill(null));
     this.rows = Array(n).fill(0);
     this.cols = Array(n).fill(0);
   }
 
+//@ 2
+  // Make a move and say how the game stands now.
+//@ 4
   play(row: number, col: number) {
+//@ 2-3
+  // 1. refuse a wrong move   2. add it to the counters   3. did someone win?
+//@ 4
     if (this.status !== 'playing') throw new Error('The game is over');
     if (this.cells[row]?.[col] !== null) throw new Error('Cell taken or outside the board');
+//@ 5
 
-    const mark = this.turn, v = mark === 'X' ? 1 : -1;
+    const mark = this.turn;
+    const v = mark === 'X' ? 1 : -1;
     this.cells[row][col] = mark;
     this.moves++;
     this.rows[row] += v;
     this.cols[col] += v;
     if (row === col) this.diag += v;
     if (row + col === this.n - 1) this.anti += v;
+//@ 6
 
+    // Only these four lines can have changed.
     const lines = [this.rows[row], this.cols[col], this.diag, this.anti];
     if (lines.some(x => Math.abs(x) === this.n)) this.status = mark;
     else if (this.moves === this.n * this.n) this.status = 'draw';
     else this.turn = mark === 'X' ? 'O' : 'X';
     return this.status;
+//@ 4
   }
+//@ 1
 }
+//@ 7
 
 const game = new Game();
 for (const [r, c] of [[0, 0], [0, 1], [1, 1], [1, 0]]) game.play(r, c);

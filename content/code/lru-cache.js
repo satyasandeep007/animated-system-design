@@ -4,7 +4,7 @@ lesson({
   stage: sketch({
     label: 'An LRU cache with room for three items',
     map: ['code cache map', '. order gone'],
-    boxes: { code: 'client:Your code', cache: ['service:LruCache', 'Room for three items.'], map: ['cells:Map: find it =', 'Key to node. Finds an item without walking the list.'], order: ['cells:Newest first =', 'A doubly linked list. Moving a node only changes a few links.'], gone: ['cells:Dropped =', 'What had to leave.'] },
+    boxes: { code: 'client:Your code', cache: ['service:LRUCache', 'Room for three items.'], map: ['cells:Map: find it =', 'Key to node. Finds an item without walking the list.'], order: ['cells:Newest first =', 'A doubly linked list. Moving a node only changes a few links.'], gone: ['cells:Dropped =', 'What had to leave.'] },
     wires: 'code-cache cache-map cache-order order-gone',
     flows: [{ name: 'Use it', steps: [
       ['put A, B, C', 'Each new item goes to the front.', 'code>cache>order=A, B, C', 'map = A B C; order = C B A'],
@@ -18,29 +18,60 @@ lesson({
   ask: ['Is the limit a number of items or a number of bytes?', 'Do items also expire?', 'Will several threads use it?'],
   classes: [
     ['Node', 'class', ['key, value', 'prev, next'], [], 'Keeps the key too, so that when a node is dropped we know what to delete from the map.'],
-    ['LruCache', 'class', ['limit', 'map: Map<key, Node>', 'head, tail'], ['get(key)', 'put(key, value)'], 'Head and tail are empty helper nodes, so there are no special cases at the ends.'],
+    ['LRUCache', 'class', ['limit', 'map: Map<key, Node>', 'head, tail'], ['get(key)', 'put(key, value)'], 'Head and tail are empty helper nodes, so there are no special cases at the ends.'],
   ],
   why: [
     ['Why both', 'A map alone does not know the order. A list alone is slow to search.'],
     ['Why doubly linked', 'To take out a node you must reach the one before it, at once.'],
     ['Helper nodes', 'With a fake head and tail, adding and removing never has to check for "is this the first one?".'],
   ],
-  code: { text: `class Node<K, V> {
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'I repeat the question in my own words, as comments, and start with an empty class. Now we both know what I am building.'],
+      ['Plan with comments', 'I do not write code yet. I list what the class must do and how I will do it. A map finds a key at once. A list remembers the order. I need both.'],
+      ['One item', 'The list is made of nodes. A node knows its two neighbours, so I can take it out without walking. It also keeps its key, because I need it when I delete.'],
+      ['The two structures', 'A map from key to node, and a list with an empty node at each end. With those two helpers there is no special case for the first or the last item.'],
+      ['Two small helpers', 'Everything I do with the list is one of two moves: take a node out, or put it in front. I write them once, so get and put stay short.'],
+      ['get', 'Look in the map. Not there: undefined. There: it was just used, so I move it to the front.'],
+      ['put', 'Three cases: the key exists, the cache is full, or there is room. I handle the first two and then all three end the same way.'],
+      ['Try it', 'I use a limit of 3 and say aloud what I expect. A was read, so B is the oldest and must go.'],
+    ],
+    text: `//@ 1
+// Problem: an LRU cache
+// It keeps a fixed number of items. When it is full, the item not used for the
+// longest time goes.
+// get and put must stay fast, however many items there are.
+
+//@ 3
+// One item. It knows its neighbours, so it can leave the list at once.
+class Node<K, V> {
   prev!: Node<K, V>;
   next!: Node<K, V>;
   constructor(readonly key: K, public value: V) {}
 }
 
-class LruCache<K, V> {
-  private map = new Map<K, Node<K, V>>();
-  private head = new Node<K, V>(null as K, null as V); // newest side
-  private tail = new Node<K, V>(null as K, null as V); // oldest side
+//@ 2
+// A map finds an item, a linked list remembers the order: newest first.
+//@ 1
+class LRUCache<K, V> {
+//@ 1-1
 
+//@ 4
+  private map = new Map<K, Node<K, V>>();
+  private head = new Node<K, V>(null as K, null as V); // empty helper on the newest side
+  private tail = new Node<K, V>(null as K, null as V); // empty helper on the oldest side
+
+  // Start with an empty list: the two helpers point at each other.
   constructor(private limit: number) {
     if (limit < 1) throw new Error('The limit must be at least 1');
     this.head.next = this.tail;
     this.tail.prev = this.head;
   }
+
+//@ 2
+  // Read a value. It was just used, so it becomes the newest.
+//@ 6
   get(key: K): V | undefined {
     const node = this.map.get(key);
     if (!node) return undefined;
@@ -48,33 +79,56 @@ class LruCache<K, V> {
     this.toFront(node);
     return node.value;
   }
+
+//@ 2
+  // Save a value. If there is no room, drop the oldest one first.
+//@ 7
   put(key: K, value: V) {
     const old = this.map.get(key);
-    if (old) this.unlink(old);
-    else if (this.map.size === this.limit) {
-      const last = this.tail.prev;
-      this.unlink(last);
-      this.map.delete(last.key);
+    if (old) {
+      this.unlink(old);
+    } else if (this.map.size === this.limit) {
+      const oldest = this.tail.prev;
+      this.unlink(oldest);
+      this.map.delete(oldest.key); // this is why a node keeps its key
     }
     const node = new Node(key, value);
     this.map.set(key, node);
     this.toFront(node);
   }
-  keys() { const out: K[] = []; for (let n = this.head.next; n !== this.tail; n = n.next) out.push(n.key); return out; }
 
-  private unlink(n: Node<K, V>) { n.prev.next = n.next; n.next.prev = n.prev; }
+//@ 5
+  // Take a node out: its two neighbours now point at each other.
+  private unlink(n: Node<K, V>) {
+    n.prev.next = n.next;
+    n.next.prev = n.prev;
+  }
+
+  // Put a node right behind the head, on the newest side.
   private toFront(n: Node<K, V>) {
     n.prev = this.head;
     n.next = this.head.next;
     this.head.next.prev = n;
     this.head.next = n;
   }
-}
+//@ 8
 
-const cache = new LruCache<string, number>(3);
-cache.put('A', 1); cache.put('B', 2); cache.put('C', 3);
-cache.get('A');
-cache.put('D', 4);
+  // Only for looking: all keys, newest first.
+  keys() {
+    const out: K[] = [];
+    for (let n = this.head.next; n !== this.tail; n = n.next) out.push(n.key);
+    return out;
+  }
+//@ 1
+}
+//@ 8
+
+const cache = new LRUCache<string, number>(3);
+cache.put('A', 1);
+cache.put('B', 2);
+cache.put('C', 3);
+cache.get('A');    // now B is the oldest
+cache.put('D', 4); // no room: B goes
 console.log(cache.keys().join(' '));
 console.log(cache.get('B'), cache.get('A'));`, out: `D A C
 undefined 1` },

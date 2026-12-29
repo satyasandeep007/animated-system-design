@@ -27,37 +27,80 @@ lesson({
     ['Dice from outside', 'Random things are hard to test. Injected, a whole game can be played in a test with known rolls.'],
     ['The board checks itself', 'A wrong setup fails at the start with a clear message, not in the middle of a game.'],
   ],
-  code: { text: `class Board {
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'I write the rules I know and ask about the open one: what happens if the dice takes you past the end? We agree that you stay.'],
+      ['Two classes', 'The board knows the cells. The game knows the players. I keep them apart, so I can test each one alone.'],
+      ['Snakes are ladders', 'A snake and a ladder do the same thing: you land here, you go there. So one map from cell to cell is enough for both.'],
+      ['A dice I can control', 'If the game rolls by itself, I cannot test it. So the dice is a function that comes from outside.'],
+      ['Players and turns', 'Every player starts at 0. A number says whose turn it is.'],
+      ['One turn', 'Roll, move, maybe jump, maybe win, next player. I write it in that order.'],
+      ['Try it', 'I give the dice a fixed list of rolls. So I know the result before I run it.'],
+    ],
+    text: `//@ 1
+// Problem: snake and ladder
+// Players take turns with a dice. Ladders take you up, snakes take you down.
+// The first one exactly on the last cell wins. A roll that goes too far does not count.
+
+//@ 2
+// The cells. Snakes and ladders are the same thing: land here, go there.
+class Board {
+//@ 3
+  // Check the jumps once, at the start, so that the game can trust them.
   constructor(readonly size: number, private jumps: Map<number, number>) {
     for (const [from, to] of jumps) {
       if (from <= 0 || from >= size || to <= 0 || to > size) throw new Error('Jump outside the board');
       if (jumps.has(to)) throw new Error('Jump ' + from + ' ends where another starts');
     }
   }
-  land(cell: number) { return this.jumps.get(cell) ?? cell; }
+
+  // Where you really end up after landing on a cell.
+  land(cell: number) {
+    return this.jumps.get(cell) ?? cell;
+  }
+//@ 2
 }
 
+//@ 4
+// The dice comes from outside, so a test can decide the rolls.
 type Dice = () => number;
 
+//@ 1-1
 class Game {
-  private at: Map<string, number>;
+
+}
+//@ 2
+// The players, whose turn it is, and who has won.
+class Game {
+//@ 5
+  private at: Map<string, number>; // player to cell
   private turn = 0;
   winner?: string;
 
+  // Everyone starts in front of the first cell.
   constructor(private board: Board, private players: string[], private dice: Dice) {
     this.at = new Map(players.map(p => [p, 0]));
   }
+
+//@ 2
+  // One player rolls, moves, and maybe jumps or wins.
+//@ 6
   playTurn() {
     if (this.winner) throw new Error('The game is over');
-    const player = this.players[this.turn], from = this.at.get(player)!, roll = this.dice();
+    const player = this.players[this.turn];
+    const from = this.at.get(player)!;
+    const roll = this.dice();
     const target = from + roll;
     const to = target > this.board.size ? from : this.board.land(target); // too far: stay
     this.at.set(player, to);
     if (to === this.board.size) this.winner = player;
-    this.turn = (this.turn + 1) % this.players.length;
+    this.turn = (this.turn + 1) % this.players.length; // after the last player comes the first
     return player + ' rolls ' + roll + ': ' + from + ' to ' + to;
   }
+//@ 2
 }
+//@ 7
 
 const rolls = [3, 5, 6, 1, 2];
 const board = new Board(30, new Map([[3, 22], [17, 4], [11, 26]]));

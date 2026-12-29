@@ -27,29 +27,81 @@ lesson({
     ['Level checked first', 'Most debug lines are thrown away, so do that before any text is built.'],
     ['Errors are caught', 'A full disk must not stop an order.'],
   ],
-  code: { text: `const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 } as const;
+  code: {
+    // What I think at each step. A line //@ 3 in the code means: written in step 3. //@ 1-2 means: only there in steps 1 and 2
+    steps: [
+      ['Write the problem down', 'Everyone has used a logger, so I ask what matters here: levels, several outputs, and it must never break the program.'],
+      ['Levels as numbers', 'I want to ask "is this important enough?". That is easy if each level is a number.'],
+      ['One line of the log', 'An entry is data, not text. So one output can print it for people and another one as JSON for machines.'],
+      ['Formats and outputs', 'How it looks and where it goes are two different things. I keep them apart, so I can mix them.'],
+      ['The logger', 'It gets its level, its outputs and a clock from outside. With my own clock the test always prints the same time.'],
+      ['The short methods', 'People want to write log.info(...). These four only pass on the level, so there is one place with the real work.'],
+      ['The real work', 'First the level: most lines stop here, and that must be cheap. Then each output, and if one fails the others still get the line.'],
+      ['Fields for one request', 'With child() all lines of one request carry the same id. It is a new logger, so nobody else is changed.'],
+      ['Try it', 'A debug line must not show up. An error must show up twice: once as text and once as JSON.'],
+    ],
+    text: `//@ 1
+// Problem: a logger
+// It has levels, can write to several places, and must never break the program.
+
+//@ 2
+// A higher number is more important.
+const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 } as const;
 type Level = keyof typeof LEVELS;
+
+//@ 3
+// One line of the log, as data. You can add any fields you like.
 type Entry = { time: string; level: Level; text: string; [field: string]: unknown };
+
+//@ 4
+// A format turns an entry into text.
 type Format = (e: Entry) => string;
 
-const asText: Format = ({ time, level, text, ...rest }) => time + ' ' + level.toUpperCase() + ' ' + text + ' ' + JSON.stringify(rest);
+// For people: time, level, text, and the rest as JSON.
+const asText: Format = ({ time, level, text, ...rest }) =>
+  time + ' ' + level.toUpperCase() + ' ' + text + ' ' + JSON.stringify(rest);
+
+// For machines: everything as JSON.
 const asJson: Format = e => JSON.stringify(e);
 
+// A place where lines go. It has its own level.
 interface Output { level: Level; write(e: Entry): void; }
+
+// The simplest output: print it.
 class ConsoleOutput implements Output {
   constructor(readonly level: Level, private format: Format) {}
+  // Any format works here, the output does not care.
   write(e: Entry) { console.log(this.format(e)); }
 }
 
+//@ 1
+// This is what the rest of the program uses.
 class Logger {
-  constructor(private level: Level, private outputs: Output[], private clock: () => string, private fields: object = {}) {}
+//@ 1-1
 
-  child(fields: object) { return new Logger(this.level, this.outputs, this.clock, { ...this.fields, ...fields }); }
+//@ 5
+  constructor(
+    private level: Level,
+    private outputs: Output[],
+    private clock: () => string,
+    private fields: object = {},
+  ) {}
+
+//@ 8
+  // A new logger that adds the same fields to each line, such as a request id.
+  child(fields: object) {
+    return new Logger(this.level, this.outputs, this.clock, { ...this.fields, ...fields });
+  }
+
+//@ 6
+  // Short names for people. They all end in log().
   debug(text: string, more = {}) { this.log('debug', text, more); }
   info(text: string, more = {}) { this.log('info', text, more); }
   warn(text: string, more = {}) { this.log('warn', text, more); }
   error(text: string, more = {}) { this.log('error', text, more); }
 
+  // Stop early if nobody wants this level. Otherwise give the line to each output.
+//@ 7
   private log(level: Level, text: string, more: object) {
     if (LEVELS[level] < LEVELS[this.level]) return;
     const entry: Entry = { time: this.clock(), level, text, ...this.fields, ...more };
@@ -58,13 +110,16 @@ class Logger {
       try { out.write(entry); } catch { /* logging must never break the program */ }
     }
   }
+//@ 1
 }
+//@ 9
 
-const log = new Logger('info', [new ConsoleOutput('info', asText), new ConsoleOutput('error', asJson)], () => '10:00');
+const outputs = [new ConsoleOutput('info', asText), new ConsoleOutput('error', asJson)];
+const log = new Logger('info', outputs, () => '10:00');
 const request = log.child({ requestId: 'r7' });
-request.debug('cache miss');
+request.debug('cache miss');              // below info: nothing
 request.info('order saved', { order: 7 });
-request.error('card refused');`, out: `10:00 INFO order saved {"requestId":"r7","order":7}
+request.error('card refused');            // both outputs want this one`, out: `10:00 INFO order saved {"requestId":"r7","order":7}
 10:00 ERROR card refused {"requestId":"r7"}
 {"time":"10:00","level":"error","text":"card refused","requestId":"r7"}` },
   how: [
